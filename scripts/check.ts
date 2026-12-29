@@ -1,24 +1,34 @@
-// Runs every CI check at once and prints output only for the ones that fail.
+// Runs every CI check and prints output only for the ones that fail.
 import { spawn } from "node:child_process";
+import { availableParallelism, freemem } from "node:os";
 
-const tasks = ["typecheck", "lint", "format:check", "test", "build"];
+const tasks = ["lint", "typecheck", "test", "build", "format:check"];
 
-function run(task: string): Promise<{ task: string; code: number; output: string; ms: number }> {
+// Each check needs about 1 GB. Starting more than fit in memory makes all of them slower.
+const slots = Math.max(1, Math.min(availableParallelism(), Math.floor(freemem() / 2 ** 30)));
+
+function run(task: string): Promise<boolean> {
   const started = performance.now();
   return new Promise((resolve) => {
     const child = spawn(`npm run --silent ${task}`, { shell: true });
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
     child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
-    child.on("close", (code) =>
-      resolve({ task, code: code ?? 1, output, ms: performance.now() - started }),
-    );
+    child.on("close", (code) => {
+      const seconds = ((performance.now() - started) / 1000).toFixed(1);
+      console.log(`${code === 0 ? "pass" : "FAIL"}  ${task}  ${seconds}s`);
+      if (code !== 0) console.log(output);
+      resolve(code === 0);
+    });
   });
 }
 
-const results = await Promise.all(tasks.map(run));
-for (const { task, code, output, ms } of results) {
-  console.log(`${code === 0 ? "pass" : "FAIL"}  ${task}  ${(ms / 1000).toFixed(1)}s`);
-  if (code !== 0) console.log(output);
+const waiting = [...tasks];
+let passed = true;
+async function worker(): Promise<void> {
+  for (let task = waiting.shift(); task; task = waiting.shift()) {
+    if (!(await run(task))) passed = false;
+  }
 }
-process.exitCode = results.some((r) => r.code !== 0) ? 1 : 0;
+await Promise.all(Array.from({ length: slots }, worker));
+process.exitCode = passed ? 0 : 1;

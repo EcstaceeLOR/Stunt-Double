@@ -28,4 +28,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Install the browser the Double uses
+        if: matrix.task == 'test'
+        run: npx playwright-core install --with-deps chromium
       - run: npm run ${{ matrix.task }}

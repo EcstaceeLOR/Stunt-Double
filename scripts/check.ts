@@ -24,11 +24,11 @@ function run(task: string): Promise<boolean> {
 }
 
 const waiting = [...tasks];
-let passed = true;
+const failed: string[] = [];
 async function worker(): Promise<void> {
   for (let task = waiting.shift(); task; task = waiting.shift()) {
-    if (!(await run(task))) passed = false;
+    if (!(await run(task))) failed.push(task);
   }
 }
 await Promise.all(Array.from({ length: slots }, worker));
-process.exitCode = passed ? 0 : 1;
+process.exitCode = failed.length === 0 ? 0 : 1;

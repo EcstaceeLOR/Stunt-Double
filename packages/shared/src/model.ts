@@ -70,6 +70,7 @@ export const StopReason = z.enum([
   "site_unreachable",
   "cancelled",
   "double_lost",
+  "could_not_decide",
   "internal_error",
 ]);
 export type StopReason = z.infer<typeof StopReason>;

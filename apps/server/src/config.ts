@@ -9,6 +9,8 @@ const Env = z.object({
   PERSONA_EMAIL_DOMAIN: z.hostname().default("example.com"),
   MODEL_NAME: z.string().min(1).default("claude-opus-5-6"),
   RUN_BUDGET_USD: z.coerce.number().positive().max(20).default(1),
+  RUN_MAX_STEPS: z.coerce.number().int().min(1).max(100).default(25),
+  RUN_MAX_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
@@ -20,6 +22,7 @@ export interface Config {
   personaEmailDomain: string;
   modelName: string;
   runBudgetUsd: number;
+  runLimits: { steps: number; seconds: number };
   logLevel: "debug" | "info" | "warn" | "error";
 }
 
@@ -44,6 +47,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     personaEmailDomain: data.PERSONA_EMAIL_DOMAIN,
     modelName: data.MODEL_NAME,
     runBudgetUsd: data.RUN_BUDGET_USD,
+    runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
     logLevel: data.LOG_LEVEL,
   };
 }

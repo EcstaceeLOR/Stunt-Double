@@ -12,6 +12,7 @@ You need Node.js 24.12 or later.
 
 ```sh
 npm install
+npx playwright-core install chromium   # the browser the Double drives, used by the tests
 npm run dev      # API on http://localhost:8080, web app on http://localhost:5173
 npm run check    # type check, lint, formatting, tests and build, all at once
 ```

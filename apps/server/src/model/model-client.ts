@@ -196,8 +196,21 @@ function readAnswer<Schema extends z.ZodType>(
   return { problem: issues.map((i) => `${i.path.join(".")}: ${i.message}.`).join(" ") };
 }
 
+/** What a linked Claude account answers when it cannot pay. Trying again does not help. */
+const BILLING_PROBLEMS: Record<string, string> = {
+  user_profile_not_billable: "The linked Claude account has no billing set up",
+  user_profile_billing_not_authorized: "The Claude account is no longer linked",
+  linked_organization_spend_limit_reached:
+    "The linked Claude account is out of credit or has reached its spending cap",
+  linked_organization_billing_unavailable: "The linked Claude account cannot be billed",
+};
+
 /** Says what went wrong without repeating the request, which may hold a person's message. */
 function describe(error: Error & { status?: unknown }): string {
+  if (error instanceof Anthropic.APIError && error.errorCode) {
+    const known = BILLING_PROBLEMS[error.errorCode];
+    if (known) return known;
+  }
   if (error instanceof Anthropic.AuthenticationError) return "The Claude connection was refused";
   if (error instanceof Anthropic.RateLimitError) return "Claude is rate limiting requests";
   if (error instanceof Anthropic.APIConnectionError) return "Claude could not be reached";

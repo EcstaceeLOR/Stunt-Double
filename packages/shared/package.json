@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./addresses": "./src/addresses.ts",
+    "./product": "./src/product.ts",
     "./sprites": "./src/sprites.ts"
   },
   "dependencies": {

@@ -2,7 +2,7 @@ import { HOME, SpritesApi, TEMPLATE } from "@stunt-double/shared/sprites";
 import { beforeEach, expect, test } from "vitest";
 import { setUpHome } from "./set-up-home.ts";
 
-/** Just enough of Fly to set Home up on: it stores what it is told and says it back. */
+/** Just enough of Fly to set Home up on. Its replies have the shape the real ones have. */
 class PretendFly {
   readonly stored = new Map<string, unknown>();
   readonly commands: string[] = [];
@@ -21,7 +21,8 @@ class PretendFly {
     if (method === "GET") {
       if (path === "/oauth/connections") return Response.json({ connections: this.connections });
       const found = this.stored.get(path);
-      return found ? Response.json(found) : new Response("{}", { status: 404 });
+      if (!found) return new Response("{}", { status: 404 });
+      return Response.json(path === `/sprites/${HOME.name}` ? found : { data: found });
     }
     this.writes += 1;
     if (path.endsWith("/exec")) return this.#run((body as { command: string }).command);
@@ -31,7 +32,16 @@ class PretendFly {
       this.stored.set(`/sprites/${HOME.name}`, made);
       return Response.json(made);
     }
+    if (path === "/service-grants") {
+      const grant = body as { id: string; service_name: string };
+      this.stored.set(`${path}/${grant.service_name}/${grant.id}`, { ...grant, scope: "org" });
+      return Response.json({ ...grant, type: "service_grant" });
+    }
     const before = this.stored.get(path) as object | undefined;
+    if (!before && !path.includes("/services/") && !path.includes("/fs/")) {
+      const error = { code: "not_found", message: "Resource not found." };
+      return Response.json({ type: "error", error });
+    }
     const isSprite = path === `/sprites/${HOME.name}`;
     // Fly fills in fields of its own, which must not look like a difference.
     this.stored.set(

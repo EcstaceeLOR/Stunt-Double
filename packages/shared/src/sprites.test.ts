@@ -30,9 +30,18 @@ test("a command's output comes back, and its failure is an error that says why",
   await expect(answering(200, finished(1, "", "no space left")).run("s", "x")).rejects.toThrow(
     "no space left",
   );
-  await expect(answering(200, '{"type":"error"}\n').run("s", "x")).rejects.toThrow(
+  await expect(answering(200, '{"type":"exec_status"}\n').run("s", "x")).rejects.toThrow(
     "did not finish",
   );
+});
+
+test("a change that fails after Fly has said OK is still an error", async () => {
+  const reply = {
+    type: "error",
+    error: { code: "storage_busy", message: "Try again.", details: {} },
+  };
+  const late = `{"type":"started"}\n${JSON.stringify(reply)}\n`;
+  await expect(answering(200, late).addLabels("s", ["a"])).rejects.toThrow("storage_busy");
 });
 
 test("a Sprite that does not exist is null, and any other refusal is an error", async () => {

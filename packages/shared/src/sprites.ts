@@ -35,6 +35,11 @@ const Labels = z.object({ labels_all: z.array(z.string()) });
 export const Grant = z.object({ service_name: z.string(), source: Labels, target: Labels });
 export type Grant = z.infer<typeof Grant>;
 
+/** Fly answers "200 OK" as soon as it starts on a change. If the change then fails, the last line says so. */
+const Failed = z.object({
+  type: z.literal("error"),
+  error: z.object({ code: z.string(), message: z.string() }),
+});
 const Finished = z.object({
   type: z.literal("exec"),
   exit_status: z.number(),
@@ -84,7 +89,8 @@ export class SpritesApi {
   }
 
   async service(sprite: string, name: string): Promise<Service | null> {
-    return this.#find(`/sprites/${sprite}/services/${name}`, Service);
+    const found = await this.#find(`/sprites/${sprite}/services/${name}`, wrapped(Service));
+    return found && found.data;
   }
 
   async setService(sprite: string, name: string, service: Service): Promise<void> {
@@ -92,11 +98,12 @@ export class SpritesApi {
   }
 
   async grant(service: string, id: string): Promise<Grant | null> {
-    return this.#find(`/service-grants/${service}/${id}`, Grant);
+    const found = await this.#find(`/service-grants/${service}/${id}`, wrapped(Grant));
+    return found && found.data;
   }
 
   async setGrant(id: string, grant: Grant & { description: string }): Promise<void> {
-    await this.#send("PUT", `/service-grants/${grant.service_name}/${id}`, { id, ...grant });
+    await this.#send("POST", "/service-grants", { id, ...grant });
   }
 
   async connectors(): Promise<Connector[]> {
@@ -113,7 +120,7 @@ export class SpritesApi {
   async run(sprite: string, command: string, timeoutMs = 30_000): Promise<string> {
     const body = { command, timeout_ms: timeoutMs };
     const text = await this.#send("POST", `/sprites/${sprite}/exec`, body, timeoutMs + 30_000);
-    const last = Finished.safeParse(parseLine(text.trimEnd().split("\n").at(-1) ?? ""));
+    const last = Finished.safeParse(lastLine(text));
     if (!last.success) throw new SpritesError(0, `A command on ${sprite} did not finish`);
     const { exit_status: status, stdout, stderr } = last.data;
     if (status !== 0) {
@@ -158,13 +165,23 @@ export class SpritesApi {
         response.status,
         `Fly answered ${response.status} to ${method} ${path}: ${text.slice(0, 300)}`,
       );
+    const failed = Failed.safeParse(lastLine(text));
+    if (failed.success) {
+      const { code, message } = failed.data.error;
+      throw new SpritesError(
+        code === "not_found" ? 404 : 0,
+        `Fly could not finish ${method} ${path}: ${message} (${code})`,
+      );
+    }
     return text;
   }
 }
 
-function parseLine(line: string): unknown {
+const wrapped = <Schema extends z.ZodType>(data: Schema) => z.object({ data });
+
+function lastLine(text: string): unknown {
   try {
-    return JSON.parse(line);
+    return JSON.parse(text.slice(text.trimEnd().lastIndexOf("\n") + 1));
   } catch {
     return null;
   }

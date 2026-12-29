@@ -41,6 +41,10 @@ export const PageElement = z.object({
   disabled: z.boolean(),
   onScreen: z.boolean(),
   options: z.array(z.string().max(100)).max(40),
+  /** For links: the address behind it, whatever its label says. */
+  leadsTo: z.string().max(500).nullable(),
+  /** The address of the page inside this one that the element belongs to, if any. */
+  frame: z.string().max(500).nullable(),
 });
 export type PageElement = z.infer<typeof PageElement>;
 

@@ -109,6 +109,7 @@ test("opens a page, follows a link through a redirect, and films it", async () =
 
   const second = await session.act({ do: "click", ref: find(first, "Pay").ref });
   expect(second.url).toBe(`${base}/form`);
+  expect(find(first, "Pay")).toMatchObject({ leadsTo: `${base}/moved`, frame: null });
   expect(events(second, "redirect")).toMatchObject([{ from: `${base}/moved`, to: `${base}/form` }]);
   expect(events(second, "page")).toMatchObject([{ url: `${base}/form`, status: 200 }]);
 
@@ -174,6 +175,7 @@ test("follows new tabs and sees inside frames", async () => {
 
   start();
   seen = await open("/frame");
+  expect(find(seen, "Card number")).toMatchObject({ frame: `${base}/form`, leadsTo: null });
   seen = await session.act({ do: "type", ref: find(seen, "Card number").ref, text: "4111" });
   expect(find(seen, "Card number").filled).toBe(true);
 });

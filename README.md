@@ -1,1 +1,30 @@
-# Stunt-Double
+# Stunt Double
+
+**It gets scammed so your mum doesn't.**
+
+Send Stunt Double a suspicious link. A throwaway cloud computer with a made-up identity opens it, walks through the trap, and comes back with a replay of what would have happened to you.
+
+> In active development. The [issues](https://github.com/EcstaceeLOR/Stunt-Double/issues) show what is built and what is next.
+
+## Develop
+
+You need Node.js 24.12 or later.
+
+```sh
+npm install
+npm run dev      # API on http://localhost:8080, web app on http://localhost:5173
+npm run check    # type check, lint, formatting, tests and build, all at once
+```
+
+Settings are optional for local work. To change any, copy `.env.example` to `.env`.
+
+| Folder            | What it holds                                          |
+| ----------------- | ------------------------------------------------------ |
+| `apps/web`        | The web app                                            |
+| `apps/server`     | The API, the queue and the agent's brain               |
+| `packages/puppet` | The browser controller that runs on a throwaway Double |
+| `packages/shared` | Types and rules used by all of them                    |
+
+## Licence
+
+[Apache 2.0](LICENSE)

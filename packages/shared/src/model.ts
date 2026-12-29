@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CaseStatus } from "./lifecycle.ts";
+import { Persona } from "./persona.ts";
 
 const id = <P extends string>(prefix: P) =>
   z.templateLiteral([prefix, "_", z.string().regex(/^[A-Za-z0-9_-]{22}$/)]);
@@ -80,6 +81,8 @@ export const Run = z.object({
   attempt: z.number().int().min(1),
   doubleName: z.string().min(1).max(63).nullable(),
   templateVersion: z.string().min(1).max(100).nullable(),
+  /** Who the Double pretended to be, kept so the replay shows exactly what was typed. */
+  persona: Persona.nullable(),
   stopReason: StopReason.nullable(),
   startedAt: timestamp,
   finishedAt: timestamp.nullable(),

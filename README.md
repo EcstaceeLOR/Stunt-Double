@@ -1,6 +1,6 @@
 # Stunt Double
 
-**It gets scammed so your mum doesn't.**
+**It gets scammed so you don't.**
 
 Send Stunt Double a suspicious link. A throwaway cloud computer with a made-up identity opens it, walks through the trap, and comes back with a replay of what would have happened to you.
 

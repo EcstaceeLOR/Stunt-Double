@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { makePersona } from "../personas/persona.ts";
 import { CaseStore, IllegalMoveError, NotFoundError } from "./case-store.ts";
 import { loadMigrations, migrate, openDatabase, schemaVersion } from "./database.ts";
 import { EvidenceFiles } from "./evidence-files.ts";
@@ -24,7 +25,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const double = { name: "double-1", templateVersion: "v1" };
+const persona = makePersona({ country: "GB", emailDomain: "example.com" });
+const double = { name: "double-1", templateVersion: "v1", persona };
 const step = {
   at: 0,
   note: "Opened the page",
@@ -71,6 +73,7 @@ test("runs, steps and evidence stay in order and belong to their case", () => {
     at: 5,
   });
   expect(store.evidence(run.id)).toHaveLength(1);
+  expect(store.getRun(run.id).persona).toEqual(persona);
   expect(store.startRun(id, double).attempt).toBe(2);
 });
 

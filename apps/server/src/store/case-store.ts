@@ -6,6 +6,7 @@ import {
   type CaseStatus,
   Evidence,
   type EvidenceId,
+  type Persona,
   Run,
   type RunId,
   Signal,
@@ -49,6 +50,7 @@ const toRun = (r: Row): Run =>
     attempt: r["attempt"],
     doubleName: r["double_name"],
     templateVersion: r["template_version"],
+    persona: json(r["persona"] ?? "null"),
     stopReason: r["stop_reason"],
     startedAt: r["started_at"],
     finishedAt: r["finished_at"],
@@ -176,7 +178,10 @@ export class CaseStore {
     this.#db.prepare("DELETE FROM cases WHERE id = ?").run(id);
   }
 
-  startRun(caseId: CaseId, double: { name: string; templateVersion: string }): Run {
+  startRun(
+    caseId: CaseId,
+    double: { name: string; templateVersion: string; persona: Persona | null },
+  ): Run {
     const attempt = this.runs(caseId).length + 1;
     const run = Run.parse({
       id: newRunId(),
@@ -184,15 +189,24 @@ export class CaseStore {
       attempt,
       doubleName: double.name,
       templateVersion: double.templateVersion,
+      persona: double.persona,
       stopReason: null,
       startedAt: this.#now(),
       finishedAt: null,
     });
     this.#db
       .prepare(
-        "INSERT INTO runs (id, case_id, attempt, double_name, template_version, started_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO runs (id, case_id, attempt, double_name, template_version, persona, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       )
-      .run(run.id, caseId, attempt, run.doubleName, run.templateVersion, run.startedAt);
+      .run(
+        run.id,
+        caseId,
+        attempt,
+        run.doubleName,
+        run.templateVersion,
+        run.persona && JSON.stringify(run.persona),
+        run.startedAt,
+      );
     return run;
   }
 

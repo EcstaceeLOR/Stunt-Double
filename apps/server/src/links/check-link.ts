@@ -115,9 +115,11 @@ function readAddress(input: string): URL | LinkRefusal {
   return url;
 }
 
-const belongsTo = (host: string, site: string) => host === site || host.endsWith(`.${site}`);
+export const belongsTo = (host: string, site: string): boolean =>
+  host === site || host.endsWith(`.${site}`);
 
-function officialOwner(host: string): string | null {
+/** The well-known organisation a real site belongs to, or null when it could be anyone's. */
+export function officialOwner(host: string): string | null {
   if (PAGE_BUILDERS.some((builder) => belongsTo(host, builder))) return null;
   const known = ORGANISATIONS.find(({ sites }) => sites.some((site) => belongsTo(host, site)));
   if (known) return known.name;

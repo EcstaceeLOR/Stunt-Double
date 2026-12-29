@@ -1,6 +1,6 @@
 import type { PageElement } from "@stunt-double/shared";
 
-export type FoundElement = Omit<PageElement, "ref">;
+export type FoundElement = Omit<PageElement, "ref" | "frame">;
 
 /**
  * Runs inside the page, so it must be self-contained. Finds what a visitor could use, without
@@ -75,6 +75,7 @@ export function collectElements(limit: number): { found: FoundElement[]; nodes: 
           tag === "SELECT"
             ? Array.from((el as HTMLSelectElement).options, (o) => clean(o.text, 100)).slice(0, 40)
             : [],
+        leadsTo: tag === "A" ? clean((el as HTMLAnchorElement).href, 500) || null : null,
       });
     }
   };

@@ -421,7 +421,12 @@ export class Session {
               const result = await frame.evaluateHandle(collectElements, MAX_ELEMENTS);
               const found: unknown = await result.evaluate((r) => r.found);
               const nodes = await (await result.getProperty("nodes")).getProperties();
-              return { found: Array.isArray(found) ? (found as unknown[]) : [], nodes };
+              return {
+                found: Array.isArray(found) ? (found as unknown[]) : [],
+                nodes,
+                // From the browser itself, so the page has no say in it.
+                address: frame === page.mainFrame() ? null : clip(frame.url(), 500),
+              };
             })(),
             null,
           ),
@@ -434,7 +439,11 @@ export class Session {
         if (!element || listed.length >= MAX_ELEMENTS) continue;
         const ref = `e${listed.length + 1}`;
         // The page ran this code, so its answer is checked like any other outside input.
-        const checked = PageElement.safeParse({ ...(item as object), ref });
+        const checked = PageElement.safeParse({
+          ...(item as object),
+          ref,
+          frame: frame?.address ?? null,
+        });
         if (!checked.success) continue;
         listed.push(checked.data);
         this.#refs.set(ref, element);

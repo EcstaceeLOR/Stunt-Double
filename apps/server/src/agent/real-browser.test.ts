@@ -34,7 +34,7 @@ test("a real browser goes through the parcel scam and comes back with the eviden
   const double = new DoubleClient({
     address: "http://double.test",
     secret: "s".repeat(40),
-    fetch: (url, init) => Promise.resolve(puppet.request(url as URL, init)),
+    fetch: (url, init) => Promise.resolve(puppet.request(url, init)),
   });
   await double.claim();
 

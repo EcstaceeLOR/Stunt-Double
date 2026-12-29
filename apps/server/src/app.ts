@@ -16,6 +16,8 @@ export function createApp({ release = "dev", webDir }: AppOptions = {}): Hono {
       contentSecurityPolicy: {
         defaultSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "blob:"],
+        // Vite puts very small fonts inside the stylesheet.
+        fontSrc: ["'self'", "data:"],
         objectSrc: ["'none'"],
         baseUri: ["'none'"],
         formAction: ["'self'"],

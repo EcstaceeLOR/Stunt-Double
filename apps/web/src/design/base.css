@@ -1,0 +1,30 @@
+@import "@fontsource/bowlby-one";
+@import "@fontsource-variable/figtree";
+
+:root {
+  --display: "Bowlby One", "Arial Black", sans-serif;
+  --text: "Figtree Variable", Figtree, system-ui, sans-serif;
+  --edge: clamp(20px, 5vw, 72px);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--foot);
+  color: var(--on-sky);
+  font: 400 18px/1.45 var(--text);
+}
+button,
+input,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}

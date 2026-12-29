@@ -7,6 +7,8 @@ const Env = z.object({
   PUBLIC_URL: z.url({ protocol: /^https?$/ }).default("http://localhost:8080"),
   DATA_DIR: z.string().min(1).default("./data"),
   PERSONA_EMAIL_DOMAIN: z.hostname().default("example.com"),
+  MODEL_NAME: z.string().min(1).default("claude-opus-5-6"),
+  RUN_BUDGET_USD: z.coerce.number().positive().max(20).default(1),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
@@ -16,6 +18,8 @@ export interface Config {
   publicUrl: URL;
   dataDir: string;
   personaEmailDomain: string;
+  modelName: string;
+  runBudgetUsd: number;
   logLevel: "debug" | "info" | "warn" | "error";
 }
 
@@ -31,13 +35,15 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     throw new ConfigError(`Settings need attention:\n- ${problems.join("\n- ")}`);
   }
-  const { HOST, PORT, PUBLIC_URL, DATA_DIR, PERSONA_EMAIL_DOMAIN, LOG_LEVEL } = parsed.data;
+  const { data } = parsed;
   return {
-    host: HOST,
-    port: PORT,
-    publicUrl: new URL(PUBLIC_URL),
-    dataDir: resolve(DATA_DIR),
-    personaEmailDomain: PERSONA_EMAIL_DOMAIN,
-    logLevel: LOG_LEVEL,
+    host: data.HOST,
+    port: data.PORT,
+    publicUrl: new URL(data.PUBLIC_URL),
+    dataDir: resolve(data.DATA_DIR),
+    personaEmailDomain: data.PERSONA_EMAIL_DOMAIN,
+    modelName: data.MODEL_NAME,
+    runBudgetUsd: data.RUN_BUDGET_USD,
+    logLevel: data.LOG_LEVEL,
   };
 }

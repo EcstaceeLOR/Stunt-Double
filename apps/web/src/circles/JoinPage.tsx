@@ -48,7 +48,7 @@ export function JoinPage({ code, show, onShow }: PageProps) {
 
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past circles">
         <h1>{typeof found === "object" ? `Join ${found.circle}` : "Join a circle"}</h1>
         {found === undefined && <p>Finding the invitation.</p>}

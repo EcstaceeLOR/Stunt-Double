@@ -47,7 +47,7 @@ export function Visits({ show, onShow }: PageProps) {
 
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past">
         <h1>Your visits</h1>
         {mine === "offline" ? (

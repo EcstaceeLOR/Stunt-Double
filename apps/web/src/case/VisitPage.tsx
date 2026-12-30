@@ -4,7 +4,7 @@ import { voiceOf } from "../api.ts";
 import { isEnglish } from "../words/language.ts";
 import { Foot } from "../design/Foot.tsx";
 import { inMood, type Mood, type ShowTime } from "../design/palette.ts";
-import { bringIntoView, setSetting, useSetting } from "../design/settings.ts";
+import { bringIntoView, isCalm, setSetting, useSetting } from "../design/settings.ts";
 import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import { NextSteps } from "../help/NextSteps.tsx";
@@ -120,6 +120,11 @@ export function VisitPage({
       return;
     }
     narrator.unlock();
+    // On a phone the screen may have been scrolled away from its controls.
+    stage.current?.querySelector(".hung")?.scrollIntoView({
+      behavior: isCalm() ? "instant" : "smooth",
+      block: "nearest",
+    });
     if (picked === undefined || at === frames.length - 1) setPicked(0);
     setPlaying(true);
   };
@@ -132,7 +137,7 @@ export function VisitPage({
 
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main>
         <section className="arena" ref={stage}>
           <Arena
@@ -156,7 +161,7 @@ export function VisitPage({
           <p className="unseen" role="status">
             {(!over || (playing && !sound)) && frame?.line}
           </p>
-          <Loot frame={frame} bad={bad} />
+          <Loot taken={frame?.taken ?? []} all={frames.at(-1)?.taken ?? []} bad={bad} />
           {visit && <BigScreen frame={frame} />}
           <div className="strip">
             {watching ? (
@@ -193,15 +198,23 @@ export function VisitPage({
   );
 }
 
+interface LootProps {
+  taken: Frame["taken"];
+  /** What it has at the end. Each has its place from the start, so the page never jumps. */
+  all: Frame["taken"];
+  bad: boolean;
+}
+
 /** What the page has got out of the Double so far. */
-function Loot({ frame, bad }: { frame: Frame | undefined; bad: boolean }) {
-  if (!frame || frame.taken.length === 0) return null;
+function Loot({ taken, all, bad }: LootProps) {
+  if (all.length === 0) return null;
+  const has = new Set(taken.map(({ item }) => item));
   return (
-    <div className="loot">
+    <div className={has.size > 0 ? "loot" : "loot none"}>
       <h2>{bad ? "They’d have this now" : "Handed over so far"}</h2>
       <ul>
-        {frame.taken.map(({ item, name, answer }) => (
-          <li key={item}>
+        {all.map(({ item, name, answer }) => (
+          <li key={item} className={has.has(item) ? "" : "later"}>
             <b>{name}</b>
             {answer && <span>{answer}</span>}
           </li>

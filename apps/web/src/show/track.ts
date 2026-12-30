@@ -5,6 +5,9 @@ import { clamp, mix, smooth } from "./maths.ts";
  * only on how far along he is, so scrolling back rides the same stunt in reverse.
  */
 export const GROUND = 640;
+/** The crowd behind it, and the tips of the flags above them. */
+export const STAND_TOP = 486;
+export const FLAGS = STAND_TOP - 74;
 /** One screen of scrolling moves the camera this far. */
 export const STRETCH = 1480;
 /** What the camera looks at in the opening jump. */

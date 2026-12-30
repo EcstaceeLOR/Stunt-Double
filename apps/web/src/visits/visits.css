@@ -1,6 +1,6 @@
 .past {
   min-height: 78vh;
-  padding: clamp(112px, 17vh, 170px) var(--edge) clamp(60px, 10vh, 110px);
+  padding: max(var(--top) + 16px, clamp(112px, 17vh, 170px)) var(--edge) clamp(60px, 10vh, 110px);
   background: linear-gradient(var(--sky), var(--sky-low) 620px);
 }
 .past h1 {
@@ -110,6 +110,7 @@
 a.plain {
   display: inline-grid;
   align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 

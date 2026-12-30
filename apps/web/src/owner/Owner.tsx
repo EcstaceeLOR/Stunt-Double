@@ -52,7 +52,7 @@ export function Owner({ show, onShow }: { show: ShowTime; onShow: (show: ShowTim
 
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main>
         <section className="past backstage">
           <h1 aria-live="polite">

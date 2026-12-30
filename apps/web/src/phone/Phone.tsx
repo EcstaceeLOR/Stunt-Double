@@ -64,7 +64,7 @@ export function Phone({ show, onShow }: PageProps) {
   const ready = useSyncExternalStore(canInstall.watch, canInstall.now);
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past plainly">
         <h1>Share it, don’t tap it.</h1>
         <p>

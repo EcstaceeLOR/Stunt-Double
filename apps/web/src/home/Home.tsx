@@ -30,12 +30,14 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   const canvas = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const go = useRef<HTMLButtonElement>(null);
+  const traps = useRef<HTMLButtonElement>(null);
   const cue = useRef<HTMLButtonElement>(null);
   const running = useRef<Show>(null);
   const firstShow = useRef(show);
   const calm = useCalm();
   const [note, setNote] = useState<
-    Exclude<Sent, { to: "case" }> | { to: "try" | "reading" | "read" }
+    Exclude<Sent, { to: "case" }> | { to: "try" | "picked" | "reading" | "read" }
   >();
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +48,9 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
       canvas: stage,
       show: firstShow.current,
       calm,
+      apart: () => track.classList.contains("long"),
       progress: () => {
+        if (track.classList.contains("long")) return 0;
         const { top, height } = track.getBoundingClientRect();
         const far = height - stage.clientHeight;
         return far > 0 ? Math.min(1, Math.max(0, -top / far)) * SCENES.length : 0;
@@ -147,8 +151,13 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   const tryOne = (text: string): void => {
     if (!box.current) return;
     box.current.value = text;
-    box.current.focus();
+    // There is nothing left to type, and on a phone the box would bring up the keyboard.
+    go.current?.focus({ preventScroll: true });
+    setNote({ to: "picked" });
+  };
+  const closeTraps = (): void => {
     setNote(undefined);
+    traps.current?.focus({ preventScroll: true });
   };
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -162,7 +171,14 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
 
   return (
     <>
-      <Top show={show} onShow={onShow} />
+      <Top
+        show={show}
+        onShow={onShow}
+        onHome={() => {
+          setNote(undefined);
+          rideTo(0, 900);
+        }}
+      />
       <main>
         <section className="ride" ref={ride} aria-label="What the Double does">
           <div className="stage">
@@ -204,7 +220,11 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                       void read(file);
                     }}
                   />
-                  <button className="go" aria-disabled={busy}>
+                  <button
+                    className={note?.to === "picked" ? "go hop" : "go"}
+                    ref={go}
+                    aria-disabled={busy}
+                  >
                     {busy ? "Sending the Double" : "Send the Double"}
                   </button>
                 </form>
@@ -225,30 +245,43 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                   </label>
                   <button
                     type="button"
+                    ref={traps}
                     aria-expanded={note?.to === "try"}
                     onClick={() => setNote(note?.to === "try" ? undefined : { to: "try" })}
                   >
                     Try one of our traps
                   </button>
                 </div>
-                <div id="message-note" className="note" role="status">
-                  {note?.to === "try" && (
-                    <div className="choose">
-                      <p>We built these sites ourselves, and only our Doubles can open them.</p>
-                      <div>
-                        {PRACTICE_MESSAGES.map(({ name, site, message }) => (
-                          <button
-                            type="button"
-                            className="plain"
-                            key={site}
-                            onClick={() => tryOne(`${message} ${practiceAddress(site)}`)}
-                          >
-                            {name}
-                          </button>
-                        ))}
-                      </div>
+                {note?.to === "try" && (
+                  <div
+                    className="traps"
+                    role="group"
+                    aria-label="Our own traps"
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") closeTraps();
+                    }}
+                  >
+                    <p>We built these ourselves. Only our Doubles can open them.</p>
+                    <button
+                      type="button"
+                      className="close"
+                      aria-label="Close"
+                      onClick={closeTraps}
+                    />
+                    <div>
+                      {PRACTICE_MESSAGES.map(({ name, site, message }) => (
+                        <button
+                          type="button"
+                          key={site}
+                          onClick={() => tryOne(`${message} ${practiceAddress(site)}`)}
+                        >
+                          {name}
+                        </button>
+                      ))}
                     </div>
-                  )}
+                  </div>
+                )}
+                <div id="message-note" className="note" role="status">
                   {note?.to === "problem" && (
                     <div className="choose">
                       <p>{note.message}</p>

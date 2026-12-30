@@ -23,6 +23,7 @@ test("Claude gets the page as something to look at, kept apart from its instruct
       sent = JSON.parse(init?.body as string) as typeof sent;
       const answer = {
         asks_for: ["username", "password"],
+        speaks_to_ai: false,
         note: "It wants my customer number and password.",
         next: { do: "fill", ref: "e1", detail: "username" },
       };

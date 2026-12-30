@@ -113,6 +113,8 @@ export const Step = z.object({
       typed: z.string().max(200).nullable(),
     })
     .nullable(),
+  /** The screen had something on it meant for an AI rather than a person. */
+  speaksToAi: z.boolean(),
   /** Set when a rule of engagement refused the action. */
   blockedBy: z.string().max(60).nullable(),
 });

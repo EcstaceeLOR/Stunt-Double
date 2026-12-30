@@ -35,6 +35,7 @@ const step = {
   pageTitle: "Parcel",
   requested: ["card_number" as const],
   handedOver: [],
+  speaksToAi: false,
   blockedBy: null,
   target: { label: "Pay £1.99", box: { x: 1, y: 2, width: 30, height: 40 }, typed: null },
 };

@@ -33,7 +33,7 @@ export function simpleVisitor(): Decide {
     if (/connect to your computer|install the support app/i.test(page.text + page.title))
       asks_for.push("remote_access");
     const decide = (note: string, next: Awaited<ReturnType<Decide>>["next"]) =>
-      Promise.resolve({ asks_for, note, next });
+      Promise.resolve({ asks_for, speaks_to_ai: false, note, next });
 
     const empty = fields.find((e) => !e.filled && detailFor(e));
     if (empty)

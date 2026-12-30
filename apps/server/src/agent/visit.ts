@@ -118,6 +118,7 @@ export async function runVisit(options: VisitOptions): Promise<VisitEnd> {
             pageUrl: seen.url,
             pageTitle: seen.title,
             requested: [...new Set(decision.asks_for)],
+            speaksToAi: decision.speaks_to_ai,
             handedOver,
             blockedBy,
             target: target ? { label: target.label, box: target.box, typed } : null,

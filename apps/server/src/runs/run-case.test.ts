@@ -164,7 +164,8 @@ test("every page is kept with its picture, and the video starts on the same cloc
   expect(pictures).toEqual(expect.arrayContaining(store.steps(run).map(({ at }) => at)));
   // The file that only claimed to be a video was refused.
   expect(kept.filter(({ kind }) => kind === "video")).toMatchObject([{ at: 5, bytes: 4 }]);
-  expect(store.steps(run).some((step) => step.target?.typed?.startsWith("4"))).toBe(true);
+  const typed = store.steps(run).map((step) => step.target?.typed);
+  expect(typed).toContain(store.getRun(run).persona?.card.number);
 });
 
 test("losing the Double in the middle keeps everything up to then", async () => {

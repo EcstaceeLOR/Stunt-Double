@@ -127,7 +127,7 @@ export const PUBLIC_RECORDS: LookUps = {
       });
       socket.once("secureConnect", () => {
         const peer: Partial<PeerCertificate> = socket.getPeerCertificate();
-        const why = String(socket.authorizationError as unknown);
+        const why = String(socket.authorizationError);
         socket.destroy();
         resolve({ problem: socket.authorized && peer.subject ? null : why });
       });

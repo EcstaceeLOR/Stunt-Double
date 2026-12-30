@@ -1,0 +1,208 @@
+.circles .go:is(a) {
+  display: inline-grid;
+  align-items: center;
+  color: var(--on-go);
+  text-decoration: none;
+}
+.circles .problem:empty {
+  display: none;
+}
+.circle,
+.circles .start {
+  margin-top: clamp(44px, 8vh, 84px);
+}
+.circle > h2,
+.circles .start h2 {
+  margin: 0;
+  font: 400 clamp(min(2rem, 9vw), 4vw, 3.25rem) / 1.05 var(--display);
+  overflow-wrap: anywhere;
+}
+.circle > * + * {
+  margin-top: 22px;
+}
+.circle > p {
+  max-width: 34em;
+  margin-bottom: 0;
+  font-weight: 600;
+}
+
+/* The front row, everyone in a helmet of their own. */
+.crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px 30px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.crew li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  max-width: 200px;
+}
+.helmet {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.helmet svg {
+  width: 84px;
+  transition: transform 0.2s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.crew li:nth-child(odd) svg {
+  transform: rotate(-4deg);
+}
+.crew li:hover svg {
+  transform: translateY(-8px) rotate(5deg);
+}
+.helmet b {
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.invite p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+.invite input,
+.start label > input:not([type]) {
+  width: min(100%, 26em);
+  min-height: 52px;
+  padding: 0 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: #10235a;
+  font-weight: 700;
+}
+.tick {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  max-width: 36em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tick input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  accent-color: #10235a;
+}
+.circles .poster h3 {
+  margin: 0;
+  font: 400 min(2.125rem, 9vw) / 1.02 var(--display);
+  text-wrap: balance;
+}
+
+.start {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.start p {
+  max-width: 34em;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.start label:not(.tick) {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font-weight: 800;
+}
+.which {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.which legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-weight: 800;
+}
+.start .all {
+  margin-top: 8px;
+}
+.start .all :is(.go, .plain) {
+  min-height: 60px;
+}
+
+.talk blockquote {
+  max-width: 36em;
+  margin: 24px 0 0;
+  padding: 18px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 20px 20px 20px 4px;
+  background: #fff;
+  color: #10235a;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.talk blockquote p {
+  margin: 0;
+  font-weight: 600;
+}
+.talk blockquote footer {
+  margin-top: 10px;
+  font-weight: 800;
+}
+.talk ul {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 40em;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.talk li {
+  padding: 12px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 18px 18px 18px 4px;
+  background: #fff;
+  color: #10235a;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.talk li b {
+  display: block;
+  font-weight: 800;
+}
+.talk form,
+.talk form label {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 22px;
+  font-weight: 800;
+}
+.talk form label {
+  width: 100%;
+  margin: 0;
+}
+.talk textarea {
+  width: min(100%, 36em);
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: #10235a;
+  font-weight: 600;
+}
+.talk form p {
+  margin: 0;
+}

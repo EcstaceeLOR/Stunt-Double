@@ -1,33 +1,12 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import type { AxeResults, RunOptions } from "axe-core";
 import { chromium, type Page } from "playwright-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { openSite, type Site } from "./testing.ts";
+import { objections, openSite, type Site } from "./testing.ts";
 
 let site: Site;
 beforeAll(async () => {
   site = await openSite();
 }, 60_000);
 afterAll(() => site.close(), 30_000);
-
-const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-
-/** What the automatic checks object to, with the place it was found. */
-async function objections(page: Page): Promise<string[]> {
-  await page.evaluate(axe);
-  const { violations } = await page.evaluate(
-    (options: RunOptions) =>
-      (globalThis as unknown as { axe: { run: (o: RunOptions) => Promise<AxeResults> } }).axe.run(
-        options,
-      ),
-    { runOnly: { type: "tag", values: RULES }, resultTypes: ["violations"] } satisfies RunOptions,
-  );
-  return violations.flatMap(({ id, help, nodes }) =>
-    nodes.map(({ target }) => `${page.url()} ${id}: ${help} (${target.join(" ")})`),
-  );
-}
 
 async function sendTo(page: Page, trap: string): Promise<void> {
   await page.goto(site.address);

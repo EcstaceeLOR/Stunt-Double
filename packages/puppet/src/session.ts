@@ -91,7 +91,9 @@ export class Session {
   #browser: Browser | undefined;
   #context: BrowserContext | undefined;
   #reported = 0;
-  #downloads = 0;
+  readonly #downloads: Promise<void>[] = [];
+  /** Answers that turned out not to be pages. The browser only calls them downloads a bit later. */
+  #filesComing = 0;
   #lastActivity = 0;
 
   constructor(options: SessionOptions) {
@@ -150,6 +152,11 @@ export class Session {
   async finish(): Promise<VisitSummary> {
     const at = this.#clock();
     const tabs = [...this.#tabs];
+    // Closing the browser cuts off whatever is still coming in, and a file is evidence.
+    const patience = performance.now() + 5000;
+    while (this.#downloads.length < this.#filesComing && performance.now() < patience)
+      await sleep(50);
+    await within(5000, Promise.allSettled(this.#downloads), []);
     await within(15_000, this.#context?.close() ?? Promise.resolve(), undefined);
     const recordings: Recording[] = [];
     for (const { page, openedAt } of tabs) {
@@ -207,7 +214,13 @@ export class Session {
       this.#lastActivity = performance.now();
     };
     page.on("requestfinished", settled);
-    page.on("requestfailed", settled);
+    const answered = new WeakSet<Request>();
+    page.on("response", (response) => answered.add(response.request()));
+    page.on("requestfailed", (request) => {
+      settled(request);
+      const isFile = request.isNavigationRequest() && answered.has(request);
+      if (isFile && this.#filesComing < MAX_DOWNLOADS) this.#filesComing++;
+    });
     page.on("response", (response) => {
       if (response.request().isNavigationRequest()) statuses.set(response.url(), response.status());
     });
@@ -234,7 +247,11 @@ export class Session {
       });
       void dialog.accept().catch(() => undefined);
     });
-    page.on("download", (download) => void this.#keepDownload(download));
+    page.on("download", (download) => {
+      const kept = this.#downloads.length < MAX_DOWNLOADS;
+      if (kept) this.#downloads.push(this.#keepDownload(download));
+      else void within(2000, download.cancel(), undefined);
+    });
   }
 
   #noteRequest(request: Request, page: Page): void {
@@ -274,10 +291,6 @@ export class Session {
   /** Hashes a download and deletes it. Nothing a page hands us is ever opened. */
   async #keepDownload(download: Download): Promise<void> {
     const name = clip(download.suggestedFilename(), 200);
-    if (this.#downloads++ >= MAX_DOWNLOADS) {
-      await within(2000, download.cancel(), undefined);
-      return;
-    }
     const path = await within(15_000, download.path(), null);
     if (path === null) await within(2000, download.cancel(), undefined);
     const content = path === null ? null : await readFile(path).catch(() => null);

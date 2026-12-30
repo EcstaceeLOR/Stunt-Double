@@ -55,7 +55,8 @@ export function createApp(options: AppOptions = {}): Hono {
     };
     // Pages with an address of their own, so that people can come back to them.
     app.on("GET", ["/", "/privacy", "/settings", "/phone"], (c) => page(c, HOME_PREVIEW));
-    const own = ["/case/:id", "/case/:id/share", "/case/:id/report", "/visits", "/owner"];
+    const parts = ["", "/share", "/report", "/circle"].map((part) => `/case/:id${part}`);
+    const own = [...parts, "/visits", "/owner", "/circles", "/circle/:visit", "/join/:code"];
     app.on("GET", own, (c) => {
       hidden(c);
       return page(c, HOME_PREVIEW);

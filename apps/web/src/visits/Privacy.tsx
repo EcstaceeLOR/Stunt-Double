@@ -52,6 +52,15 @@ export function Privacy({ show, onShow }: PageProps) {
           </p>
         </section>
         <section>
+          <h2>Your circles</h2>
+          <p>
+            People in a circle see the name you gave there and what you show them: the film and the
+            verdict, and your message only if you tick that. They never see your email address or
+            your other visits. When you take something down, delete the visit or leave, it’s gone
+            for them too.
+          </p>
+        </section>
+        <section>
           <h2>Who else gets something</h2>
           <dl>
             {OUTSIDE_SERVICES.map(({ name, gets, why }) => (

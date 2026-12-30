@@ -118,6 +118,8 @@ export function imitates({ host, label, ending }: HostParts): string | null {
   const hasLure = words.some((word) => LURES.has(word.seen));
   for (const name of NAMES) {
     const named = words.find((word) => word.seen === name.glance);
+    // An address with "visa" in it is nearly always about travelling.
+    if (named?.raw === "visa") continue;
     if (named && (words.length > 1 || named.raw !== name.raw) && (!name.everyday || hasLure))
       return name.organisation;
     if (name.everyday) continue;

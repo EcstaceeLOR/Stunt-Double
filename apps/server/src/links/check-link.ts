@@ -48,7 +48,9 @@ function check(input: string, depth: number): LinkCheck {
   if (numeric ? !isPublicAddress(bare) : isLocalName(host)) return refuse("private_address");
   if (url.port !== "") return refuse("unusual_port");
 
-  const parts = parse(host, { allowPrivateDomains: true });
+  // `ada.github.io` is a site of its own. `github.io` is a real address too, and nobody's but theirs.
+  const shared = parse(host, { allowPrivateDomains: true });
+  const parts = shared.domain ? shared : parse(host);
   if (!numeric && (!parts.domain || !(parts.isIcann || parts.isPrivate)))
     return refuse("unknown_domain");
   const site = parts.domain ?? bare;
@@ -73,7 +75,7 @@ function check(input: string, depth: number): LinkCheck {
     concerns,
     official,
     imitates:
-      official !== null || numeric
+      official !== null || numeric || !shared.domain
         ? null
         : imitates({
             host,
@@ -125,16 +127,6 @@ export function officialOwner(host: string): string | null {
   if (known) return known.name;
   return RESTRICTED_ENDINGS.find(([ending]) => ending.test(host))?.[1] ?? null;
 }
-
-/** Whole words only, so that "Pineapple" is not Apple. */
-const mentions = (text: string, name: string): boolean =>
-  new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}]|$)`, "iu").test(
-    text,
-  );
-
-/** The well-known organisation that a text names, or null. */
-export const organisationNamed = (text: string): string | null =>
-  ORGANISATIONS.find(({ name }) => mentions(text, name))?.name ?? null;
 
 // Services that only pass visitors on. The address inside is the one that matters.
 const WRAPPERS: { site: string; path: RegExp; keys: string[] }[] = [

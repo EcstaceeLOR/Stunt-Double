@@ -18,7 +18,7 @@ const WRITTEN_FOR_PEOPLE = [
   "apps/server/src/agent/{habits,rules,visit}.ts",
 ];
 const NOT_THESE =
-  /\.test\.ts$|testing\.ts$|\/owner\/|practice-visit|\/show\/(?!phones)|official-sites|fingerprint\.ts/;
+  /\.test\.ts$|testing\.ts$|\/owner\/|practice-visit|\/show\/(?!phones)|official-sites|links\/named|fingerprint\.ts/;
 
 /** Attributes that people read or hear. All others are for the browser. */
 const READ_OUT =

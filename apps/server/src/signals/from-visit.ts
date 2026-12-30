@@ -1,5 +1,6 @@
 import type { RequestedItem, Signal, Step } from "@stunt-double/shared";
-import { checkLink, officialOwner, organisationNamed } from "../links/check-link.ts";
+import { checkLink, officialOwner } from "../links/check-link.ts";
+import { organisationNamed } from "../links/named.ts";
 import { type SeenPage, SENSITIVE, type VisitRecord } from "./visit-record.ts";
 
 export type FoundSignal = Omit<Signal, "id" | "caseId">;

@@ -2,7 +2,8 @@ import type { CaseView, RequestedItem, Takedown } from "@stunt-double/shared";
 import { practiceSite } from "@stunt-double/shared/practice";
 import { SITE_ADDRESS } from "@stunt-double/shared/site-address";
 import { SHORT_NAMES } from "@stunt-double/shared/words";
-import { checkLink, organisationNamed } from "../links/check-link.ts";
+import { checkLink } from "../links/check-link.ts";
+import { organisationNamed } from "../links/named.ts";
 import { ORGANISATIONS } from "../links/official-sites.ts";
 import { personalDetailsIn } from "../links/personal-details.ts";
 

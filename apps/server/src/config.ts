@@ -16,6 +16,7 @@ const Env = z.object({
   RUN_MAX_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
   DOUBLES_AT_ONCE: z.coerce.number().int().min(1).max(20).default(1),
   DOUBLES_FILE: z.string().min(1).default("./data/doubles.json"),
+  ALERT_WEBHOOK: z.url({ protocol: /^https$/ }).optional(),
   RELEASE: z.string().min(1).default("dev"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
@@ -35,6 +36,8 @@ export interface Config {
   runLimits: { steps: number; seconds: number };
   /** How many Doubles there may be at once, and the file that lets Home make them. */
   doubles: { atOnce: number; accessFile: string };
+  /** A chat room that is told when something needs attention. */
+  alertWebhook: URL | null;
   /** Which version of the code is running. */
   release: string;
   logLevel: "debug" | "info" | "warn" | "error";
@@ -65,6 +68,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     keepDays: data.KEEP_DAYS,
     runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
     doubles: { atOnce: data.DOUBLES_AT_ONCE, accessFile: resolve(data.DOUBLES_FILE) },
+    alertWebhook: data.ALERT_WEBHOOK ? new URL(data.ALERT_WEBHOOK) : null,
     release: data.RELEASE,
     logLevel: data.LOG_LEVEL,
   };

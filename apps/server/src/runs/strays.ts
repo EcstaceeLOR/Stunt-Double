@@ -39,13 +39,21 @@ export interface SweepOptions {
 
 /**
  * Destroys Doubles whose visit is over. A Double is only ever destroyed if it has a Double's name
- * and this database remembers making it. Anything else is reported and left alone.
+ * and this database remembers making it. Anything else is reported and left alone. Gives back the
+ * names of those that are still there.
  */
-export async function sweepStrays({ store, doubles, isActive, log }: SweepOptions): Promise<void> {
+export async function sweepStrays({
+  store,
+  doubles,
+  isActive,
+  log,
+}: SweepOptions): Promise<string[]> {
+  const left: string[] = [];
   for (const name of await doubles.list()) {
     const run = name.startsWith(DOUBLE_NAME_PREFIX) ? store.runOn(name) : null;
     if (!run) {
       log.warn(`${name} looks like a Double, but no visit here made it. It was left alone.`);
+      left.push(name);
       continue;
     }
     if (isActive(run.caseId) && run.finishedAt === null) continue;
@@ -54,6 +62,8 @@ export async function sweepStrays({ store, doubles, isActive, log }: SweepOption
       log.info(`Destroyed ${name}, which was left over from ${run.id}`);
     } catch (error) {
       log.error(`${name} is left over and could not be destroyed: ${String(error)}`);
+      left.push(name);
     }
   }
+  return left;
 }

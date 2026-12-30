@@ -316,6 +316,18 @@ export class CaseStore {
       .map(toRun);
   }
 
+  /** The newest first. */
+  lastRuns(count: number): Run[] {
+    return this.#db
+      .prepare("SELECT * FROM runs ORDER BY started_at DESC, rowid DESC LIMIT ?")
+      .all(count)
+      .map(toRun);
+  }
+
+  runsSince(time: number): Run[] {
+    return this.#db.prepare("SELECT * FROM runs WHERE started_at >= ?").all(time).map(toRun);
+  }
+
   unfinishedRuns(): Run[] {
     return this.#db.prepare("SELECT * FROM runs WHERE finished_at IS NULL").all().map(toRun);
   }

@@ -71,6 +71,22 @@ If Home stops in the middle of a visit, the visit is made again when Home is bac
 
 A Sprite falls asleep 30 seconds after the last person leaves, even in the middle of a visit. Home keeps itself awake while there is work.
 
+## Keep an eye on it
+
+Run `npm run fly:owner` and open the link it prints. The owner's page shows how many visits are going on, how many failed because of us, what Claude has cost in the last 24 hours, and the last forty visits. It can also pause all visits. It never shows a message, a link or what was typed.
+
+It asks for attention when:
+
+- visits keep failing,
+- a Double is still there long after its visit,
+- Claude has used 80% of the day's money, or all of it,
+- Claude stops answering,
+- Home's tokens are about to run out.
+
+To hear about it without opening the page, put the address of a Slack or Discord webhook in `.env` as `ALERT_WEBHOOK` and run `npm run fly:home`. `DAILY_BUDGET_USD`, `RUN_BUDGET_USD`, `DOUBLES_AT_ONCE` and `KEEP_DAYS` work the same way.
+
+Each visit leaves one line in the log with its name, how it ended and how long each part took: `fly sprites services logs -s stunt-double http`. Addresses, numbers, email addresses and anything in quotes are taken out of every line before it is written.
+
 ## How Home manages Doubles
 
 Home has to copy, stop and destroy other Sprites, and that needs permission from Fly. We tried three ways in December 2026:

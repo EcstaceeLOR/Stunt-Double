@@ -15,8 +15,19 @@ export interface HomeSetup {
   release: { id: string; pack: () => Promise<Uint8Array> };
   /** Let anyone open the site. Left out, its present setting stays. */
   open?: boolean;
+  /** Values for some of SETTINGS. What is not in here stays as it is on Home. */
+  settings?: Partial<Record<(typeof SETTINGS)[number], string>>;
   say: (line: string) => void;
 }
+
+/** What whoever runs the server may decide. Everything else is the same for everyone. */
+export const SETTINGS = [
+  "ALERT_WEBHOOK",
+  "DAILY_BUDGET_USD",
+  "RUN_BUDGET_USD",
+  "DOUBLES_AT_ONCE",
+  "KEEP_DAYS",
+] as const;
 
 const RELEASES = "/home/sprite/releases";
 const PORT = 8080;
@@ -28,7 +39,7 @@ const ACCESS: Grant = {
 };
 
 /** Brings Home to the state described here, touching only what differs. Returns how much did. */
-export async function setUpHome({ api, release, open, say }: HomeSetup): Promise<number> {
+export async function setUpHome({ api, release, open, settings, say }: HomeSetup): Promise<number> {
   let changes = 0;
   const changed = (what: string) => {
     changes += 1;
@@ -60,7 +71,14 @@ export async function setUpHome({ api, release, open, say }: HomeSetup): Promise
     changed("let Home, and nothing else, call the browser on a Double");
   }
 
-  const wanted = webService(release.id, sprite.url);
+  const before = service?.process?.env ?? {};
+  const kept = Object.fromEntries(
+    SETTINGS.flatMap((name) => {
+      const value = settings?.[name] ?? before[name];
+      return value ? [[name, value]] : [];
+    }),
+  );
+  const wanted = webService(release.id, sprite.url, kept);
   if (!same(service, wanted)) {
     await install(api, release, say);
     await switchTo(api, release.id, wanted, service);
@@ -75,7 +93,7 @@ export async function setUpHome({ api, release, open, say }: HomeSetup): Promise
   return changes;
 }
 
-function webService(release: string, url: string): Service {
+function webService(release: string, url: string, settings: Record<string, string>): Service {
   return {
     description: "The Stunt Double web app",
     endpoint: { port: PORT, protocol: "http" },
@@ -89,6 +107,7 @@ function webService(release: string, url: string): Service {
         DATA_DIR: "/home/sprite/data",
         DOUBLES_FILE: DOUBLES_ACCESS_FILE,
         RELEASE: release,
+        ...settings,
       },
     },
     restart: "always",

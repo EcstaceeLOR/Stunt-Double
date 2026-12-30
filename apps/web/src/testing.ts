@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,8 @@ import { plainVerdict } from "../../server/src/verdict/rules.ts";
 
 export interface Site {
   address: string;
+  /** The link that opens the owner’s page. */
+  ownerLink: string;
   browser: Browser;
   open: (options?: BrowserContextOptions) => Promise<{ page: Page; problems: string[] }>;
   close: () => Promise<void>;
@@ -58,6 +60,7 @@ export async function openSite(parts: Partial<Parts> = {}): Promise<Site> {
   const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
   return {
     address,
+    ownerLink: `${address}owner#${readFileSync(join(folder, "data/owner-key"), "utf8")}`,
     browser,
     async open(options = {}) {
       const context = await browser.newContext({ colorScheme: "light", ...options });

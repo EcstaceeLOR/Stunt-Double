@@ -14,6 +14,26 @@ const setUp = (id = "aaa", open = false) =>
     open,
     say: () => undefined,
   });
+test("settings of the owner stay until they are changed", async () => {
+  const home = (settings = {}) =>
+    setUpHome({
+      api: new SpritesApi({ token: "t", fetch: fly.fetch }),
+      release: { id: "aaa", pack: () => Promise.resolve(new Uint8Array([1])) },
+      settings,
+      say: () => undefined,
+    });
+  const env = () => {
+    const service = fly.stored.get(`/sprites/${HOME.name}/services/http`);
+    return (service as { process: { env: Record<string, string> } }).process.env;
+  };
+  await home({ DAILY_BUDGET_USD: "2" });
+  expect(await home()).toBe(0);
+  expect(env()["DAILY_BUDGET_USD"]).toBe("2");
+  await home({ DAILY_BUDGET_USD: "3" });
+  expect(env()["DAILY_BUDGET_USD"]).toBe("3");
+  expect(env()).not.toHaveProperty("KEEP_DAYS");
+});
+
 const running = () => {
   const service = fly.stored.get(`/sprites/${HOME.name}/services/http`);
   return (service as { process: { cwd: string } }).process.cwd.split("/").at(-1);

@@ -62,6 +62,9 @@ async function lookAround(screen: string, options: BrowserContextOptions): Promi
     await page.goto(site.address + path);
     await take(page, path, screen);
   }
+  await page.goto(site.ownerLink);
+  await page.getByText("in the last 24 hours").first().waitFor();
+  await take(page, "owner", screen);
   if (problems.length > 0) throw new Error(`${screen}: ${problems.join("; ")}`);
 }
 

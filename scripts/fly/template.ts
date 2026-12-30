@@ -1,9 +1,11 @@
-// Builds the clean computer that every Double is copied from. Does nothing if it is up to date.
+// Builds the clean computer that every Double is copied from, and lets Home copy it.
+// Does nothing if both are up to date.
 //   npm run fly:template
 import { createHash } from "node:crypto";
 import { SpritesApi } from "@stunt-double/shared/sprites";
 import { git, noteUnsaved } from "./git.ts";
-import { borrowPass } from "./pass.ts";
+import { handOver } from "./hand-over.ts";
+import { borrowPass, mintToken } from "./pass.ts";
 import { setUpTemplate } from "./set-up-template.ts";
 
 /** All a Double gets of this project. */
@@ -17,11 +19,14 @@ const [fingerprints, pass] = await Promise.all([
   noteUnsaved(),
 ]);
 
-await setUpTemplate({
-  api: new SpritesApi({ token: pass }),
+const api = new SpritesApi({ token: pass });
+const say = (line: string) => {
+  console.log(line);
+};
+const checkpoint = await setUpTemplate({
+  api,
   version: createHash("sha256").update(fingerprints).digest("hex").slice(0, 12),
   pack: () => git("archive", "--format=tar.gz", "HEAD", ...CONTENTS),
-  say: (line) => {
-    console.log(line);
-  },
+  say,
 });
+await handOver({ api, mint: mintToken, checkpoint, say });

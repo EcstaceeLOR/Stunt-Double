@@ -1,0 +1,115 @@
+import type { CaseId, CaseStatus, RunId, Stage } from "@stunt-double/shared";
+import { type Decide, runVisit, type VisitEnd, type VisitOptions } from "../agent/visit.ts";
+import { type Doubles, newDoubleName } from "../doubles/doubles.ts";
+import { checkLink } from "../links/check-link.ts";
+import type { Log } from "../log.ts";
+import { likelyCountry } from "../personas/country.ts";
+import { makePersona } from "../personas/persona.ts";
+import type { CaseStore } from "../store/case-store.ts";
+
+export interface RunCaseOptions {
+  store: CaseStore;
+  doubles: Doubles;
+  decideFor: (run: RunId) => Decide;
+  emailDomain: string;
+  limits: VisitOptions["limits"];
+  /** Called whenever there is something new to show about a case. */
+  changed: (id: CaseId) => void;
+  log: Log;
+}
+
+type End = Pick<VisitEnd, "reason" | "error">;
+
+/**
+ * Gives one case its own Double: copy, wake, visit, destroy. The Double is destroyed however the
+ * visit ends, and the case only moves on once that has been done.
+ */
+export async function runCase(
+  id: CaseId,
+  cancelled: AbortSignal,
+  options: RunCaseOptions,
+): Promise<void> {
+  const { store, doubles, changed, log } = options;
+  store.moveCase(id, "running");
+  changed(id);
+
+  const { url, message } = store.getCase(id);
+  const link = checkLink(url);
+  if (link.decision === "refuse") throw new Error("A refused link got into the queue");
+  const template = await doubles.template();
+  const persona = makePersona({
+    country: likelyCountry(link, message),
+    emailDomain: options.emailDomain,
+  });
+  // Written down before it exists, so a crash can never leave a Double nobody knows about.
+  const name = newDoubleName();
+  const run = store.startRun(id, { name, templateVersion: template, persona });
+  const enter = (stage: Stage) => {
+    store.addStage(run.id, stage);
+    changed(id);
+  };
+
+  const visit = async (): Promise<End> => {
+    try {
+      enter("copying");
+      // Never cut short, because a copy that finishes after it was given up on would be left behind.
+      await doubles.copy(name, template);
+      cancelled.throwIfAborted();
+      enter("waking");
+      const double = await doubles.wake(name, cancelled);
+      enter("visiting");
+      return await runVisit({
+        double,
+        decide: options.decideFor(run.id),
+        persona,
+        request: {
+          url: link.withoutPersonalDetails ?? link.url,
+          device: "phone",
+          locale: persona.locale,
+          timezone: persona.timezone,
+        },
+        limits: options.limits,
+        cancelled,
+        onStep: (step) => {
+          store.addStep({ ...step, runId: run.id });
+          changed(id);
+        },
+      });
+    } catch (error) {
+      if (cancelled.aborted) return { reason: "cancelled", error: null };
+      return { reason: "double_lost", error: error as Error };
+    }
+  };
+
+  let end: End = { reason: "internal_error", error: null };
+  try {
+    end = await visit();
+  } finally {
+    enter("destroying");
+    try {
+      await doubles.destroy(name);
+      enter("destroyed");
+    } catch (error) {
+      log.error(`${name} could not be destroyed: ${String(error)}`);
+    }
+    store.finishRun(run.id, end.reason);
+  }
+  if (end.error) log.error(`${run.id} ended with ${end.reason}: ${String(end.error)}`);
+  const [next, why] = whatNow(end, store.steps(run.id).length);
+  store.moveCase(id, next, why);
+  changed(id);
+}
+
+const BROKEN: Partial<Record<VisitEnd["reason"], string>> = {
+  double_lost: "The Double stopped working before it could open the page. Try again.",
+  could_not_decide:
+    "The part of Stunt Double that decides what to do isn’t answering. Try again later.",
+  internal_error: "Something went wrong on our side, not on the page. Try again.",
+};
+
+/** What was seen before a visit broke still counts as evidence. If nothing was, there is no result. */
+function whatNow({ reason }: End, steps: number): [CaseStatus, string | null] {
+  if (reason === "cancelled") return ["cancelled", null];
+  const broken = steps === 0 ? BROKEN[reason] : undefined;
+  return broken ? ["failed", broken] : ["analysing", null];
+}

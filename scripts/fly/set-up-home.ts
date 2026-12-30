@@ -1,5 +1,6 @@
 import {
   type Grant,
+  DOUBLES_ACCESS_FILE,
   HOME,
   PUPPET_SERVICE,
   reachesDoubles,
@@ -86,6 +87,7 @@ function webService(release: string, url: string): Service {
         PORT: String(PORT),
         PUBLIC_URL: url,
         DATA_DIR: "/home/sprite/data",
+        DOUBLES_FILE: DOUBLES_ACCESS_FILE,
         RELEASE: release,
       },
     },

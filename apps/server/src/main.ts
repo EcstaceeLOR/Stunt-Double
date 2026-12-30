@@ -1,30 +1,97 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
+import { decideWith } from "./agent/decision.ts";
+import { createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { findConnection } from "./connectors.ts";
+import { FlyDoubles } from "./doubles/fly-doubles.ts";
 import { createLog } from "./log.ts";
+import { Budget } from "./model/budget.ts";
+import { ModelClient } from "./model/model-client.ts";
+import { CaseFeed } from "./runs/case-feed.ts";
+import { createKeepAwake } from "./runs/keep-awake.ts";
+import { runCase } from "./runs/run-case.ts";
+import { RunQueue } from "./runs/run-queue.ts";
+import { CaseStore } from "./store/case-store.ts";
+import { openDatabase } from "./store/database.ts";
+import { ModelCallStore } from "./store/model-calls.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const config = loadConfig(process.env);
 const log = createLog(config.logLevel);
+// Fly sets this on a Sprite. Anywhere else there are no connectors to look for.
+const onSprite = Boolean(process.env["SPRITE_NAME"]);
+
+const db = openDatabase(join(config.dataDir, "stunt-double.db"));
+const store = new CaseStore(db);
+const modelCalls = new ModelCallStore(db);
+const feed = new CaseFeed();
+const doubles = new FlyDoubles({ accessFile: config.doubles.accessFile });
+
+let connected: ModelClient | undefined;
+/** Looks again on every visit until Claude is there, so connecting it does not need a restart. */
+async function findModel(): Promise<ModelClient> {
+  if (connected) return connected;
+  const found = onSprite ? await findConnection("Claude") : null;
+  if (found && "missing" in found) log.warn(found.missing);
+  const model = new ModelClient({
+    model: config.modelName,
+    onCall: (call) => {
+      modelCalls.add(call);
+    },
+    // The real key stays with Fly, but the SDK will not send anything without one.
+    ...(found && "address" in found ? { baseUrl: found.address, apiKey: "held-by-fly" } : {}),
+  });
+  if (!found || "address" in found) {
+    if (found) log.info("Claude is connected.");
+    connected = model;
+  }
+  return model;
+}
+
+const queue = new RunQueue({
+  store,
+  atOnce: config.doubles.atOnce,
+  changed: feed.changed,
+  log,
+  run: (id, cancelled) =>
+    runCase(id, cancelled, {
+      store,
+      doubles,
+      decideFor: (runId) => {
+        const context = { runId, budget: new Budget(config.runBudgetUsd) };
+        return async (look, signal) => decideWith(await findModel(), context)(look, signal);
+      },
+      emailDomain: config.personaEmailDomain,
+      limits: config.runLimits,
+      changed: feed.changed,
+      log,
+    }),
+  ...(onSprite
+    ? {
+        onActive: createKeepAwake((error) => {
+          log.warn(`Could not change how long this Sprite stays awake: ${String(error)}`);
+        }),
+      }
+    : {}),
+});
 
 const webDir = join(import.meta.dirname, "../../web/dist");
-const app = createApp({ release: config.release, ...(existsSync(webDir) ? { webDir } : {}) });
+const app = createApp({
+  api: createApi({ store, queue, feed }),
+  release: config.release,
+  ...(existsSync(webDir) ? { webDir } : {}),
+});
 const server = serve({ fetch: app.fetch, hostname: config.host, port: config.port }, () => {
   log.info(`Version ${config.release} is listening on port ${config.port}.`);
 });
+queue.start();
+await findModel();
 
 function shutdown(): void {
   server.close(() => process.exit(0));
 }
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
-
-// Fly sets this on a Sprite. Anywhere else there are no connectors to look for.
-if (process.env["SPRITE_NAME"]) {
-  const claude = await findConnection("Claude");
-  if ("missing" in claude) log.warn(claude.missing);
-  else log.info("Claude is connected.");
-}

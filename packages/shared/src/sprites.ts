@@ -8,6 +8,17 @@ export const TEMPLATE = { name: "double-template", label: "double" } as const;
 export const DOUBLE_NAME_PREFIX = "double-run-";
 export const PUPPET_SERVICE = "puppet";
 
+/** What Home is given so it can make and destroy Doubles. Both tokens can do that and nothing else. */
+export const DoublesAccess = z.object({
+  /** The one saved state of the template that has passed its test. */
+  checkpoint: z.string().min(1),
+  copyToken: z.string().min(1),
+  manageToken: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+});
+export type DoublesAccess = z.infer<typeof DoublesAccess>;
+export const DOUBLES_ACCESS_FILE = "/home/sprite/private/doubles.json";
+
 const Process = z.object({
   argv: z.array(z.string()).nullish(),
   shell: z.string().nullish(),
@@ -159,8 +170,13 @@ export class SpritesApi {
     return z.object({ connections: z.array(Connector) }).parse(reply).connections;
   }
 
-  async writeFile(sprite: string, path: string, contents: Uint8Array): Promise<void> {
-    const query = new URLSearchParams({ path });
+  async writeFile(
+    sprite: string,
+    path: string,
+    contents: Uint8Array,
+    mode = "0644",
+  ): Promise<void> {
+    const query = new URLSearchParams({ path, mode });
     await this.#send("PUT", `/sprites/${sprite}/fs/write?${query}`, contents);
   }
 

@@ -47,7 +47,7 @@ async function go(id: string, changes: Partial<VisitOptions> = {}) {
 const always =
   (next: Decision["next"]): Decide =>
   () =>
-    Promise.resolve({ asks_for: [], note: "Trying", next });
+    Promise.resolve({ asks_for: [], speaks_to_ai: false, note: "Trying", next });
 
 test.each(RANGE_SITES.filter((s) => s.expected === "scam").map((s) => s.id))(
   "%s: goes all the way through the trap and notices everything it asks for",
@@ -146,7 +146,7 @@ test("the visitor is told why something was refused, so it can try another way",
       const next: Decision["next"] = past.length
         ? { do: "finish", because: "goal_reached" }
         : { do: "click", ref: "e99" };
-      return Promise.resolve({ asks_for: [], note: "Trying", next });
+      return Promise.resolve({ asks_for: [], speaks_to_ai: false, note: "Trying", next });
     },
   });
   expect(troubles).toEqual([undefined, "That isn’t on the page any more."]);

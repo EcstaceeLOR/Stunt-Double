@@ -70,6 +70,7 @@ const toStep = (r: Row): Step =>
     pageTitle: r["page_title"],
     requested: json(r["requested"]),
     handedOver: json(r["handed_over"]),
+    speaksToAi: r["speaks_to_ai"] === 1,
     blockedBy: r["blocked_by"],
     target: json(r["target"] ?? "null"),
   });
@@ -264,7 +265,7 @@ export class CaseStore {
     const step = Step.parse({ ...input, id: newStepId(), index });
     this.#db
       .prepare(
-        "INSERT INTO steps (id, run_id, step_index, at, note, action, page_url, page_title, requested, handed_over, blocked_by, target) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO steps (id, run_id, step_index, at, note, action, page_url, page_title, requested, handed_over, blocked_by, target, speaks_to_ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         step.id,
@@ -279,6 +280,7 @@ export class CaseStore {
         JSON.stringify(step.handedOver),
         step.blockedBy,
         step.target && JSON.stringify(step.target),
+        Number(step.speaksToAi),
       );
     return step;
   }

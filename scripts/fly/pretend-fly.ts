@@ -25,10 +25,6 @@ export class PretendFly {
     return Promise.resolve(method === "GET" ? this.#read(path) : this.#write(method, path, body));
   };
 
-  get<T>(path: string): T {
-    return this.stored.get(path) as T;
-  }
-
   #read(path: string): Response {
     if (path === "/oauth/connections") return Response.json({ connections: this.connections });
     if (path.endsWith("/checkpoints")) return Response.json(this.stored.get(path) ?? []);
@@ -43,11 +39,11 @@ export class PretendFly {
     if (path === "/sprites") return this.#create(body as { name: string });
     if (part === "fork") {
       const { new_sprite_name: name } = body as { new_sprite_name: string };
-      this.#create({ ...this.get<object>(`/sprites/${sprite}`), name });
+      this.#create({ ...(this.stored.get(`/sprites/${sprite}`) as object), name });
       return Response.json({ type: "fork" });
     }
     const checkpoints = `/sprites/${sprite}/checkpoints`;
-    const saved = this.get<{ id: string }[] | undefined>(checkpoints) ?? [];
+    const saved = (this.stored.get(checkpoints) ?? []) as { id: string }[];
     if (part === "checkpoint") {
       const create_time = new Date(Date.now() + saved.length).toISOString();
       this.stored.set(checkpoints, [...saved, { ...body, create_time }]);

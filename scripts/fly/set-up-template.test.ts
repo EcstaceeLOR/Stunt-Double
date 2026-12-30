@@ -23,7 +23,7 @@ const setUp = (version = "v1") =>
     pack: () => Promise.resolve(new Uint8Array([1])),
     say: () => undefined,
   });
-const saved = () => fly.get<{ id: string }[]>(`/sprites/${TEMPLATE.name}/checkpoints`);
+const saved = () => fly.stored.get(`/sprites/${TEMPLATE.name}/checkpoints`);
 
 test("building it again changes nothing until the contents change", async () => {
   const first = await setUp();
@@ -57,7 +57,7 @@ test("a template that holds a key or browsing history is not kept", async () => 
 
 test("a template with any label but its own is refused, since every Double would get it", async () => {
   await setUp();
-  const sprite = fly.get<object>(`/sprites/${TEMPLATE.name}`);
+  const sprite = fly.stored.get(`/sprites/${TEMPLATE.name}`) as object;
   fly.stored.set(`/sprites/${TEMPLATE.name}`, { ...sprite, labels: [TEMPLATE.label, HOME.label] });
   await expect(setUp("v2")).rejects.toThrow("no other");
 });

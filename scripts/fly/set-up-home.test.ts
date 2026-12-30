@@ -14,11 +14,10 @@ const setUp = (id = "aaa", open = false) =>
     open,
     say: () => undefined,
   });
-const running = () =>
-  fly
-    .get<{ process: { cwd: string } }>(`/sprites/${HOME.name}/services/http`)
-    .process.cwd.split("/")
-    .at(-1);
+const running = () => {
+  const service = fly.stored.get(`/sprites/${HOME.name}/services/http`);
+  return (service as { process: { cwd: string } }).process.cwd.split("/").at(-1);
+};
 
 test("running it twice changes nothing the second time", async () => {
   expect(await setUp()).toBeGreaterThan(0);
@@ -59,8 +58,10 @@ test("it stops before installing anything if Doubles could use a connector", asy
 });
 
 test("the site is only opened to everyone when asked", async () => {
-  const auth = () =>
-    fly.get<{ url_settings: { auth: string } }>(`/sprites/${HOME.name}`).url_settings.auth;
+  const auth = () => {
+    const home = fly.stored.get(`/sprites/${HOME.name}`);
+    return (home as { url_settings: { auth: string } }).url_settings.auth;
+  };
   await setUp();
   expect(auth()).toBe("sprite");
   await setUp("aaa", true);

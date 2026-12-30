@@ -102,7 +102,10 @@ export class SpritesApi {
   /** The newest saved state whose name starts like this. */
   async checkpoint(sprite: string, prefix: string): Promise<string | null> {
     const reply = await this.#json("GET", `/sprites/${sprite}/checkpoints`);
-    const fitting = z.array(Checkpoint).parse(reply).filter(({ id }) => id.startsWith(prefix));
+    const fitting = z
+      .array(Checkpoint)
+      .parse(reply)
+      .filter(({ id }) => id.startsWith(prefix));
     fitting.sort((a, b) => Date.parse(b.create_time) - Date.parse(a.create_time));
     return fitting[0]?.id ?? null;
   }

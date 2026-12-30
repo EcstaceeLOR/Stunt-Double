@@ -48,7 +48,7 @@ export function createApp({ api, release = "dev", webDir }: AppOptions = {}): Ho
       c.header("x-robots-tag", "noindex, nofollow, noarchive");
     };
     // Pages with an address of their own, so that people can come back to them.
-    app.on("GET", ["/", "/privacy"], (c) => page(c, HOME_PREVIEW));
+    app.on("GET", ["/", "/privacy", "/settings"], (c) => page(c, HOME_PREVIEW));
     app.on("GET", ["/case/:id", "/case/:id/share", "/visits", "/owner"], (c) => {
       hidden(c);
       return page(c, HOME_PREVIEW);

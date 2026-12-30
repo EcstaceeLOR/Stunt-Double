@@ -1,10 +1,12 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CasePage } from "./case/CasePage.tsx";
 import { inMood, type Mood } from "./design/palette.ts";
-import { paintPage, useShowTime } from "./design/show-time.ts";
+import { paintPage } from "./design/paint.ts";
+import { useCalm, useShowTime } from "./design/settings.ts";
 import { Home } from "./home/Home.tsx";
 import { Owner } from "./owner/Owner.tsx";
 import { usePath } from "./route.ts";
+import { SettingsPage } from "./settings/SettingsPage.tsx";
 import { Shared } from "./share/SharedPage.tsx";
 import { SharePage } from "./share/SharePage.tsx";
 import { Privacy } from "./visits/Privacy.tsx";
@@ -20,6 +22,21 @@ export function App() {
   useLayoutEffect(() => {
     paintPage(colours, show);
   }, [colours, show]);
+  const calm = useCalm();
+  useLayoutEffect(() => {
+    document.documentElement.dataset["motion"] = calm ? "less" : "full";
+  }, [calm]);
+
+  // A new page starts at its title, also for people who don’t see it change.
+  const before = useRef(path);
+  useEffect(() => {
+    if (before.current === path) return;
+    before.current = path;
+    const title = document.querySelector("h1");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }, [path]);
 
   const look = { show, onShow: setShow, onMood: setMood };
   if (id && page === "s") return <Shared key={path} from={`/shared/${id}`} {...look} />;
@@ -27,6 +44,7 @@ export function App() {
   if (id) return <CasePage key={path} id={id} {...look} />;
   if (path === "/visits") return <Visits show={show} onShow={setShow} />;
   if (path === "/owner") return <Owner show={show} onShow={setShow} />;
+  if (path === "/settings") return <SettingsPage show={show} onShow={setShow} />;
   if (path === "/privacy") return <Privacy show={show} onShow={setShow} />;
   return <Home show={show} onShow={setShow} />;
 }

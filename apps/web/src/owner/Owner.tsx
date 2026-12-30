@@ -1,6 +1,7 @@
 import type { Overview } from "@stunt-double/shared";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import type { ShowTime } from "../design/palette.ts";
+import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import { enter, overview, pauseVisits, type Asked } from "./owner-api.ts";
 import { Runs } from "./Runs.tsx";
@@ -40,6 +41,7 @@ export function Owner({ show, onShow }: { show: ShowTime; onShow: (show: ShowTim
     };
   }, []);
 
+  useTitle("Backstage");
   const now = typeof asked === "object" ? asked : undefined;
   const pause = useCallback(async (): Promise<void> => {
     if (!now) return;
@@ -82,7 +84,7 @@ export function Owner({ show, onShow }: { show: ShowTime; onShow: (show: ShowTim
                   {now.atOnce} at a time.
                 </p>
                 <p>
-                  <b>{count(now.day.visits, "One visit", "visits")} in the last 24 hours</b>.{" "}
+                  <b>{count(now.day.visits, "One visit", "visits")} in the last 24 hours</b>{" "}
                   {count(now.day.practice, "One was", "were")} practice.{" "}
                   {count(now.day.failed, "One failed", "failed")} because of us.
                 </p>

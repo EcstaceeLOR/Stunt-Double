@@ -1,3 +1,5 @@
+import { isCalm } from "../design/settings.ts";
+
 let request = 0;
 
 export function stopRiding(): void {
@@ -8,7 +10,7 @@ export function stopRiding(): void {
 /** Scrolls the page at a steady speed. Any scroll, touch or key press gives control straight back. */
 export function rideTo(to: number, milliseconds: number): void {
   stopRiding();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (isCalm()) {
     scrollTo({ top: to, behavior: "instant" });
     return;
   }

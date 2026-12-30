@@ -41,13 +41,13 @@
 .panel h2 {
   max-width: 9.2em;
   margin: 0;
-  font: 400 clamp(38px, min(5vw, 9.2vh), 84px) / 1.02 var(--display);
+  font: 400 clamp(2.375rem, min(5vw, 9.2vh), 5.25rem) / 1.02 var(--display);
   text-wrap: balance;
 }
 .panel p {
   max-width: 25em;
   margin: 18px 0 0;
-  font-size: clamp(18px, 1.5vw, 21px);
+  font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
   font-weight: 600;
   line-height: 1.42;
 }
@@ -80,7 +80,7 @@
   background: #fff;
   color: var(--ink);
   font-weight: 600;
-  line-height: 22px;
+  line-height: 1.25;
   resize: none;
   field-sizing: content;
 }
@@ -98,7 +98,7 @@
   border-radius: 12px;
   background: var(--ink);
   color: #fff;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .choose {
   display: grid;
@@ -151,6 +151,42 @@
   white-space: nowrap;
 }
 
+/* The words don’t fit in one screen, so they scroll like any other page, in front of the show. */
+.ride.long,
+.long .stage {
+  height: auto;
+}
+.long .stage {
+  position: relative;
+}
+.long canvas {
+  position: sticky;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
+}
+.long .words {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  padding: 88px 12px 24px;
+}
+.long .panel {
+  position: static;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--sky);
+  transform: none !important;
+}
+.long .cue {
+  display: none;
+}
+body:has(.long) .top {
+  position: absolute;
+}
+
 .cue {
   position: absolute;
   right: var(--edge);
@@ -183,13 +219,13 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .panel {
     padding-top: 70px;
   }
   .panel h1,
   .panel h2 {
-    font-size: clamp(33px, 10.4vw, 56px);
+    font-size: clamp(2.0625rem, 10.4vw, 3.5rem);
   }
   .panel p {
     margin-top: 12px;
@@ -223,11 +259,5 @@
   }
   .cue {
     bottom: 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel h1 span,
-  .cue::after {
-    animation: none;
   }
 }

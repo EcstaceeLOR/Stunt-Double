@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Palette, ShowTime } from "../design/palette.ts";
+import { isCalm } from "../design/settings.ts";
 import { startRideAlong, type Act, type RideAlong } from "../show/ride-along.ts";
 
 interface ArenaProps {
@@ -19,8 +20,7 @@ export function Arena({ colours, show, act, jumps }: ArenaProps) {
 
   useEffect(() => {
     if (!canvas.current) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    ride.current = startRideAlong({ canvas: canvas.current, calm, ...first.current });
+    ride.current = startRideAlong({ canvas: canvas.current, calm: isCalm(), ...first.current });
     return () => ride.current?.stop();
   }, []);
   useEffect(() => ride.current?.setColours(colours, show === "night"), [colours, show]);

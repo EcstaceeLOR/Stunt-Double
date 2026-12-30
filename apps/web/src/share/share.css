@@ -21,11 +21,11 @@
 }
 .sharing h2 {
   margin: 0;
-  font: 400 23px/1.1 var(--display);
+  font: 400 1.4375rem/1.1 var(--display);
 }
 .sharing p {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.35;
 }

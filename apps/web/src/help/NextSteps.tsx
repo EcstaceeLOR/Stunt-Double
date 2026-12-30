@@ -1,6 +1,8 @@
 import type { CaseView, RequestedItem } from "@stunt-double/shared";
 import { useState } from "react";
+import { useSetting } from "../design/settings.ts";
 import { CHECKED, HELP, type Contact, type Country } from "./contacts.ts";
+import { HomeCountry } from "./HomeCountry.tsx";
 import { ADVICE, GIVEN, tipFor, wantedBy, type Given } from "./steps.ts";
 import "./help.css";
 
@@ -14,14 +16,10 @@ interface NextStepsProps {
   country: Country | undefined;
 }
 
-const COUNTRIES = (Object.entries(HELP) as [Country, (typeof HELP)[Country]][]).sort(
-  ([, a], [, b]) => a.country.localeCompare(b.country),
-);
-
 /** What to do now. Written for someone who may have gone through with it before asking us. */
 export function NextSteps({ outcome, asked, country }: NextStepsProps) {
   const [given, setGiven] = useState<ReadonlySet<Given>>(new Set());
-  const [home, setHome] = useState<Country | "other">(country ?? "other");
+  const home = useSetting("home") ?? country ?? "other";
   const wanted = wantedBy(asked);
 
   if (outcome === "could_not_tell" || outcome === "nothing_bad_this_time")
@@ -50,7 +48,7 @@ export function NextSteps({ outcome, asked, country }: NextStepsProps) {
 
   return (
     <section className="next" id="next">
-      <h2>Did you already give them something?</h2>
+      <h2 tabIndex={-1}>Did you already give them something?</h2>
       <p>It happens to careful people every day. Pick what they have, and start at the top.</p>
       <div className="given" role="group" aria-label="What they already have">
         {choices.map((item) => (
@@ -86,20 +84,7 @@ export function NextSteps({ outcome, asked, country }: NextStepsProps) {
         </li>
         <li key="report">
           <h3>Report it.</h3>
-          <label>
-            Where do you live?{" "}
-            <select
-              value={home}
-              onChange={(event) => setHome(event.currentTarget.value as Country | "other")}
-            >
-              {COUNTRIES.map(([code, { country: name }]) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-              <option value="other">Somewhere else</option>
-            </select>
-          </label>
+          <HomeCountry label="Where do you live?" guess={country} />
           {help ? (
             <>
               {help.report.map((contact) => (

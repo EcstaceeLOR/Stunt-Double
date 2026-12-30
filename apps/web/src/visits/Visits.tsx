@@ -6,6 +6,7 @@ import { moodOf } from "../case/headline.ts";
 import { Foot } from "../design/Foot.tsx";
 import { Go } from "../design/Go.tsx";
 import { inMood, type ShowTime } from "../design/palette.ts";
+import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import { goTo } from "../route.ts";
 import { Delete } from "./Delete.tsx";
@@ -18,6 +19,7 @@ interface PageProps {
 
 /** Everything this browser has sent a Double to, like posters of past shows. */
 export function Visits({ show, onShow }: PageProps) {
+  useTitle("Your visits");
   const [mine, setMine] = useState<MyVisits | "offline">();
   useEffect(() => {
     let here = true;

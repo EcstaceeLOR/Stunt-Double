@@ -36,6 +36,7 @@ async function findModel(): Promise<ModelClient> {
   if (found && "missing" in found) log.warn(found.missing);
   const model = new ModelClient({
     model: config.modelName,
+    smallModel: config.smallModelName,
     onCall: (call) => {
       stuntDouble.modelCalls.add(call);
     },

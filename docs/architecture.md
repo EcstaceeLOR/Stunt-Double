@@ -100,6 +100,7 @@ Everything is in one SQLite database and one folder of pictures and videos, both
 ## Decisions worth knowing
 
 - **The model never holds the wheel alone.** It chooses among actions, plain code says which are allowed, and the facts limit the verdict.
+- **Two models.** Claude Haiku decides each step, because a visit asks that up to 25 times and our rules check every answer. Claude Opus writes the verdict and reads screenshots, where one wrong word or letter does harm. Opus also takes over a step that Haiku declines or gets wrong in form (`model/model-client.ts`).
 - **Practice traps are real visits.** They go through the same copying, the same Chromium and the same checks. The only difference is that the site lives inside the Double.
 - **No agent framework.** The loop is about 200 lines in `agent/visit.ts`, so it's easy to see what a Double can do.
 - **SQLite on a Sprite's disk.** A Sprite sleeps when nobody is there and wakes with its files, so there is no database server to pay for.

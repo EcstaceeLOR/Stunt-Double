@@ -70,7 +70,9 @@ export const decideWith =
         shown: [...show(look), { text: nextIn(language) }],
         answer: Decision,
         effort: "low",
-        maxTokens: 3000,
+        // A visit asks this up to 25 times, and our rules check every answer.
+        smallFirst: "medium",
+        maxTokens: 4000,
       },
       { ...context, signal },
     );

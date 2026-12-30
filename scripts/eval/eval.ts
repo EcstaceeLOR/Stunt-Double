@@ -34,6 +34,7 @@ const budget = new Budget(Number(asked.budget));
 const context = { runId: null, budget };
 const model = new ModelClient({
   model: process.env["MODEL_NAME"] ?? "claude-opus-5-6",
+  smallModel: process.env["SMALL_MODEL_NAME"] ?? "claude-haiku-5-5",
   onCall: () => undefined,
 });
 

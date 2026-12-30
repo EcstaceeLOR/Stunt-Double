@@ -46,6 +46,7 @@ const message = (text: string, changes: Record<string, unknown> = {}): Reply => 
 function clientWith(...replies: Reply[]) {
   return new ModelClient({
     model: "claude-opus-5-6",
+    smallModel: "claude-haiku-5-5",
     apiKey: "sprites",
     baseUrl: "http://sprite.internal/v1/gateway/claude/conn_1",
     onCall: (call) => calls.push(call),
@@ -135,6 +136,50 @@ test("a rescued refusal is charged for both models", async () => {
   await clientWith(rescued).ask(question, context());
   expect(calls[0]?.costUsd).toBeCloseTo(0.006 + 0.0075);
   expect(calls[0]?.model).toBe("claude-opus-4-8");
+});
+
+const step = { ...question, effort: "low", smallFirst: "medium" } as const;
+const asked = () => requests.map(({ body }) => body["model"]);
+const byHaiku = { model: "claude-haiku-5-5" };
+
+test("a small question goes to the small model, at a fraction of the cost", async () => {
+  const client = clientWith(message('{"note":"ok"}', byHaiku));
+  const { budget, runId } = context();
+  expect(await client.ask(step, { budget, runId })).toEqual({ note: "ok" });
+  expect(asked()).toEqual(["claude-haiku-5-5"]);
+  expect(requests[0]?.body).toMatchObject({ output_config: { effort: "medium" } });
+  // The API has no stand-in for this one, and a list of them would be an error.
+  expect(requests[0]?.body).not.toHaveProperty("fallbacks");
+  expect(requests[0]?.headers.get("anthropic-beta")).toBeNull();
+  expect(calls).toMatchObject([{ model: "claude-haiku-5-5", outcome: "answered" }]);
+  expect(budget.spentUsd).toBeCloseTo(0.00015, 8);
+});
+
+test.each([
+  ["declines", message("", { ...byHaiku, stop_reason: "refusal", content: [] })],
+  ["gives an answer that can’t be used", message("Sure!", byHaiku)],
+  [
+    "isn’t there",
+    { status: 404, body: { type: "error", error: { type: "not_found_error", message: "?" } } },
+  ],
+])("the large model steps in when the small one %s", async (_, trouble) => {
+  const client = clientWith(trouble, message('{"note":"ok"}'));
+  expect(await client.ask(step, context())).toEqual({ note: "ok" });
+  expect(asked()).toEqual(["claude-haiku-5-5", "claude-opus-5-6"]);
+  expect(requests[1]?.body).toMatchObject({
+    fallbacks: "default",
+    output_config: { effort: "low" },
+  });
+});
+
+test("a very long prompt costs more, also with the small model", async () => {
+  const long = { ...usage, input_tokens: 200_000, output_tokens: 1000 };
+  const { budget, runId } = context();
+  await clientWith(message('{"note":"ok"}', { ...byHaiku, usage: long })).ask(step, {
+    budget,
+    runId,
+  });
+  expect(budget.spentUsd).toBeCloseTo(0.1025);
 });
 
 test("a rate limit is waited out", async () => {

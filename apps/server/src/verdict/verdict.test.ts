@@ -129,3 +129,30 @@ test("every sentence we write ourselves is short and plain", async () => {
         expect(sentence.split(" ").length, sentence).toBeLessThanOrEqual(26);
   }
 });
+
+test("a site that may be hiding is never called harmless, even if the model says so", async () => {
+  const words = "Welcome to our little shop. We sell wool, thread and needles all year round.";
+  const facts = await factsOf("small-shop");
+  expect(plainVerdict(facts).outcome).toBe("nothing_bad_this_time");
+  for (const kind of ["shows_nothing", "turned_away", "blocks_region", "sent_to_famous_site"]) {
+    const doubtful = { ...facts, signals: [sign(kind, "unknown")] };
+    expect(withinFacts("nothing_bad_this_time", doubtful)).toBe("could_not_tell");
+    expect(plainVerdict(doubtful)).toMatchObject({
+      outcome: "could_not_tell",
+      headline: "It may be hiding something from us, so be careful with it.",
+    });
+  }
+  const checked: Case = {
+    visit: {
+      ...facts.visit,
+      reason: "captcha",
+      pages: [{ at: 1, url: "u", title: "", text: words }],
+    },
+    signals: [sign("checks_for_people", "unknown")],
+    official: null,
+  };
+  expect(plainVerdict(checked)).toMatchObject({
+    outcome: "could_not_tell",
+    headline: "It checks for real people, so the Double couldn’t get in.",
+  });
+});

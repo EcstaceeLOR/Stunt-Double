@@ -3,7 +3,9 @@ import { practiceSite } from "@stunt-double/shared/practice";
 import { checkLink } from "../links/check-link.ts";
 import type { Log } from "../log.ts";
 import { signalsFrom } from "../signals/from-visit.ts";
+import { compare, hiding } from "../signals/hiding.ts";
 import { lookUp } from "../signals/look-up.ts";
+import { mainRun } from "../signals/main-run.ts";
 import { readVisit, SENSITIVE, type VisitRecord } from "../signals/visit-record.ts";
 import type { CaseStore } from "../store/case-store.ts";
 import type { EvidenceFiles } from "../store/evidence-files.ts";
@@ -22,19 +24,30 @@ export interface AnalyseOptions {
 /** Turns a recorded visit into a verdict. Works from what was saved, so it can be done again. */
 export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void> {
   const { store, files, changed, log } = options;
-  const run = store.runs(id).at(-1);
+  const runs = store.runs(id);
+  const run = mainRun(store, runs);
   if (!run) throw new Error("There is no visit to judge");
   const { url, message } = store.getCase(id);
   const visit = await readVisit(store, files, run);
   // Practice addresses are in no register, so there is nothing to look up.
   const host = practiceSite(url) ? null : (hostThatMatters(visit) ?? hostOf(url));
 
-  const found = [...signalsFrom(visit), ...(host ? await (options.lookUp ?? lookUp)(host) : [])];
+  const link = checkLink(url);
+  const others = await Promise.all(
+    runs
+      .filter((one) => one !== run && one.stopReason !== "interrupted")
+      .map((one) => readVisit(store, files, one)),
+  );
+  const found = [
+    ...signalsFrom(visit),
+    ...hiding(visit, link),
+    ...others.flatMap((other) => compare(visit, other, link) ?? []),
+    ...(host ? await (options.lookUp ?? lookUp)(host) : []),
+  ];
   store.forgetSignals(id);
   const signals = found.map((signal) => store.addSignal({ ...signal, caseId: id }));
   changed(id);
 
-  const link = checkLink(url);
   const facts: Case = {
     visit,
     signals,

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** The messages Home and a Double exchange. The Double accepts nothing outside this file. */
 
-export const Device = z.enum(["phone", "desktop"]);
+export const Device = z.enum(["phone", "other_phone", "desktop"]);
 export type Device = z.infer<typeof Device>;
 
 export const VisitRequest = z.strictObject({

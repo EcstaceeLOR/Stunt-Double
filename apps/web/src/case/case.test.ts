@@ -102,3 +102,13 @@ test("a visit can be called off, and a wrong address says so", async () => {
   await page.goto(`${site.address}case/case_${"0".repeat(22)}`);
   await page.getByRole("heading", { name: "There’s no visit here." }).waitFor();
 }, 60_000);
+
+test("a page that hides from the first Double is caught by the second", async () => {
+  const { page } = await site.open();
+  await page.getByLabel("Message or link").fill("https://picks-its-visitors.example.com/");
+  await page.getByRole("button", { name: "Send the Double" }).click();
+  await page.getByRole("heading", { name: "It may be hiding." }).waitFor({ timeout: 40_000 });
+  await page.getByRole("heading", { name: "This is a scam." }).waitFor({ timeout: 60_000 });
+  await page.getByText("It showed one Double next to nothing").waitFor();
+  await page.getByText("Two Doubles went in").waitFor();
+}, 120_000);

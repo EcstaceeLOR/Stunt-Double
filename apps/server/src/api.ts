@@ -19,7 +19,9 @@ import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink, findLinks } from "./links/check-link.ts";
 import { type Gate, targetOf } from "./limits/gate.ts";
-import { knownVisitor, visitorOf } from "./limits/visitor.ts";
+import { type Account } from "./accounts/accounts.ts";
+import { accountApi, type AccountApiOptions, accountOf } from "./accounts/pages.ts";
+import { knownVisitor, type Visitor, visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
 import type { Notices } from "./notices/notices.ts";
 import { isPushService } from "./notices/push.ts";
@@ -52,6 +54,8 @@ export interface ApiOptions {
   notices?: Notices;
   /** Looks up who can take a site down. */
   contactsOf?: FindContacts;
+  /** Lets people sign in. Left out where nobody has set that up. */
+  signingIn?: Omit<AccountApiOptions, "forgetAll">;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
@@ -71,8 +75,19 @@ const SHOWN = new Set(["screenshot", "video", "voice"]);
 export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
-  const { contactsOf = findContacts() } = options;
+  const { contactsOf = findContacts(), signingIn } = options;
   const api = new Hono();
+
+  const account = (c: Context): Account | null =>
+    signingIn ? accountOf(signingIn.accounts, c) : null;
+  /** Whose cases these are: the account’s, or else the browser’s. */
+  const owner = (c: Context): string | null => account(c)?.id ?? knownVisitor(c);
+  const visitorIn = (c: Context): Visitor => {
+    const [signedIn, browser] = [account(c), visitorOf(c)];
+    return signedIn
+      ? { ...browser, id: signedIn.id }
+      : { ...browser, guest: signingIn !== undefined };
+  };
 
   const view = (id: CaseId): CaseView => {
     const found = store.getCase(id);
@@ -98,11 +113,10 @@ export function createApi(options: ApiOptions): Hono {
       share: shares.of(id),
     });
   };
-  /** A visit belongs to the browser that started it. To any other, it does not exist. */
+  /** A visit belongs to the browser or account that started it. To any other, it does not exist. */
   const idIn = (c: Context): CaseId => {
     const id = CaseId.safeParse(c.req.param("id"));
-    if (!id.success || !store.isBy(id.data, knownVisitor(c)))
-      throw new NotFoundError("No such case");
+    if (!id.success || !store.isBy(id.data, owner(c))) throw new NotFoundError("No such case");
     return id.data;
   };
 
@@ -128,7 +142,7 @@ export function createApi(options: ApiOptions): Hono {
     if (!picture) return c.json({ error: "not_a_picture" }, 415);
     const cannot = (message: string) => c.json({ error: "unreadable", message }, 503);
     if (!readPicture) return cannot("We can’t read pictures right now. Paste the link instead.");
-    const no = gate.refusePicture(visitorOf(c));
+    const no = gate.refusePicture(visitorIn(c));
     if (no) return c.json({ error: no.error, message: no.message }, no.status);
     try {
       const text = await readPicture(picture);
@@ -157,7 +171,7 @@ export function createApi(options: ApiOptions): Hono {
     const link = checkLink(url);
     if (link.decision === "refuse")
       return c.json({ error: link.reason, message: link.message }, 422);
-    const visitor = visitorOf(c);
+    const visitor = visitorIn(c);
     const no = gate.refuse(visitor, link);
     if (no) return c.json({ error: no.error, message: no.message, case: no.case }, no.status);
     const { id } = store.createCase({ url, message, visitor, target: targetOf(link) });
@@ -170,7 +184,7 @@ export function createApi(options: ApiOptions): Hono {
   api.get("/cases/:id", (c) => c.json(view(idIn(c))));
 
   const mine = (c: Context) => {
-    const visitor = knownVisitor(c);
+    const visitor = owner(c);
     return visitor ? store.casesOf(visitor) : [];
   };
 
@@ -189,6 +203,20 @@ export function createApi(options: ApiOptions): Hono {
     for (const { id } of mine(c)) await forget({ store, files }, id);
     return c.body(null, 204);
   });
+
+  api.route(
+    "/account",
+    signingIn
+      ? accountApi({
+          ...signingIn,
+          forgetAll: async ({ id }) => {
+            if (store.unfinishedFor(id)) return false;
+            for (const found of store.casesOf(id)) await forget({ store, files }, found.id);
+            return true;
+          },
+        })
+      : new Hono().get("/", (c) => c.json({ signIn: false, email: null })),
+  );
 
   api.get("/notices/key", (c) =>
     notices ? c.text(notices.publicKey) : c.json({ error: "not_found" }, 404),

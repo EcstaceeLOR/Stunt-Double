@@ -73,6 +73,10 @@ sequenceDiagram
 5. **The verdict** (`verdict/`). Claude writes it from the recording and the facts. Every claim must point at a step or a fact, and claims without one are thrown away. `rules.ts` keeps the outcome within what the facts allow. If Claude is away, the facts alone make a plainer verdict.
 6. **Afterwards.** The voice of the film is made when somebody first plays it (`voice/`). A confirmed scam leaves a fingerprint (`seen-before/`) and can be reported (`takedown/`).
 
+## Accounts
+
+A visit belongs to a browser, known by a random number in its cookie, or to an account. When somebody signs in (`accounts/`), whatever their browser did before moves into the account. WorkOS checks who they are, and Home keeps its own session, so that signing out counts at once.
+
 ## What is kept
 
 Everything is in one SQLite database and one folder of pictures and videos, both on Home's disk. Files are named after their content, so the same picture is stored once. Everything about a visit is deleted after 30 days, or as soon as its owner wants.

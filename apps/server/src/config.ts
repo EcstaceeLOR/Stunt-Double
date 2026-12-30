@@ -22,6 +22,10 @@ const Env = z.object({
     .optional(),
   BACKUP_BUCKET: z.string().min(3).max(63).optional(),
   ALERT_WEBHOOK: z.url({ protocol: /^https$/ }).optional(),
+  WORKOS_CLIENT_ID: z
+    .string()
+    .regex(/^client_\w+$/)
+    .optional(),
   RELEASE: z.string().min(1).default("dev"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
@@ -43,6 +47,8 @@ export interface Config {
   doubles: { atOnce: number; accessFile: string };
   /** A chat room that is told when something needs attention. */
   alertWebhook: URL | null;
+  /** Names this site to WorkOS, where people sign in. It is not a secret. */
+  workosClientId: string | null;
   /** The half of the owner’s key that locks backups, and the bucket they go to every night. */
   backup: { key: string | null; bucket: string | null };
   /** Which version of the code is running. */
@@ -76,6 +82,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
     doubles: { atOnce: data.DOUBLES_AT_ONCE, accessFile: resolve(data.DOUBLES_FILE) },
     alertWebhook: data.ALERT_WEBHOOK ? new URL(data.ALERT_WEBHOOK) : null,
+    workosClientId: data.WORKOS_CLIENT_ID ?? null,
     backup: { key: data.BACKUP_KEY ?? null, bucket: data.BACKUP_BUCKET ?? null },
     release: data.RELEASE,
     logLevel: data.LOG_LEVEL,

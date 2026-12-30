@@ -9,6 +9,8 @@ export type Link = Exclude<LinkCheck, { decision: "refuse" }>;
 export interface Limits {
   perHour: number;
   perDay: number;
+  /** Without an account, where there is a way to sign in. */
+  perDayAsGuest: number;
   /** Many homes can share one address, so a network may do more than one browser. */
   networkPerHour: number;
   /** Visits to one site by everyone together, so nobody can use us to flood it. */
@@ -20,6 +22,7 @@ export interface Limits {
 export const LIMITS: Limits = {
   perHour: 8,
   perDay: 25,
+  perDayAsGuest: 10,
   networkPerHour: 30,
   sitePerHour: 6,
   waiting: 25,
@@ -91,7 +94,14 @@ export class Gate {
     const tooMany = (message: string): Refusal => ({ status: 429, error: "too_many", message });
     if (store.casesSince(now - HOUR, { visitor: visitor.id }) >= limits.perHour)
       return tooMany(`That’s ${limits.perHour} visits in an hour. Take a break and come back.`);
-    if (store.casesSince(now - DAY, { visitor: visitor.id }) >= limits.perDay)
+    const today = store.casesSince(now - DAY, { visitor: visitor.id });
+    if (visitor.guest && today >= limits.perDayAsGuest)
+      return {
+        status: 429,
+        error: "sign_in",
+        message: `That’s ${today} visits in a day. Sign in to send more Doubles, or come back tomorrow.`,
+      };
+    if (today >= limits.perDay)
       return tooMany(`That’s ${limits.perDay} visits in a day. Come back tomorrow.`);
     if (store.casesSince(now - HOUR, { network: visitor.network }) >= limits.networkPerHour)
       return tooMany("Too many visits have come from your network. Try again in an hour.");

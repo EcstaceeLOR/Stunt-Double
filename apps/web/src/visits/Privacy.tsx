@@ -26,9 +26,9 @@ export function Privacy({ show, onShow }: PageProps) {
             backup can hold a copy for up to 7 more days.
           </p>
           <p>
-            Only your browser can open them. If you make a link to warn others, they see the film
-            and the verdict. They never see your message, and the address is blurred. You can switch
-            the link off whenever you like.
+            Only your browser can open them, or your account if you sign in. If you make a link to
+            warn others, they see the film and the verdict. They never see your message, and the
+            address is blurred. You can switch the link off whenever you like.
           </p>
           <p>
             <Go to="/visits">See, download or delete your visits</Go>
@@ -37,10 +37,14 @@ export function Privacy({ show, onShow }: PageProps) {
         <section>
           <h2>You</h2>
           <p>
-            There’s no account, no advert and nobody following you around. Your browser holds one
-            random number, so that we can find your visits again. If you clear your cookies, we
-            can’t tell which ones were yours. Your settings stay in your browser and are never sent
-            to us.
+            There’s no advert and nobody following you around, and you don’t need an account. If you
+            do sign in, we keep your email address until you delete the account. Signing out ends it
+            on our side as well, and after 30 days it ends by itself.
+          </p>
+          <p>
+            Without an account, your browser holds one random number, so that we can find your
+            visits again. If you clear your cookies, we can’t tell which ones were yours. Your
+            settings stay in your browser and are never sent to us.
           </p>
           <p>
             We need to stop people from sending thousands of Doubles. For that, your internet

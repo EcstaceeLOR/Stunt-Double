@@ -42,6 +42,12 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "It finds scams that work the same way. Deleting a visit deletes its numbers too.",
   },
   {
+    name: "WorkOS",
+    reachedAt: ["api.workos.com"],
+    gets: "Your email address and when you signed in, if you sign in. Never anything about your visits.",
+    why: "It checks that it’s really you, so we never see a password. You don’t need an account to send a Double.",
+  },
+  {
     name: "The maker of your browser",
     reachedAt: [
       "fcm.googleapis.com",

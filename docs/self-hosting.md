@@ -9,6 +9,7 @@ From nothing to a first real visit. You need a computer with Node.js 24.12 or la
 | Fly.io           | Yes    | The [Free plan](https://fly.io/pricing) has room for Home, the template and one Double at a time                                        |
 | Claude           | Yes    | Credit bought at the [Claude Console](https://platform.claude.com/settings/billing), from $5. A Claude Pro plan has no credit for this. |
 | Deepgram         | No     | The voice of the films. Without it, the visitor's own device reads them out                                                             |
+| WorkOS           | No     | Lets people sign in. Free for up to a million active people a month                                                                     |
 | Pinecone, Tigris | No     | Finding old scams faster, and backups every night                                                                                       |
 
 You set the most that Claude may cost: $1 for one visit and $4 for one day, unless you change it. Visits to the practice traps go on when the day's money is spent, because they can do without Claude.

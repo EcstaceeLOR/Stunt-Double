@@ -57,6 +57,11 @@ The page's words reach Claude, so they are treated as something to look at and n
 - Backups are locked with a key that Home doesn't have: [only the owner’s key opens it, and a change of one bit is noticed](../apps/server/src/backup/backup.test.ts).
 - A link can say who it was sent to. We find the usual signs and offer a link without them: [personal details in a link are found and can be swapped out](../apps/server/src/links/check-link.test.ts).
 
+- With an account, visits belong to the account. Nobody else can open them, signed in or not: [nobody opens a visit of another account, or of a browser that isn’t signed in](../apps/server/src/accounts/accounts.test.ts).
+- Signing out ends the session on Home, so a stolen cookie stops working too: [signing out ends the session on the server, also for a copy of the cookie](../apps/server/src/accounts/accounts.test.ts).
+- Nobody can sign you in to an account of theirs by sending you a link: [a sign-in that this browser didn’t start, or that went wrong, signs nobody in](../apps/server/src/accounts/accounts.test.ts).
+- We never see a password, and need no secret for signing people in: [WorkOS is asked with a proof instead of a secret](../apps/server/src/accounts/accounts.test.ts).
+
 ## Abuse by visitors
 
 - One visit at a time for each browser, with limits for each network and each site: [one browser has one visit at a time, even when it asks fifty times at once](../apps/server/src/api.test.ts), [a crowd at one address, or all at one site, is held back](../apps/server/src/api.test.ts).
@@ -82,11 +87,12 @@ Somebody who takes over Home gets all of it: the visits that are kept, and the u
 - **Claude sees the page and the message.** Names, email addresses and long numbers that we recognise are taken out first. What we don't recognise goes along.
 - **A screenshot goes to Claude whole**, unless there is a QR code in it that we can read on the device.
 - **Fly runs everything.** Whoever controls the Fly account controls Home and every visit on it.
-- **The shared computer.** Anyone who uses the same browser sees the visits made in it.
+- **The shared computer.** Anyone who uses the same browser sees the visits made in it, unless you sign out.
+- **WorkOS.** Whoever controls the WorkOS account of this site could sign in as anybody.
 - **One maintainer.** Nobody outside has tested this yet.
 
 ## When this page has to be read again
 
 Whenever the network rules, the tokens or the services outside change. A test keeps a code of all three and fails when they no longer match the one below. Read this page again, change what is no longer true, and put in the new code that the test prints.
 
-Reviewed for: `902294e6e8e7`
+Reviewed for: `d797cc49e1c0`

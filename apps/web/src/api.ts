@@ -5,7 +5,7 @@ export type Sent =
   /** The message has more than one link, so someone has to say which. */
   | { to: "choose"; links: string[] }
   /** `visit` is one that is still going on, and in the way. */
-  | { to: "problem"; message: string; visit?: string };
+  | { to: "problem"; message: string; visit?: string; signIn?: boolean };
 
 const OFFLINE = "We can’t reach Stunt Double. Check your connection and try again.";
 
@@ -24,6 +24,7 @@ export async function send(text: string, link?: string): Promise<Sent> {
       choose?: string[];
       message?: string;
       case?: string;
+      error?: string;
     };
     if (said.id) return { to: "case", id: said.id };
     if (said.choose) return { to: "choose", links: said.choose };
@@ -33,6 +34,7 @@ export async function send(text: string, link?: string): Promise<Sent> {
       to: "problem",
       message: said.message ?? "That didn’t work. Try again in a minute.",
       ...(said.case ? { visit: said.case } : {}),
+      ...(said.error === "sign_in" ? { signIn: true } : {}),
     };
   } catch {
     return { to: "problem", message: OFFLINE };
@@ -80,6 +82,23 @@ const remove = async (path: string): Promise<boolean> =>
   (await fetch(`/api${path}`, { method: "DELETE" }).catch(() => null))?.ok ?? false;
 export const deleteVisit = (id: string): Promise<boolean> => remove(`/cases/${id}`);
 export const stopShare = (id: string): Promise<boolean> => remove(`/cases/${id}/share`);
+
+/** Whether there is a way to sign in here, and who is. */
+export interface Me {
+  signIn: boolean;
+  email: string | null;
+}
+export const whoAmI = () => get<Me>("/account");
+/** `next` is where to sign out as well. */
+type Left = { next: string | null } | null;
+export async function signOut(): Promise<Left> {
+  const reply = await post("/account/leave").catch(() => null);
+  return reply?.ok ? ((await reply.json()) as Left) : null;
+}
+export async function deleteAccount(): Promise<Left> {
+  const reply = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
+  return reply?.ok ? ((await reply.json()) as Left) : null;
+}
 export const deleteVisits = (): Promise<boolean> => remove("/visits");
 
 export const act = (id: string, what: "confirm" | "cancel"): Promise<unknown> =>

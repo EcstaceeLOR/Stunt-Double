@@ -1,7 +1,6 @@
 import type { MyVisits, PastVisit } from "@stunt-double/shared";
-import { OUTCOME_NAMES } from "@stunt-double/shared/words";
 import { useEffect, useState } from "react";
-import { deleteVisits, myVisits } from "../api.ts";
+import { deleteVisits, type Me, myVisits, whoAmI } from "../api.ts";
 import { moodOf } from "../case/headline.ts";
 import { Foot } from "../design/Foot.tsx";
 import { Go } from "../design/Go.tsx";
@@ -9,7 +8,9 @@ import { inMood, type ShowTime } from "../design/palette.ts";
 import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import { goTo } from "../route.ts";
+import { AccountBox } from "./AccountBox.tsx";
 import { Delete } from "./Delete.tsx";
+import { findVisits, titleOf } from "./find.ts";
 import "./visits.css";
 
 interface PageProps {
@@ -17,19 +18,31 @@ interface PageProps {
   onShow: (show: ShowTime) => void;
 }
 
-/** Everything this browser has sent a Double to, like posters of past shows. */
+/** With fewer than this, everything is in sight anyway. */
+const WORTH_SEARCHING = 4;
+
+/** Everything this person has sent a Double to, like posters of past shows. */
 export function Visits({ show, onShow }: PageProps) {
   useTitle("Your visits");
   const [mine, setMine] = useState<MyVisits | "offline">();
+  const [me, setMe] = useState<Me | null>(null);
+  const [words, setWords] = useState("");
+  const [title, setTitle] = useState<string | null>(null);
   useEffect(() => {
     let here = true;
-    void myVisits().then((found) => {
-      if (here) setMine(found ?? "offline");
+    void Promise.all([myVisits(), whoAmI()]).then(([found, who]) => {
+      if (!here) return;
+      setMine(found ?? "offline");
+      setMe(who);
     });
     return () => {
       here = false;
     };
   }, []);
+
+  const visits = mine && mine !== "offline" ? mine.visits : [];
+  const titles = [...new Set(visits.map(titleOf))];
+  const found = findVisits(visits, words, title);
 
   return (
     <>
@@ -53,11 +66,44 @@ export function Visits({ show, onShow }: PageProps) {
         ) : (
           <>
             <p>
-              Only this browser can list them. Each one is deleted {mine.keepDays} days after the
-              visit.
+              {me?.email ? "Only you" : "Only this browser"} can list them. Each one is deleted{" "}
+              {mine.keepDays} days after the visit.
             </p>
+            {visits.length >= WORTH_SEARCHING && (
+              <search className="find">
+                <label>
+                  Find a visit
+                  <input
+                    type="search"
+                    value={words}
+                    placeholder="A site, or a word"
+                    onChange={(event) => setWords(event.currentTarget.value)}
+                  />
+                </label>
+                {titles.length > 1 && (
+                  <div role="group" aria-label="Show only">
+                    {[null, ...titles].map((one) => (
+                      <button
+                        key={one}
+                        type="button"
+                        className="plain"
+                        aria-pressed={title === one}
+                        onClick={() => setTitle(one)}
+                      >
+                        {one ?? "All of them"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <p role="status">
+                  {found.length === visits.length
+                    ? `${visits.length} visits`
+                    : `${found.length} of ${visits.length} visits`}
+                </p>
+              </search>
+            )}
             <ul className="posters">
-              {mine.visits.map((visit) => (
+              {found.map((visit) => (
                 <Poster key={visit.id} visit={visit} show={show} />
               ))}
             </ul>
@@ -77,6 +123,7 @@ export function Visits({ show, onShow }: PageProps) {
             </div>
           </>
         )}
+        {me && <AccountBox me={me} />}
       </main>
       <Foot />
     </>
@@ -86,15 +133,8 @@ export function Visits({ show, onShow }: PageProps) {
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
 
 function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
-  const { id, status, host, outcome, headline, picture, createdAt } = visit;
+  const { id, host, outcome, headline, picture, createdAt } = visit;
   const { sky, onSky } = inMood(moodOf({ verdict: outcome && { outcome } }), show);
-  const title = outcome
-    ? OUTCOME_NAMES[outcome]
-    : status === "cancelled"
-      ? "Called off"
-      : status === "failed"
-        ? "It didn’t work"
-        : "Still going";
   return (
     <li>
       <Go
@@ -102,7 +142,7 @@ function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
         className="poster"
         style={{ background: `linear-gradient(${sky.join()})`, color: onSky }}
       >
-        <h2>{title}</h2>
+        <h2>{titleOf(visit)}</h2>
         <p className="where">{host}</p>
         {headline && <p>{headline}</p>}
         <time dateTime={new Date(createdAt).toISOString()}>{DAY.format(createdAt)}</time>

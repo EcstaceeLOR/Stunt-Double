@@ -9,6 +9,8 @@ import { HOME_PREVIEW, type Preview, previewOf, withPreview } from "./sharing/pr
 export interface AppOptions {
   /** Everything under /api. */
   api?: Hono;
+  /** The addresses people pass through to sign in. */
+  signInPages?: Hono;
   /** Which version is running. The setup script waits for it to answer. */
   release?: string;
   /** How many visits are going on. An update waits until there are none. */
@@ -17,7 +19,8 @@ export interface AppOptions {
   webDir?: string;
 }
 
-export function createApp({ api, release = "dev", active, webDir }: AppOptions = {}): Hono {
+export function createApp(options: AppOptions = {}): Hono {
+  const { api, signInPages, release = "dev", active, webDir } = options;
   const app = new Hono();
   app.use(
     secureHeaders({
@@ -37,6 +40,7 @@ export function createApp({ api, release = "dev", active, webDir }: AppOptions =
 
   app.get("/healthz", (c) => c.json({ ok: true, release, active: active?.() ?? 0 }));
   if (api) app.route("/api", api);
+  if (signInPages) app.route("/", signInPages);
 
   if (webDir) {
     const page = async (c: Context, preview: Preview): Promise<Response> => {

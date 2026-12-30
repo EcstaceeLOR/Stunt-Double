@@ -32,6 +32,7 @@ export const SETTINGS = [
   "KEEP_DAYS",
   "BACKUP_KEY",
   "BACKUP_BUCKET",
+  "WORKOS_CLIENT_ID",
 ] as const;
 
 const RELEASES = "/home/sprite/releases";

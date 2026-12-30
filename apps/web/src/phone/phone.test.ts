@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { openSite, QR_CODE, type Site } from "../testing.ts";
+import { objections, openSite, QR_CODE, type Site } from "../testing.ts";
 
 let site: Site;
 beforeAll(async () => {
@@ -95,3 +95,15 @@ test("everything a phone needs to install it is there", async () => {
   const early = await page.request.post(`${site.address}share`, { multipart: { text: "hi" } });
   expect(early.url()).toBe(site.address);
 }, 40_000);
+
+test("shows where to forward emails to, if there is a mailbox", async () => {
+  const { page, problems } = await site.open();
+  await page.goto(site.address + "phone");
+  await page.getByRole("heading", { name: "iPhone" }).waitFor();
+  expect(await page.getByRole("heading", { name: "Email" }).count()).toBe(0);
+  await page.route("**/api/mail", (route) => route.fulfill({ json: { address: "sd@mail.test" } }));
+  await page.reload();
+  await page.getByText("sd@mail.test").waitFor();
+  expect(await objections(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});

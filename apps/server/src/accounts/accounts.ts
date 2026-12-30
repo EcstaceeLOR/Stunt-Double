@@ -25,10 +25,10 @@ export class Accounts {
   }
 
   /**
-   * Signs somebody in and gives back the cookie for their browser. Whatever that browser did before
-   * moves into the account, and can’t be reached without it any more.
+   * Signs somebody in and gives back the cookie for their browser. Whatever they did `before`, as
+   * somebody without an account, moves into it and can’t be reached without it any more.
    */
-  enter(person: Proven, browser: string | null): string {
+  enter(person: Proven, before: string[]): string {
     const cookie = randomBytes(32).toString("base64url");
     const now = this.#now();
     transaction(this.#db, () => {
@@ -45,8 +45,8 @@ export class Accounts {
           "INSERT INTO sessions (id, account_id, provider_session, expires_at) VALUES (?, ?, ?, ?)",
         )
         .run(codeOf(cookie), account, person.session, now + SESSION_DAYS * DAY_MS);
-      if (browser)
-        this.#db.prepare("UPDATE cases SET visitor = ? WHERE visitor = ?").run(account, browser);
+      for (const visitor of before)
+        this.#db.prepare("UPDATE cases SET visitor = ? WHERE visitor = ?").run(account, visitor);
     });
     return cookie;
   }
@@ -61,6 +61,14 @@ export class Accounts {
       )
       .get(codeOf(cookie), this.#now());
     return row ? { id: String(row["id"]), email: String(row["email"]) } : null;
+  }
+
+  /** The account that is signed in to with this address, which has been checked. */
+  withEmail(email: string): string | null {
+    const row = this.#db
+      .prepare("SELECT id FROM accounts WHERE lower(email) = lower(?) ORDER BY created_at DESC")
+      .get(email);
+    return row ? String(row["id"]) : null;
   }
 
   /** Ends the session here, whatever the browser does with its cookie. Gives back the one there. */

@@ -52,6 +52,14 @@ export function Privacy({ show, onShow }: PageProps) {
           </p>
         </section>
         <section>
+          <h2>Emails you forward</h2>
+          <p>
+            We keep the forwarded words like a message you paste, and delete them the same way. The
+            email itself is deleted from our mailbox once we’ve answered. We don’t write down your
+            address. We only keep a code made from it, so that you alone can have the visit deleted.
+          </p>
+        </section>
+        <section>
           <h2>Your circles</h2>
           <p>
             People in a circle see the name you gave there and what you show them: the film and the

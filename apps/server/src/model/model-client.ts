@@ -9,8 +9,8 @@ import type { z } from "zod";
 import type { Budget } from "./budget.ts";
 import { type Usage, usageOf } from "./cost.ts";
 
-/** Something the model is shown. Pictures are JPEG, base64. */
-export type Shown = { text: string } | { jpeg: string };
+/** Something the model is shown. Pictures are base64. */
+export type Shown = { text: string } | { jpeg: string } | { png: string };
 
 export interface Question<Schema extends z.ZodType> {
   /** What the call is for, such as `next_action`. Used in logs and cost reports. */
@@ -129,7 +129,10 @@ export class ModelClient {
         ? { type: "text", text: item.text }
         : {
             type: "image",
-            source: { type: "base64", media_type: "image/jpeg", data: item.jpeg },
+            source:
+              "jpeg" in item
+                ? { type: "base64", media_type: "image/jpeg", data: item.jpeg }
+                : { type: "base64", media_type: "image/png", data: item.png },
           },
     );
     if (previousProblem) {

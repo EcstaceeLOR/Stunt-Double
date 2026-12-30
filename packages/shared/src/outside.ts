@@ -48,6 +48,12 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "It checks that it’s really you, so we never see a password. You don’t need an account to send a Double.",
   },
   {
+    name: "AgentMail",
+    reachedAt: ["AgentMail"],
+    gets: "Any email you forward to us, and our answer. Both are deleted there once you have your answer.",
+    why: "It runs our mailbox. If you don’t forward emails, it gets nothing.",
+  },
+  {
     name: "The maker of your browser",
     reachedAt: [
       "fcm.googleapis.com",

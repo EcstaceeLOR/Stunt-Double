@@ -14,6 +14,7 @@ import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
 import { Gate, type Limits } from "./limits/gate.ts";
+import { Mailroom, type MailroomOptions } from "./mail/mailroom.ts";
 import { Notices } from "./notices/notices.ts";
 import { publicPushKey, pushKey, pushWith, type SendPush } from "./notices/push.ts";
 import { forgetOld } from "./privacy/forget.ts";
@@ -40,7 +41,8 @@ export interface Parts
     Pick<VoicesOptions, "speak">,
     Pick<FingerprintsOptions, "findIndex">,
     Pick<WatchOptions, "passesEndAt" | "tell">,
-    Pick<ApiOptions, "readPicture"> {
+    Pick<ApiOptions, "readPicture">,
+    Partial<Pick<MailroomOptions, "findPost">> {
   dataDir: string;
   /** The most the model may cost in a day, in US dollars. */
   dailyBudgetUsd: number;
@@ -93,6 +95,7 @@ export function assemble(parts: Parts): StuntDouble {
     const found = store.getCase(id);
     if (!isFinal(found.status)) return;
     void notices.tell(id);
+    mailroom?.caseOver(id);
     if (store.verdict(id)?.outcome === "scam" && !practiceSite(found.url)) circles?.scamFound(id);
   };
 
@@ -154,7 +157,17 @@ export function assemble(parts: Parts): StuntDouble {
       .then(() => prints.sync());
   let sweeping: NodeJS.Timeout | undefined;
 
-  const signingIn = parts.signIn && { accounts: new Accounts(db), signIn: parts.signIn };
+  const accounts = new Accounts(db);
+  const signingIn = parts.signIn && { accounts, signIn: parts.signIn };
+  const { findPost, readPicture } = parts;
+  const secret = ownerKey(join(dataDir, "mail-key"));
+  const mailroom: Mailroom | undefined =
+    findPost &&
+    new Mailroom({
+      ...{ db, store, files, gate, queue, shares, log, keepDays, site, secret, findPost },
+      ...(readPicture ? { readPicture } : {}),
+      ...(signingIn ? { accountOf: (email) => accounts.withEmail(email) } : {}),
+    });
   const api = createApi({
     ...parts,
     ...(signingIn && circles ? { signingIn, circles } : {}),
@@ -167,15 +180,19 @@ export function assemble(parts: Parts): StuntDouble {
     shares,
     voices,
     notices,
+    ...(mailroom ? { mailroom } : {}),
   });
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
+
+  /** What somebody did by email before they had an account becomes part of it. */
+  const before = (email: string) => (mailroom ? [mailroom.visitorId(email)] : []);
 
   return {
     app: createApp({
       ...parts,
       api,
       active: () => queue.active,
-      ...(signingIn ? { signInPages: signInPages({ ...signingIn, log }) } : {}),
+      ...(signingIn ? { signInPages: signInPages({ ...signingIn, log, before }) } : {}),
     }),
     modelCalls,
     gate,
@@ -187,8 +204,10 @@ export function assemble(parts: Parts): StuntDouble {
         queue.start();
         void sweep();
         void tidy();
+        void mailroom?.check();
       }, SWEEP_MS).unref();
       void tidy();
+      void mailroom?.check();
       // Visits that were over but not yet judged. Everything needed for that is on disk.
       for (const { id } of store.casesByStatus("analysing"))
         conclude(id).catch((error: unknown) => {

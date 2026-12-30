@@ -12,7 +12,7 @@ flowchart LR
     gateway["<b>Connectors</b><br/>hold every key"]
   end
   claude[Claude]
-  extras["Deepgram, Pinecone, Tigris<br/>(optional)"]
+  extras["Deepgram, Pinecone, Tigris,<br/>AgentMail (optional)"]
   trap[("The link")]
 
   person -- "message" --> home
@@ -78,6 +78,10 @@ sequenceDiagram
 A visit belongs to a browser, known by a random number in its cookie, or to an account. When somebody signs in (`accounts/`), whatever their browser did before moves into the account. WorkOS checks who they are, and Home keeps its own session, so that signing out counts at once.
 
 Accounts also make circles possible (`circles/`): a few people who show each other visits, and ask for a second opinion. A circle only ever holds a pointer to a visit. What the others get is made fresh each time by the same code that blurs share links, so deleting a visit or leaving takes it away at once.
+
+## Forwarded emails
+
+An email that arrives at AgentMail knocks on `POST /api/mail`. The knock says nothing and is not believed: the mailroom (`mail/`) goes and reads the mailbox itself. `reading.ts` decides who may get an answer and finds the likeliest trap among the links. The visit is an ordinary one that belongs to a code made from the sender's address, or to their account. The email stays in the mailbox until it is answered, so a restart loses nothing, and is deleted right after.
 
 ## What is kept
 

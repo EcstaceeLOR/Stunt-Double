@@ -88,6 +88,9 @@ export interface Me {
   signIn: boolean;
   email: string | null;
 }
+/** Where emails can be forwarded to, if anywhere. */
+export const mailAddress = async (): Promise<string | null> =>
+  (await get<{ address: string | null }>("/mail"))?.address ?? null;
 export const whoAmI = () => get<Me>("/account");
 /** `next` is where to sign out as well. */
 type Left = { next: string | null } | null;

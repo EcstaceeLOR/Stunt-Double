@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { mailAddress } from "../api.ts";
 import { Foot } from "../design/Foot.tsx";
 import type { ShowTime } from "../design/palette.ts";
 import { useTitle } from "../design/title.ts";
@@ -10,6 +11,49 @@ import "./phone.css";
 interface PageProps {
   show: ShowTime;
   onShow: (show: ShowTime) => void;
+}
+
+/** For what came by email. Not every site has a mailbox, so this may not be there. */
+function ByEmail() {
+  const [address, setAddress] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let here = true;
+    void mailAddress().then((found) => {
+      if (here) setAddress(found);
+    });
+    return () => {
+      here = false;
+    };
+  }, []);
+  if (!address) return null;
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+    } catch {
+      // It can still be copied by hand.
+    }
+  };
+  return (
+    <section>
+      <h2>Email</h2>
+      <p>Forward it, and the answer comes back to you with the film.</p>
+      <p className="mailbox">{address}</p>
+      <button type="button" className="plain" onClick={() => void copy()}>
+        {copied ? "Copied" : "Copy the address"}
+      </button>
+      <ol>
+        <li>
+          Open the suspicious email and choose <b>Forward</b>. Don’t tap anything in it.
+        </li>
+        <li>Send it to the address above. A screenshot works too.</li>
+        <li>
+          To delete everything, answer our email with <b>delete</b>.
+        </li>
+      </ol>
+    </section>
+  );
 }
 
 /** How to get from a message to the Double without copying anything. */
@@ -62,6 +106,7 @@ export function Phone({ show, onShow }: PageProps) {
               </li>
             </ol>
           </section>
+          <ByEmail />
         </div>
       </main>
       <Foot />

@@ -11,6 +11,8 @@ import { loadConfig } from "./config.ts";
 import { findConnection } from "./connectors.ts";
 import { FlyDoubles } from "./doubles/fly-doubles.ts";
 import { createLog } from "./log.ts";
+import { openAgentMail } from "./mail/agentmail.ts";
+import type { PostOffice } from "./mail/agentmail.ts";
 import { Budget } from "./model/budget.ts";
 import { ModelClient } from "./model/model-client.ts";
 import { readPicture } from "./pictures/read-picture.ts";
@@ -63,6 +65,14 @@ async function findIndex(): Promise<ScamIndex | null> {
   return "address" in found ? openPinecone(found.address) : null;
 }
 
+/** Lets people forward emails to us. Without it there is only the site. */
+async function findPost(): Promise<PostOffice | null> {
+  const found = await findConnection("AgentMail");
+  return "address" in found
+    ? openAgentMail(found.address, { site: config.publicUrl.origin })
+    : null;
+}
+
 try {
   const restored = await restoreIfAsked(config.dataDir);
   if (restored) log.info(`A backup with ${restored.visits} visits took the place of the data.`);
@@ -105,13 +115,14 @@ const stuntDouble = assemble({
   },
   judge: async (facts, runId) =>
     judge(await findModel(), { runId, budget: new Budget(config.runBudgetUsd) }, facts),
-  readPicture: async (jpeg) =>
-    readPicture(await findModel(), { runId: null, budget: new Budget(0.1) }, jpeg),
+  readPicture: async (picture) =>
+    readPicture(await findModel(), { runId: null, budget: new Budget(0.1) }, picture),
   ...(existsSync(webDir) ? { webDir } : {}),
   ...(onSprite
     ? {
         speak: async (line) => (await findVoice())(line),
         findIndex,
+        findPost,
         onActive: createKeepAwake((error) => {
           log.warn(`Could not change how long this Sprite stays awake: ${String(error)}`);
         }),

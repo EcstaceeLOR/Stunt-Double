@@ -16,6 +16,11 @@
 .phones .go {
   margin-top: 18px;
 }
+.phones .mailbox {
+  margin: 18px 0 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
 .phones ol {
   display: grid;
   gap: 18px;

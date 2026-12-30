@@ -70,7 +70,7 @@ sequenceDiagram
 2. **The queue** (`runs/`). Visits go one after another, or as many at once as the Fly plan has room for. If Home restarts in the middle, the visit is made again, once.
 3. **Going in** (`doubles/`, `agent/`). Each visit gets a new person (`personas/`): a name, an address, a card that passes the usual check and that no bank gave out. Claude answers with an action and the number of a button or field, never with text of its own. `agent/rules.ts` decides whether that is allowed.
 4. **The facts** (`signals/`). Plain code reads the recording and looks for things that need no judgement: a made-up card that was accepted, a company's name on somebody else's address, answers sent to another site. Each fact names the step where it was seen.
-5. **The verdict** (`verdict/`). Claude writes it from the recording and the facts. Every claim must point at a step or a fact, and claims without one are thrown away. `rules.ts` keeps the outcome within what the facts allow. If Claude is away, the facts alone make a plainer verdict.
+5. **The verdict** (`verdict/`). Claude writes it from the recording and the facts. Every claim must point at a step or a fact, and claims without one are thrown away. `rules.ts` keeps the outcome within what the facts allow. If Claude is away, the facts alone make a plainer verdict. It can still warn, but on a page nobody knows it never says that nothing bad happened.
 6. **Afterwards.** The voice of the film is made when somebody first plays it (`voice/`). A confirmed scam leaves a fingerprint (`seen-before/`) and can be reported (`takedown/`).
 
 ## Accounts

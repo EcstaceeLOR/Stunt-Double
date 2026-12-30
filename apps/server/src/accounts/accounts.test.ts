@@ -54,6 +54,8 @@ class Browser {
     this.go(`/api/cases/${id}/cancel`, { method: "POST" });
 }
 
+const whereTo = (reply: Response): string => reply.headers.get("location") ?? "";
+
 /** Knows everyone by the code they come back with. */
 const signIn: SignIn = {
   start: ({ state, challenge }) => `https://sign-in.example/?state=${state}&c=${challenge}`,
@@ -155,19 +157,39 @@ test("signing out ends the session on the server, also for a copy of the cookie"
 
 test("a sign-in that this browser didn’t start, or that went wrong, signs nobody in", async () => {
   const ada = new Browser(site);
-  for (const path of ["/signed-in?code=ben&state=made-up", "/signed-in"]) {
-    const reply = await ada.go(path);
-    expect(reply.headers.get("location")).toBe("/visits?sign-in=failed");
+  for (const path of ["/signed-in", "/signed-in?error=access_denied&state=made-up"])
+    expect(whereTo(await ada.go(path))).toBe("/visits?sign-in=failed");
+  // A code from somebody else is thrown away, and this browser is asked who it is.
+  for (const before of ["/visits", "/sign-in"]) {
+    await ada.go(before);
+    const reply = whereTo(await ada.go("/signed-in?code=ben&state=made-up"));
+    expect(reply).toMatch(/^https:\/\/sign-in\.example\/\?state=again\./);
   }
-  await ada.go("/sign-in");
-  expect((await ada.go("/signed-in?code=ben&state=made-up")).headers.get("location")).toContain(
-    "failed",
-  );
-  expect((await ada.signIn("nobody")).headers.get("location")).toContain("failed");
+  expect(whereTo(await ada.signIn("nobody"))).toContain("failed");
   expect(ada.cookies.has("session")).toBe(false);
   // Only pages of ours are gone to afterwards.
   for (const to of ["https://evil.example", "//evil.example", "/\\evil.example"])
     expect((await new Browser(site).signIn("ada", to)).headers.get("location")).toBe("/visits");
+});
+
+test("somebody who took too long, or has two sign-in pages open, still gets in", async () => {
+  const stateIn = (reply: Response) => new URL(whereTo(reply)).searchParams.get("state") ?? "";
+  for (const forgets of [true, false]) {
+    const ada = new Browser(site);
+    const first = stateIn(await ada.go("/sign-in?to=/circles"));
+    if (forgets) ada.cookies.delete("signing-in");
+    else await ada.go("/sign-in?to=/circles");
+    const second = stateIn(await ada.go(`/signed-in?code=ada&state=${first}`));
+    expect(second).not.toBe(first);
+    const reply = await ada.go(`/signed-in?code=ada&state=${second}`);
+    expect(whereTo(reply)).toBe(forgets ? "/visits" : "/circles");
+    expect(await (await ada.go("/api/account")).json()).toMatchObject({ email: "ada@example.com" });
+  }
+  // A browser that keeps no cookies is not sent back and forth for ever.
+  const forgetful = new Browser(site);
+  const state = stateIn(await forgetful.go("/signed-in?code=ada&state=made-up"));
+  forgetful.cookies.clear();
+  expect(whereTo(await forgetful.go(`/signed-in?code=ada&state=${state}`))).toContain("failed");
 });
 
 test("a guest gets a few visits a day, and more after signing in", async () => {

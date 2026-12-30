@@ -151,7 +151,8 @@ export class ModelClient {
 
     const content: BetaContentBlockParam[] = question.shown.map((item) =>
       "text" in item
-        ? { type: "text", text: item.text }
+        ? // A page that was cut short can end in half an emoji, and Claude takes no such request.
+          { type: "text", text: item.text.toWellFormed() }
         : {
             type: "image",
             source:

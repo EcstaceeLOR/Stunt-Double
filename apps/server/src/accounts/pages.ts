@@ -9,6 +9,10 @@ import type { SignIn } from "./workos.ts";
 
 const SESSION = "session";
 const ATTEMPT = "signing-in";
+/** How long somebody may take, with an email to wait for. */
+const ATTEMPT_SECONDS = 60 * 60;
+/** Starts the state of a second try, so that there is never a third. */
+const AGAIN = "again.";
 
 const cookie = (c: Context, maxAge: number) => ({
   httpOnly: true,
@@ -49,23 +53,38 @@ export function signInPages(options: SignInPagesOptions): Hono {
   const { accounts, signIn, log, before = () => [] } = options;
   const pages = new Hono();
 
-  pages.get("/sign-in", (c) => {
-    const [state, verifier] = [random(), random()];
-    const to = Attempt.shape.to.catch("/visits").parse(c.req.query("to"));
-    setCookie(c, ATTEMPT, pack({ state, verifier, to }), cookie(c, 10 * 60));
+  const setOut = (c: Context, to: string, mark = ""): Response => {
+    const [state, verifier] = [mark + random(), random()];
+    setCookie(c, ATTEMPT, pack({ state, verifier, to }), cookie(c, ATTEMPT_SECONDS));
     c.header("cache-control", "no-store");
     const challenge = createHash("sha256").update(verifier).digest("base64url");
     return c.redirect(signIn.start({ state, challenge }));
-  });
+  };
+
+  pages.get("/sign-in", (c) =>
+    setOut(c, Attempt.shape.to.catch("/visits").parse(c.req.query("to"))),
+  );
 
   pages.get("/signed-in", async (c) => {
     c.header("cache-control", "no-store");
     const attempt = Attempt.safeParse(unpack(getCookie(c, ATTEMPT)));
     deleteCookie(c, ATTEMPT, { path: "/" });
-    const code = c.req.query("code");
+    const { code, state = "", error = "" } = c.req.query();
     // Without this, somebody could send a link that signs people in to an account of the sender.
-    if (!code || !attempt.success || c.req.query("state") !== attempt.data.state)
+    if (!code || !attempt.success || state !== attempt.data.state) {
+      const known = attempt.success ? attempt.data : null;
+      const why = !code
+        ? `no code came back (${/^[a-z_]{1,40}$/.test(error) ? error : "no reason given"})`
+        : known
+          ? "it was not the attempt this browser started last"
+          : "this browser knew of no attempt";
+      log.warn(`Somebody could not sign in: ${why}`);
+      const second = state.startsWith(AGAIN) || known?.state.startsWith(AGAIN);
+      // They took too long, or have two of these pages open. The other side knows them by now, so
+      // an attempt of our own mostly comes straight back.
+      if (code && !second) return setOut(c, known?.to ?? "/visits", AGAIN);
       return c.redirect("/visits?sign-in=failed");
+    }
     try {
       const person = await signIn.finish(code, attempt.data.verifier);
       const browser = knownVisitor(c);

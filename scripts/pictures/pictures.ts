@@ -87,7 +87,7 @@ async function makeCards(): Promise<void> {
     await page.route("**/api/shared/**", (route) =>
       route.request().url().includes("/media/")
         ? route.fulfill({ body: still, contentType: "image/jpeg" })
-        : route.fulfill({ json }),
+        : route.fulfill({ json: route.request().url().endsWith("/voice") ? [] : json }),
     );
     await page.goto(`${site.address}s/${"0".repeat(22)}`);
     await page.locator(".screen img").waitFor();

@@ -1,4 +1,4 @@
-import type { CaseView, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
+import type { CaseView, Clip, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
 
 export type Sent =
   | { to: "case"; id: string }
@@ -61,6 +61,14 @@ const get = async <T>(path: string): Promise<T | null> => {
 };
 export const getCase = (id: string) => get<CaseView>(`/cases/${id}`);
 export const sharedVisit = (from: string) => get<SharedVisit>(from);
+/** Nobody waits longer than this for a voice. The device has one too. */
+const VOICE_MS = 8000;
+/** The voice of a film, if it has one. `visit` is where the visit itself is. */
+export const voiceOf = async (visit: string): Promise<Clip[]> =>
+  (await Promise.race([
+    get<Clip[]>(`${visit}/voice`),
+    new Promise<null>((resolve) => setTimeout(resolve, VOICE_MS, null)),
+  ])) ?? [];
 export const myVisits = () => get<MyVisits>("/visits");
 
 export async function makeShare(id: string, days: number): Promise<Share | null> {

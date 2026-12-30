@@ -120,7 +120,7 @@ export const Step = z.object({
 });
 export type Step = z.infer<typeof Step>;
 
-export const EvidenceKind = z.enum(["screenshot", "video", "page_text", "events"]);
+export const EvidenceKind = z.enum(["screenshot", "video", "page_text", "events", "voice"]);
 export type EvidenceKind = z.infer<typeof EvidenceKind>;
 
 export const Evidence = z.object({
@@ -132,6 +132,8 @@ export const Evidence = z.object({
   mediaType: z.string().min(1).max(100),
   bytes: z.number().int().nonnegative(),
   at: runClock,
+  /** For a voice clip: the words that are spoken in it. */
+  said: z.string().max(2000).nullable(),
 });
 export type Evidence = z.infer<typeof Evidence>;
 

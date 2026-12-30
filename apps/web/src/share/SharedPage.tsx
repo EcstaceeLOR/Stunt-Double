@@ -39,7 +39,7 @@ export function Shared({ from, ...look }: Look & { from: string }) {
             : LOADING
       }
       visit={found}
-      media={`/api${from.replace(/\/shared$/, "")}/media`}
+      from={from.replace(/\/shared$/, "")}
       address={found ? `${found.address}${found.practice ? ", one of our own traps" : ""}` : null}
       over={visit !== undefined}
     >

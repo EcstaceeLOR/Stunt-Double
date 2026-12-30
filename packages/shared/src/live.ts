@@ -19,6 +19,14 @@ export const RunView = Run.omit({ caseId: true, doubleName: true }).extend({
 });
 export type RunView = z.infer<typeof RunView>;
 
+/** One line of the film, read out loud. It belongs to one step. */
+export const Clip = z.object({
+  id: Evidence.shape.id,
+  stepId: Evidence.shape.stepId,
+  said: z.string(),
+});
+export type Clip = z.infer<typeof Clip>;
+
 export const Share = z.object({
   id: z.string().regex(/^[\w-]{22}$/),
   expiresAt: z.number().int().positive(),

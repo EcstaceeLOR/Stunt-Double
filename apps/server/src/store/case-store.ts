@@ -85,6 +85,7 @@ const toEvidence = (r: Row): Evidence =>
     mediaType: r["media_type"],
     bytes: r["bytes"],
     at: r["at"],
+    said: r["said"],
   });
 
 const toSignal = (r: Row): Signal =>
@@ -364,11 +365,11 @@ export class CaseStore {
       .map(toStep);
   }
 
-  addEvidence(input: Omit<Evidence, "id">): Evidence {
-    const item = Evidence.parse({ ...input, id: newEvidenceId() });
+  addEvidence(input: Omit<Evidence, "id" | "said"> & { said?: string | null }): Evidence {
+    const item = Evidence.parse({ said: null, ...input, id: newEvidenceId() });
     this.#db
       .prepare(
-        "INSERT INTO evidence (id, run_id, step_id, kind, sha256, media_type, bytes, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO evidence (id, run_id, step_id, kind, sha256, media_type, bytes, at, said) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         item.id,
@@ -379,6 +380,7 @@ export class CaseStore {
         item.mediaType,
         item.bytes,
         item.at,
+        item.said,
       );
     return item;
   }

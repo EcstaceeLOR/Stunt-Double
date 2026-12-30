@@ -30,6 +30,7 @@ import { sharedVisit } from "./sharing/redact.ts";
 import type { ShareStore } from "./sharing/share-store.ts";
 import type { EvidenceFiles } from "./store/evidence-files.ts";
 import { type CaseStore, IllegalMoveError, NotFoundError } from "./store/case-store.ts";
+import type { Voices } from "./voice/voices.ts";
 
 export interface ApiOptions {
   store: CaseStore;
@@ -40,6 +41,7 @@ export interface ApiOptions {
   keepDays: number;
   shares: ShareStore;
   log: Log;
+  voices: Voices;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
@@ -48,10 +50,11 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Often enough that no proxy on the way thinks the connection has died. */
 const HEARTBEAT_MS = 15_000;
 /** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
-const SHOWN = new Set(["screenshot", "video"]);
+const FILMED = new Set(["screenshot", "video"]);
+const SHOWN = new Set(["screenshot", "video", "voice"]);
 
 export function createApi(options: ApiOptions): Hono {
-  const { store, files, queue, feed, gate, keepDays, shares, log, readPicture } = options;
+  const { store, files, queue, feed, gate, keepDays, shares, log, readPicture, voices } = options;
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {
@@ -70,7 +73,7 @@ export function createApi(options: ApiOptions): Hono {
           ...run,
           stages: store.stages(run.id),
           steps: store.steps(run.id),
-          media: store.evidence(run.id).filter(({ kind }) => SHOWN.has(kind)),
+          media: store.evidence(run.id).filter(({ kind }) => FILMED.has(kind)),
         }),
       ),
       signals: store.signals(id),
@@ -209,6 +212,10 @@ export function createApi(options: ApiOptions): Hono {
     sendMedia(c, files, mediaIn(c, sharedIn(c)), "no-store"),
   );
 
+  /** Made the first time someone asks. An empty list means that there is no voice to be had. */
+  api.get("/cases/:id/voice", async (c) => c.json(await voices.of(idIn(c))));
+  api.get("/shared/:share/voice", async (c) => c.json(await voices.of(sharedIn(c))));
+
   api.get("/cases/:id/media/:media", async (c) => {
     const item = mediaIn(c, idIn(c));
     // It is named after its content, so it can never change.
@@ -293,6 +300,7 @@ function summary({ id, status, createdAt, url }: Case, store: CaseStore): PastVi
 const ENDING: Record<string, string> = {
   "image/jpeg": "jpg",
   "video/webm": "webm",
+  "audio/mpeg": "mp3",
   "application/json": "json",
 };
 

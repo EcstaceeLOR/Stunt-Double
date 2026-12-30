@@ -23,12 +23,12 @@ const LASTS_DAYS = 60;
 const RENEW_DAYS = 14;
 
 /** A limit on names also covers the Sprite being copied, so this one has to fit the template too. */
-const COPY = {
+export const COPY = {
   description: "Stunt Double Home: copy the template",
   name_prefix: "double-",
   sprites: { [TEMPLATE.name]: ["read", "fork"], "*": ["create"] },
 };
-const MANAGE = {
+export const MANAGE = {
   description: "Stunt Double Home: manage Doubles",
   name_prefix: DOUBLE_NAME_PREFIX,
   sprites: { "*": ["read", "start", "stop", "destroy"] },

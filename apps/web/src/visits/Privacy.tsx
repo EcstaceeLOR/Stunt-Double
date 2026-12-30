@@ -1,0 +1,68 @@
+import { KEEP_DAYS, OUTSIDE_SERVICES } from "@stunt-double/shared/outside";
+import { Foot } from "../design/Foot.tsx";
+import { Go } from "../design/Go.tsx";
+import type { ShowTime } from "../design/palette.ts";
+import { Top } from "../design/Top.tsx";
+import "./visits.css";
+
+interface PageProps {
+  show: ShowTime;
+  onShow: (show: ShowTime) => void;
+}
+
+export function Privacy({ show, onShow }: PageProps) {
+  return (
+    <>
+      <Top show={show} onShow={onShow} home />
+      <main className="past plainly">
+        <h1>What we keep, and for how long</h1>
+        <section>
+          <h2>Your visits</h2>
+          <p>
+            We keep the message you pasted, the film of what the Double saw, and the verdict. All of
+            it is deleted after {KEEP_DAYS} days, or as soon as you delete it yourself.
+          </p>
+          <p>
+            Anyone you give the address of a visit to can open it. They see the film, but not the
+            message you pasted.
+          </p>
+          <p>
+            <Go to="/visits">See, download or delete your visits</Go>
+          </p>
+        </section>
+        <section>
+          <h2>You</h2>
+          <p>
+            There’s no account, no advert and nobody following you around. Your browser holds one
+            random number, so that we can find your visits again. If you clear your cookies, we
+            can’t tell which ones were yours.
+          </p>
+          <p>
+            We need to stop people from sending thousands of Doubles. For that, your internet
+            address is turned into a code that changes every day and can’t be turned back.
+          </p>
+        </section>
+        <section>
+          <h2>Who else gets something</h2>
+          <dl>
+            {OUTSIDE_SERVICES.map(({ name, gets, why }) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{gets}</dd>
+                <dd>{why}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section>
+          <h2>Pictures</h2>
+          <p>
+            A QR code is read on your own device. A screenshot goes to Claude to be read, without
+            the place and time your phone puts in it, and we don’t keep it.
+          </p>
+        </section>
+      </main>
+      <Foot />
+    </>
+  );
+}

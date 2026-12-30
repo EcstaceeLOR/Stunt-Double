@@ -1,5 +1,7 @@
 import type { CaseView } from "@stunt-double/shared";
+import { deleteVisit } from "../api.ts";
 import { goTo } from "../route.ts";
+import { Delete } from "../visits/Delete.tsx";
 import type { Frame } from "./frames.ts";
 
 type Verdict = NonNullable<CaseView["verdict"]>;
@@ -68,9 +70,27 @@ export function Gone({ view }: { view: CaseView }) {
         Its computer has been destroyed, with everything the page left on it. The name, card and
         codes it gave were made up.
       </p>
-      <button type="button" className="go" onClick={() => goTo("/")}>
-        Check another message
-      </button>
+      <div className="after">
+        <button type="button" className="go" onClick={() => goTo("/")}>
+          Check another message
+        </button>
+        {view.mine && (
+          <>
+            <a className="plain" href={`/api/cases/${view.id}/download`} download>
+              Download this visit
+            </a>
+            <Delete
+              label="Delete this visit"
+              sure="Delete this visit, with its film? Nobody can bring it back."
+              onDelete={async () => {
+                const gone = await deleteVisit(view.id);
+                if (gone) goTo("/visits");
+                return gone;
+              }}
+            />
+          </>
+        )}
+      </div>
     </section>
   );
 }

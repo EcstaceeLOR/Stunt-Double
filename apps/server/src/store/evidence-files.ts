@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Sha256 } from "@stunt-double/shared";
 
@@ -35,6 +35,21 @@ export class EvidenceFiles {
       throw new Error("An evidence file no longer matches its hash");
     }
     return content;
+  }
+
+  /** Every file there is, with when it was written. */
+  async all(): Promise<{ sha256: string; changedAt: number }[]> {
+    const found = await readdir(this.#root, { recursive: true, withFileTypes: true }).catch(
+      () => [],
+    );
+    return Promise.all(
+      found
+        .filter((entry) => entry.isFile() && Sha256.safeParse(entry.name).success)
+        .map(async ({ name }) => ({
+          sha256: name,
+          changedAt: (await stat(this.path(name))).mtimeMs,
+        })),
+    );
   }
 
   async remove(sha256: string): Promise<void> {

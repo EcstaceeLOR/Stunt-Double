@@ -55,6 +55,8 @@ export function openDatabase(path: string): DatabaseSync {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+  // What is deleted is written over, and not only marked as free.
+  db.exec("PRAGMA secure_delete = ON;");
   migrate(db, loadMigrations());
   return db;
 }

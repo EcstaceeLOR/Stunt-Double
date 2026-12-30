@@ -19,6 +19,7 @@ export function paintPage(colours: Palette, show: ShowTime): void {
   style.colorScheme = show === "night" ? "dark" : "light";
   for (const [name, colour] of [
     ["sky", colours.sky[0]],
+    ["sky-low", colours.sky[1]],
     ["on-sky", colours.onSky],
     ["ink", colours.ink],
     ["red", colours.red],

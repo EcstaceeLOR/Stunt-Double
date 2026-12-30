@@ -1,0 +1,41 @@
+/**
+ * Everyone outside Stunt Double who gets to see something, and what. The privacy page is made from
+ * this, and a test fails when the code talks to anyone who is not on it.
+ */
+export interface OutsideService {
+  name: string;
+  /** How the code reaches them: a host name, or what Fly calls the connector. */
+  reachedAt: string[];
+  gets: string;
+  why: string;
+}
+
+export const OUTSIDE_SERVICES: OutsideService[] = [
+  {
+    name: "Fly.io",
+    reachedAt: ["api.sprites.dev", "sprite.internal"],
+    gets: "Everything, because our computers are theirs. Your visits are stored there.",
+    why: "It runs this site, and every Double.",
+  },
+  {
+    name: "Anthropic, who make Claude",
+    reachedAt: ["Claude"],
+    gets: "What the Double sees on the page, and the message you pasted, after we take out names, email addresses and long numbers we recognise. A screenshot you send us goes there whole.",
+    why: "Claude plays the part of the target, explains the verdict and reads screenshots. Anthropic may keep what it gets for 30 days.",
+  },
+  {
+    name: "The site behind the link",
+    reachedAt: [],
+    gets: "The whole link, and the made-up details of the Double. Never your internet address.",
+    why: "The Double has to open it to see what it does. If a link was made just for you, its sender can tell that someone opened it.",
+  },
+  {
+    name: "Public records of web addresses",
+    reachedAt: ["rdap.org"],
+    gets: "The name of the site, such as example.com. Not the rest of the link.",
+    why: "They say when the site was registered. Most scam sites are only days old.",
+  },
+];
+
+/** How long a visit is kept, unless whoever runs the server chose otherwise. */
+export const KEEP_DAYS = 30;

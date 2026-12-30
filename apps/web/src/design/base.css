@@ -93,6 +93,33 @@ button {
   font-weight: 800;
 }
 
+.foot {
+  padding: 40px var(--edge) 44px;
+  background: var(--foot);
+  color: #fff;
+}
+.foot p {
+  max-width: 34em;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 14px;
+}
+.foot a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
 @media (max-width: 760px) {
   .top {
     padding-block: 12px;

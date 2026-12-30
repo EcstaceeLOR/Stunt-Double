@@ -1,14 +1,26 @@
 import { open } from "node:fs/promises";
 import { Readable } from "node:stream";
-import { CaseId, CaseView, EvidenceId, isFinal, NewCase, RunView } from "@stunt-double/shared";
+import {
+  type Case,
+  CaseId,
+  CaseView,
+  EvidenceId,
+  isFinal,
+  MyVisits,
+  NewCase,
+  RunView,
+  type PastVisit,
+} from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink, findLinks } from "./links/check-link.ts";
 import { type Gate, targetOf } from "./limits/gate.ts";
-import { visitorOf } from "./limits/visitor.ts";
+import { knownVisitor, visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
 import { onlyThePicture } from "./pictures/read-picture.ts";
+import { forget } from "./privacy/forget.ts";
+import { zip, type ZipEntry } from "./privacy/zip.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
 import type { EvidenceFiles } from "./store/evidence-files.ts";
@@ -20,6 +32,7 @@ export interface ApiOptions {
   queue: RunQueue;
   feed: CaseFeed;
   gate: Gate;
+  keepDays: number;
   log: Log;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
@@ -30,10 +43,11 @@ const HEARTBEAT_MS = 15_000;
 /** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
 const SHOWN = new Set(["screenshot", "video"]);
 
-export function createApi({ store, files, queue, feed, gate, log, readPicture }: ApiOptions): Hono {
+export function createApi(options: ApiOptions): Hono {
+  const { store, files, queue, feed, gate, keepDays, log, readPicture } = options;
   const api = new Hono();
 
-  const view = (id: CaseId): CaseView => {
+  const view = (id: CaseId, c: Context): CaseView => {
     const found = store.getCase(id);
     return CaseView.parse({
       ...found,
@@ -49,6 +63,7 @@ export function createApi({ store, files, queue, feed, gate, log, readPicture }:
       ),
       signals: store.signals(id),
       verdict: store.verdict(id),
+      mine: store.isBy(id, knownVisitor(c)),
     });
   };
   const idIn = (c: Context): CaseId => {
@@ -115,10 +130,38 @@ export function createApi({ store, files, queue, feed, gate, log, readPicture }:
     store.moveCase(id, "checking");
     store.moveCase(id, link.decision === "ask" ? "awaiting_confirmation" : "queued");
     queue.start();
-    return c.json(view(id), 201);
+    // The cookie is only on its way out now, so the case would not know its owner yet.
+    return c.json({ ...view(id, c), mine: true }, 201);
   });
 
-  api.get("/cases/:id", (c) => c.json(view(idIn(c))));
+  api.get("/cases/:id", (c) => c.json(view(idIn(c), c)));
+
+  /** Only the browser that started a visit may take it away or delete it. */
+  const ownIn = (c: Context): CaseId => {
+    const id = idIn(c);
+    if (!store.isBy(id, knownVisitor(c))) throw new NotFoundError("No such case");
+    return id;
+  };
+  const mine = (c: Context) => {
+    const visitor = knownVisitor(c);
+    return visitor ? store.casesOf(visitor) : [];
+  };
+
+  api.delete("/cases/:id", async (c) =>
+    (await forget({ store, files }, ownIn(c)))
+      ? c.body(null, 204)
+      : c.json({ error: "still_going", message: "Call the visit off first." }, 409),
+  );
+  api.get("/cases/:id/download", (c) => sendAway(c, [store.getCase(ownIn(c))], options));
+
+  api.get("/visits", (c) =>
+    c.json(MyVisits.parse({ keepDays, visits: mine(c).map((found) => summary(found, store)) })),
+  );
+  api.get("/visits/download", (c) => sendAway(c, mine(c), options));
+  api.delete("/visits", async (c) => {
+    for (const { id } of mine(c)) await forget({ store, files }, id);
+    return c.body(null, 204);
+  });
 
   /** Pictures and videos. Phones only play a video that can be asked for in parts. */
   api.get("/cases/:id/media/:media", async (c) => {
@@ -152,18 +195,18 @@ export function createApi({ store, files, queue, feed, gate, log, readPicture }:
     const id = idIn(c);
     if (store.getCase(id).status === "awaiting_confirmation") store.moveCase(id, "queued");
     queue.start();
-    return c.json(view(id));
+    return c.json(view(id, c));
   });
 
   api.post("/cases/:id/cancel", (c) => {
     const id = idIn(c);
     queue.cancel(id);
-    return c.json(view(id));
+    return c.json(view(id, c));
   });
 
   api.get("/cases/:id/live", (c) => {
     const id = idIn(c);
-    view(id);
+    view(id, c);
     return streamSSE(c, async (stream) => {
       let news = true;
       let wake: () => void = () => undefined;
@@ -178,7 +221,7 @@ export function createApi({ store, files, queue, feed, gate, log, readPicture }:
       while (!stream.aborted) {
         if (news) {
           news = false;
-          const now = view(id);
+          const now = view(id, c);
           await stream.writeSSE({ data: JSON.stringify(now) });
           if (isFinal(now.status)) break;
           continue;
@@ -203,6 +246,60 @@ export function createApi({ store, files, queue, feed, gate, log, readPicture }:
     throw error;
   });
   return api;
+}
+
+function summary({ id, status, createdAt, url }: Case, store: CaseStore): PastVisit {
+  const link = checkLink(url);
+  const verdict = store.verdict(id);
+  const run = store.runs(id).at(-1);
+  const pictures = run ? store.evidence(run.id).filter(({ kind }) => kind === "screenshot") : [];
+  const turn = run && store.steps(run.id).find((step) => step.id === verdict?.turningPoint);
+  return {
+    id,
+    status,
+    createdAt,
+    host: link.decision === "refuse" ? "An address we couldn’t open" : link.host,
+    outcome: verdict?.outcome ?? null,
+    headline: verdict?.headline ?? null,
+    picture: (pictures.find(({ at }) => at === turn?.at) ?? pictures.at(-1))?.id ?? null,
+  };
+}
+
+const ENDING: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "video/webm": "webm",
+  "application/json": "json",
+};
+
+/** Everything there is about these cases, as a zip file. */
+function sendAway(c: Context, cases: Case[], { store, files, log }: ApiOptions): Response {
+  async function* entries(): AsyncGenerator<ZipEntry> {
+    for (const [index, found] of cases.entries()) {
+      const day = new Date(found.createdAt).toISOString().slice(0, 10);
+      const folder = `${day}-visit-${cases.length - index}`;
+      const runs = store.runs(found.id).map((run) => ({ ...run, steps: store.steps(run.id) }));
+      const about = {
+        ...found,
+        runs,
+        signals: store.signals(found.id),
+        verdict: store.verdict(found.id),
+      };
+      yield { name: `${folder}/visit.json`, content: Buffer.from(JSON.stringify(about, null, 2)) };
+      const evidence = runs.flatMap((run) => store.evidence(run.id));
+      for (const [n, { kind, sha256, mediaType }] of evidence.entries()) {
+        const content = await files.get(sha256).catch((error: unknown) => {
+          log.warn(`A file is missing from a download: ${String(error)}`);
+          return null;
+        });
+        const name = `${String(n + 1).padStart(3, "0")}-${kind}.${ENDING[mediaType] ?? "bin"}`;
+        if (content) yield { name: `${folder}/${name}`, content };
+      }
+    }
+  }
+  return c.body(Readable.toWeb(Readable.from(zip(entries()))) as ReadableStream, 200, {
+    "content-type": "application/zip",
+    "content-disposition": 'attachment; filename="stunt-double-visits.zip"',
+  });
 }
 
 /** Reads a header such as `bytes=0-1023`. Asking for several parts at once gets the whole file. */

@@ -49,6 +49,7 @@ const view = (more: Partial<CaseView>): CaseView => ({
   runs: [],
   signals: [],
   verdict: null,
+  mine: true,
   ...more,
 });
 

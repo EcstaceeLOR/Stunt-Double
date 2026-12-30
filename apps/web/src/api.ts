@@ -1,4 +1,4 @@
-import type { CaseView } from "@stunt-double/shared";
+import type { CaseView, MyVisits } from "@stunt-double/shared";
 
 export type Sent =
   | { to: "case"; id: string }
@@ -54,6 +54,16 @@ export async function readScreenshot(jpeg: Blob): Promise<{ text: string } | { p
     return { problem: OFFLINE };
   }
 }
+
+export async function myVisits(): Promise<MyVisits | null> {
+  const reply = await fetch("/api/visits").catch(() => null);
+  return reply?.ok ? ((await reply.json()) as MyVisits) : null;
+}
+
+const remove = async (path: string): Promise<boolean> =>
+  (await fetch(`/api${path}`, { method: "DELETE" }).catch(() => null))?.ok ?? false;
+export const deleteVisit = (id: string): Promise<boolean> => remove(`/cases/${id}`);
+export const deleteVisits = (): Promise<boolean> => remove("/visits");
 
 export const act = (id: string, what: "confirm" | "cancel"): Promise<unknown> =>
   post(`/cases/${id}/${what}`).catch(() => undefined);

@@ -58,6 +58,17 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   await page.getByRole("link", { name: "Call 159" }).waitFor();
   await page.getByLabel("Where do you live?").selectOption({ label: "Nigeria" });
   await page.getByRole("link", { name: "Call +234 916 834 3711" }).waitFor();
+
+  // It hangs on the wall of past visits until it is deleted.
+  await page.getByRole("link", { name: "Your visits" }).click();
+  await page.getByRole("link", { name: "This is a scam" }).click();
+  await page.getByRole("button", { name: "Delete this visit" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByText("You haven’t sent a Double anywhere yet.").waitFor();
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await page.getByRole("heading", { name: "Who else gets something" }).waitFor();
+  await page.reload();
+  await page.getByText("deleted after 30 days").waitFor();
   expect(problems).toEqual([]);
 }, 120_000);
 

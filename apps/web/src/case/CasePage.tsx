@@ -4,6 +4,7 @@ import { PRODUCT_NAME } from "@stunt-double/shared/product";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { act, isOver, send, watchCase } from "../api.ts";
 import { inMood, type Mood, type ShowTime } from "../design/palette.ts";
+import { Foot } from "../design/Foot.tsx";
 import { Top } from "../design/Top.tsx";
 import { NextSteps } from "../help/NextSteps.tsx";
 import { goTo } from "../route.ts";
@@ -151,6 +152,7 @@ export function CasePage({ id, show, onShow, onMood }: CasePageProps) {
           </>
         )}
       </main>
+      {(over || missing) && <Foot />}
     </>
   );
 }

@@ -24,6 +24,7 @@
     "check": "node scripts/check.ts",
     "fly:home": "node scripts/fly/home.ts",
     "fly:template": "node scripts/fly/template.ts",
+    "pictures": "node scripts/pictures/pictures.ts",
     "practice": "node scripts/practice/practice.ts"
   },
   "devDependencies": {

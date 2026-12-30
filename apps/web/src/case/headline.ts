@@ -68,7 +68,8 @@ export function headlineOf(view: CaseView): Headline {
   }
 }
 
-export const moodOf = ({ verdict }: Pick<CaseView, "verdict">): Mood =>
+type Outcome = NonNullable<CaseView["verdict"]>["outcome"];
+export const moodOf = ({ verdict }: { verdict: { outcome: Outcome } | null }): Mood =>
   !verdict || verdict.outcome === "nothing_bad_this_time" ? "ordinary" : verdict.outcome;
 
 export const STAGES = ["Make a Double", "Wake it up", "Send it in", "Destroy it"] as const;

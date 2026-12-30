@@ -64,7 +64,7 @@ test("the box asks for a message, takes one with Enter and never makes a link cl
   // Two links, so it asks. They are buttons, never links that could be followed by accident.
   await page.getByText("Which one should the Double tap?").waitFor();
   expect(await page.getByRole("button", { name: /^https:/ }).count()).toBe(2);
-  expect(await page.locator("a").count()).toBe(0);
+  expect(await page.locator("main a").count()).toBe(0);
   expect(problems).toEqual([]);
 }, 40_000);
 

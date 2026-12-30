@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import type { CaseId } from "@stunt-double/shared";
+import { KEEP_DAYS } from "@stunt-double/shared/outside";
 import type { Hono } from "hono";
 import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
 import { Gate, type Limits } from "./limits/gate.ts";
+import { forgetOld } from "./privacy/forget.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
 import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
@@ -25,6 +27,8 @@ export interface Parts
   /** The most the model may cost in a day, in US dollars. */
   dailyBudgetUsd: number;
   limits?: Partial<Limits>;
+  /** Visits are deleted after this many days. */
+  keepDays?: number;
   doubles: Doubles;
   release?: string;
   webDir?: string;
@@ -46,7 +50,7 @@ const SWEEP_MS = 10 * 60_000;
 
 /** Puts the whole server together. What it can’t make itself, such as Doubles, is passed in. */
 export function assemble(parts: Parts): StuntDouble {
-  const { dataDir, doubles, log } = parts;
+  const { dataDir, doubles, log, keepDays = KEEP_DAYS } = parts;
   const db = openDatabase(join(dataDir, "stunt-double.db"));
   const store = new CaseStore(db);
   const files = new EvidenceFiles(join(dataDir, "evidence"));
@@ -83,16 +87,27 @@ export function assemble(parts: Parts): StuntDouble {
     sweepStrays({ store, doubles, isActive: queue.isActive, log }).catch((error: unknown) => {
       log.warn(`Could not look for left-over Doubles: ${String(error)}`);
     });
+  const tidy = () =>
+    forgetOld({ store, files, keepDays, log }).catch((error: unknown) => {
+      log.warn(`Could not delete old visits: ${String(error)}`);
+    });
   let sweeping: NodeJS.Timeout | undefined;
 
   return {
-    app: createApp({ ...parts, api: createApi({ ...parts, store, files, queue, feed, gate }) }),
+    app: createApp({
+      ...parts,
+      api: createApi({ ...parts, store, files, queue, feed, gate, keepDays }),
+    }),
     modelCalls,
     gate,
     async start() {
       await sweep();
       queue.start();
-      sweeping = setInterval(() => void sweep(), SWEEP_MS).unref();
+      sweeping = setInterval(() => {
+        void sweep();
+        void tidy();
+      }, SWEEP_MS).unref();
+      void tidy();
       // Visits that were over but not yet judged. Everything needed for that is on disk.
       for (const { id } of store.casesByStatus("analysing"))
         conclude(id).catch((error: unknown) => {

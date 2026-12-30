@@ -77,8 +77,7 @@ beforeEach(async () => {
     templateVersion: "t",
     persona: visit.persona,
   });
-  for (const { id: _, index: __, ...step } of visit.steps)
-    store.addStep({ ...step, runId: run.id });
+  for (const step of visit.steps) store.addStep({ ...step, runId: run.id });
   store.finishRun(run.id, "goal_reached");
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));

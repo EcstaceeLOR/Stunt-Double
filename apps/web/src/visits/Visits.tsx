@@ -1,4 +1,4 @@
-import type { MyVisits, VisitSummary } from "@stunt-double/shared";
+import type { MyVisits, PastVisit } from "@stunt-double/shared";
 import { OUTCOME_NAMES } from "@stunt-double/shared/words";
 import { useCallback, useEffect, useState } from "react";
 import { deleteVisits, myVisits } from "../api.ts";
@@ -76,7 +76,7 @@ export function Visits({ show, onShow }: PageProps) {
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
 
-function Poster({ visit, show }: { visit: VisitSummary; show: ShowTime }) {
+function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
   const { id, status, host, outcome, headline, picture, createdAt } = visit;
   const { sky, onSky } = inMood(moodOf({ verdict: outcome && { outcome } }), show);
   const title = outcome

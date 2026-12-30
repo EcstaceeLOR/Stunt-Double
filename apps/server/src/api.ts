@@ -9,7 +9,7 @@ import {
   MyVisits,
   NewCase,
   RunView,
-  type VisitSummary,
+  type PastVisit,
 } from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -248,7 +248,7 @@ export function createApi(options: ApiOptions): Hono {
   return api;
 }
 
-function summary({ id, status, createdAt, url }: Case, store: CaseStore): VisitSummary {
+function summary({ id, status, createdAt, url }: Case, store: CaseStore): PastVisit {
   const link = checkLink(url);
   const verdict = store.verdict(id);
   const run = store.runs(id).at(-1);

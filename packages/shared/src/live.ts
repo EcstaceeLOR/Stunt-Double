@@ -36,18 +36,18 @@ export const CaseView = Case.omit({ message: true }).extend({
 export type CaseView = z.infer<typeof CaseView>;
 
 /** One of a person's own visits, as it hangs on the wall of past ones. */
-export const VisitSummary = Case.pick({ id: true, status: true, createdAt: true }).extend({
+export const PastVisit = Case.pick({ id: true, status: true, createdAt: true }).extend({
   host: z.string(),
   outcome: Verdict.shape.outcome.nullable(),
   headline: z.string().nullable(),
   /** What the Double saw at the moment that mattered most. */
   picture: Evidence.shape.id.nullable(),
 });
-export type VisitSummary = z.infer<typeof VisitSummary>;
+export type PastVisit = z.infer<typeof PastVisit>;
 
 export const MyVisits = z.object({
   keepDays: z.number().int().positive(),
-  visits: z.array(VisitSummary),
+  visits: z.array(PastVisit),
 });
 export type MyVisits = z.infer<typeof MyVisits>;
 

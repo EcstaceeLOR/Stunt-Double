@@ -142,6 +142,22 @@ test("a database from newer code is refused", () => {
   fresh.close();
 });
 
+test("older code still opens a database that newer code only added to", () => {
+  const fresh = new DatabaseSync(":memory:");
+  const now = loadMigrations();
+  const latest = now.at(-1)!.version;
+  migrate(fresh, [
+    ...now,
+    { version: latest + 1, sql: "ALTER TABLE cases ADD COLUMN later TEXT;" },
+  ]);
+  migrate(fresh, now);
+  expect(schemaVersion(fresh)).toBe(latest + 1);
+  const sql = "-- breaks older code\nALTER TABLE cases RENAME COLUMN url TO link;";
+  migrate(fresh, [...now, { version: latest + 1, sql: "" }, { version: latest + 2, sql }]);
+  expect(() => migrate(fresh, now)).toThrow(/newer than this code/);
+  fresh.close();
+});
+
 test("evidence files are stored once and checked when read", async () => {
   const files = new EvidenceFiles(dir);
   const content = Buffer.from("a screenshot");

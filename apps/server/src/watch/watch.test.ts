@@ -38,6 +38,7 @@ const wrong = (more: Partial<Facts>) =>
     spentUsd: 0,
     capUsd: 4,
     lastCalls: [],
+    lastBackup: null,
     passesEndAt: null,
     now: 0,
     ...more,
@@ -59,6 +60,9 @@ test("it asks for attention when it should, and not before", () => {
   expect(wrong({ lastCalls: ["failed", "failed", "failed"] })).toEqual(["no_model"]);
   expect(wrong({ passesEndAt: 30 * DAY })).toEqual([]);
   expect(wrong({ passesEndAt: 5 * DAY })).toEqual(["passes"]);
+  expect(wrong({ lastBackup: { at: 0, problem: null } })).toEqual([]);
+  expect(wrong({ lastBackup: { at: 0, problem: "no answer" } })).toEqual(["backup"]);
+  expect(wrong({ lastBackup: { at: -3 * DAY, problem: null } })).toEqual(["backup"]);
 });
 
 const parcel = RANGE_SITES.find(({ id }) => id === "parcel-fee");

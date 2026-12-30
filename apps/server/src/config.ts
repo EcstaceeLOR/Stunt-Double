@@ -16,6 +16,11 @@ const Env = z.object({
   RUN_MAX_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
   DOUBLES_AT_ONCE: z.coerce.number().int().min(1).max(20).default(1),
   DOUBLES_FILE: z.string().min(1).default("./data/doubles.json"),
+  BACKUP_KEY: z
+    .string()
+    .regex(/^[\w-]{43}$/)
+    .optional(),
+  BACKUP_BUCKET: z.string().min(3).max(63).optional(),
   ALERT_WEBHOOK: z.url({ protocol: /^https$/ }).optional(),
   RELEASE: z.string().min(1).default("dev"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
@@ -38,6 +43,8 @@ export interface Config {
   doubles: { atOnce: number; accessFile: string };
   /** A chat room that is told when something needs attention. */
   alertWebhook: URL | null;
+  /** The half of the owner’s key that locks backups, and the bucket they go to every night. */
+  backup: { key: string | null; bucket: string | null };
   /** Which version of the code is running. */
   release: string;
   logLevel: "debug" | "info" | "warn" | "error";
@@ -69,6 +76,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
     doubles: { atOnce: data.DOUBLES_AT_ONCE, accessFile: resolve(data.DOUBLES_FILE) },
     alertWebhook: data.ALERT_WEBHOOK ? new URL(data.ALERT_WEBHOOK) : null,
+    backup: { key: data.BACKUP_KEY ?? null, bucket: data.BACKUP_BUCKET ?? null },
     release: data.RELEASE,
     logLevel: data.LOG_LEVEL,
   };

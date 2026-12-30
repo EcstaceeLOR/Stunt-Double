@@ -24,8 +24,11 @@
     "check": "node scripts/check.ts",
     "eval": "node scripts/eval/eval.ts",
     "eval:add": "node scripts/eval/add.ts",
+    "fly:backup": "node scripts/fly/backup.ts",
+    "fly:deploy": "node scripts/fly/deploy.ts",
     "fly:home": "node scripts/fly/home.ts",
     "fly:owner": "node scripts/fly/owner.ts",
+    "fly:restore": "node scripts/fly/restore.ts",
     "fly:template": "node scripts/fly/template.ts",
     "pictures": "node scripts/pictures/pictures.ts",
     "practice": "node scripts/practice/practice.ts"

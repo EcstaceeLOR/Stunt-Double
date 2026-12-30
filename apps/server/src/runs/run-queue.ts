@@ -9,6 +9,8 @@ export interface RunQueueOptions {
   /** How many Doubles there may be at once. */
   atOnce: number;
   changed: (id: CaseId) => void;
+  /** While this says yes, waiting cases keep waiting. */
+  hold?: () => boolean;
   /** Told how many visits are going on, each time that changes. */
   onActive?: (count: number) => void;
   log: Log;
@@ -25,9 +27,10 @@ export class RunQueue {
 
   /** Starts as many waiting cases as there is room for, oldest first. */
   start(): void {
-    const { store, atOnce, changed, onActive } = this.#options;
+    const { store, atOnce, changed, hold, onActive } = this.#options;
     const waiting = store.casesByStatus("queued").filter(({ id }) => !this.#active.has(id));
-    const next = waiting.splice(0, Math.max(0, atOnce - this.#active.size));
+    const room = hold?.() ? 0 : Math.max(0, atOnce - this.#active.size);
+    const next = waiting.splice(0, room);
     for (const { id } of next) {
       const abort = new AbortController();
       this.#active.set(id, abort);

@@ -36,6 +36,42 @@ A film gets its voice the first time someone opens it with the sound on. The cli
 
 When Home starts, it checks its connections and logs what is missing: `fly sprites services logs -s stunt-double http`.
 
+## Update it, and go back
+
+```sh
+npm run fly:deploy            # put the last commit live, on Home and on the template
+npm run fly:home -- --back    # go back to the version before
+```
+
+An update is built beside the version that is running. New visits then wait in line while the ones going on end, Home is saved as it is, and the new version takes over. If it doesn't answer within 20 seconds, the last one comes back by itself. If it does, the saved state is deleted, because it holds people's visits.
+
+Going back only changes the code. The database and the films stay as they are, so nothing that happened since the update is lost. Older code can read a newer database, unless a migration says `-- breaks older code` in its first line. Then going back is refused.
+
+**Don't restore a Fly checkpoint of Home to go back.** It replaces the whole disk, with every visit made since.
+
+## Backups
+
+`npm run fly:backup` brings a locked copy of all visits to `data/backups` on your computer, and checks that it opens and is complete. The first time, it makes a key in `data/backup-key.pem`. Keep a copy of that somewhere else, such as a password manager. Home only gets the half that locks, so somebody who breaks into Home can't read older backups.
+
+For a backup every night at 2:30 UTC:
+
+1. Create a bucket and an access key for it at [Tigris](https://console.tigris.dev/). The key needs to read and write objects in that bucket, and nothing else.
+2. In the Fly dashboard, open Sprites, Connectors, and add Tigris. Turn off **Allow all sprites** and limit it to the label `stunt-double-home`.
+3. Put `BACKUP_BUCKET=<the bucket>` in `.env`, then run `npm run fly:backup` once for the key and `npm run fly:home`.
+
+Fly wakes Home for it. Each copy is read back and compared, and the owner's page says so when one doesn't work. There is one file for each day of the week, so no copy is older than seven days.
+
+To put a backup back:
+
+```sh
+npm run fly:restore -- data/backups/<file>.sealed          # says what is in it
+npm run fly:restore -- data/backups/<file>.sealed --yes    # does it
+```
+
+A damaged backup is refused before anything changes. What was on Home before stays there for a day, in `data/before-restore`. Visits that people deleted after the backup come back, so delete those again if you know of any.
+
+The nightly copy has been tested against a stand-in for Tigris, and not yet against Tigris itself.
+
 ## Build the template
 
 Run `npm run fly:template`. It installs Chromium, fonts for common languages and the browser service on `double-template`, and saves its state as a checkpoint named after its version. Run it again after a change to `packages/puppet`, `packages/range` or `packages/shared`. If nothing changed, it does nothing.
@@ -81,6 +117,7 @@ It asks for attention when:
 - a Double is still there long after its visit,
 - Claude has used 80% of the day's money, or all of it,
 - Claude stops answering,
+- the nightly backup didn't work,
 - Home's tokens are about to run out.
 
 To hear about it without opening the page, put the address of a Slack or Discord webhook in `.env` as `ALERT_WEBHOOK` and run `npm run fly:home`. `DAILY_BUDGET_USD`, `RUN_BUDGET_USD`, `DOUBLES_AT_ONCE` and `KEEP_DAYS` work the same way.

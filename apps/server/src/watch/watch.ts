@@ -1,5 +1,6 @@
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import type { Alert, CaseId, Overview } from "@stunt-double/shared";
+import type { LastBackup } from "../backup/last.ts";
 import type { Log } from "../log.ts";
 import type { RunQueue } from "../runs/run-queue.ts";
 import type { CaseStore } from "../store/case-store.ts";
@@ -18,6 +19,8 @@ export interface WatchOptions {
   release: string;
   /** When Home may no longer make Doubles, if that is known. */
   passesEndAt?: () => Promise<number | null>;
+  /** How the last nightly backup went, or null if there are none. */
+  lastBackup?: () => LastBackup | null;
   /** Tells whoever runs the server, somewhere they will see it. */
   tell?: (text: string) => Promise<void>;
   log: Log;
@@ -118,6 +121,7 @@ export class Watch {
       spentUsd: modelCalls.since(now - DAY).costUsd,
       capUsd: dailyBudgetUsd,
       lastCalls: modelCalls.lastOutcomes(5),
+      lastBackup: this.#options.lastBackup?.() ?? null,
       passesEndAt: this.#passesEndAt,
       now,
     };

@@ -22,7 +22,8 @@ export function Privacy({ show, onShow }: PageProps) {
           <h2>Your visits</h2>
           <p>
             We keep the message you pasted, the film of what the Double saw, and the verdict. All of
-            it is deleted after {KEEP_DAYS} days, or as soon as you delete it yourself.
+            it is deleted after {KEEP_DAYS} days, or as soon as you delete it yourself. A locked
+            backup can hold a copy for up to 7 more days.
           </p>
           <p>
             Only your browser can open them. If you make a link to warn others, they see the film

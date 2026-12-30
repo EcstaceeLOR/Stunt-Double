@@ -23,7 +23,7 @@ export const RunReport = z.object({
 export type RunReport = z.infer<typeof RunReport>;
 
 export const Alert = z.object({
-  kind: z.enum(["failing", "left_over", "spending", "no_model", "passes"]),
+  kind: z.enum(["failing", "left_over", "spending", "no_model", "backup", "passes"]),
   text: z.string(),
   since: z.number().int(),
 });

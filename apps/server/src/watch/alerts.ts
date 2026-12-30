@@ -1,4 +1,5 @@
 import type { Alert, RunReport } from "@stunt-double/shared";
+import type { LastBackup } from "../backup/last.ts";
 import type { CallOutcome } from "../model/model-client.ts";
 
 export interface Facts {
@@ -10,6 +11,7 @@ export interface Facts {
   capUsd: number;
   /** How the last questions to the model went, the newest first. */
   lastCalls: CallOutcome[];
+  lastBackup: LastBackup | null;
   /** When Home may no longer make Doubles. */
   passesEndAt: number | null;
   now: number;
@@ -23,7 +25,7 @@ const usd = (amount: number) => `$${amount.toFixed(2)}`;
 
 /** Everything that somebody should look at. An empty list means that all is well. */
 export function whatIsWrong(facts: Facts): Omit<Alert, "since">[] {
-  const { runs, leftOver, spentUsd, capUsd, lastCalls, passesEndAt, now } = facts;
+  const { runs, leftOver, spentUsd, capUsd, lastCalls, lastBackup, passesEndAt, now } = facts;
   const found: Omit<Alert, "since">[] = [];
 
   const over = runs.filter(({ ended }) => ended !== null && ended !== "cancelled");
@@ -58,6 +60,12 @@ export function whatIsWrong(facts: Facts): Omit<Alert, "since">[] {
     found.push({
       kind: "no_model",
       text: "Claude isn’t answering, so only practice visits work. Check the connector on Fly and the credit in the Claude Console.",
+    });
+
+  if (lastBackup && (lastBackup.problem !== null || lastBackup.at < now - 2 * DAY))
+    found.push({
+      kind: "backup",
+      text: `The nightly backup ${lastBackup.problem === null ? "hasn’t run for two days" : "didn’t work"}. Look at docs/fly.md, and run npm run fly:backup to have one in the meantime.`,
     });
 
   const days = passesEndAt === null ? null : Math.floor((passesEndAt - now) / DAY);

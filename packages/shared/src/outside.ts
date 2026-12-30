@@ -30,6 +30,12 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "It turns them into a voice. This only happens when a film is opened with its sound on.",
   },
   {
+    name: "Tigris",
+    reachedAt: ["Tigris"],
+    gets: "A locked copy of all visits every night, if whoever runs this site has set that up. Only they can open it.",
+    why: "So that your visits survive if our computer breaks. Each copy is written over after a week.",
+  },
+  {
     name: "The site behind the link",
     reachedAt: [],
     gets: "The link and the made-up details of the Double. If the link has your name, email address or phone number in it, we swap those for made-up ones. Your internet address never gets there.",

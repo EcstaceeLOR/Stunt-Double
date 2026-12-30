@@ -11,6 +11,8 @@ const Env = z.object({
   RUN_BUDGET_USD: z.coerce.number().positive().max(20).default(1),
   RUN_MAX_STEPS: z.coerce.number().int().min(1).max(100).default(25),
   RUN_MAX_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
+  DOUBLES_AT_ONCE: z.coerce.number().int().min(1).max(20).default(1),
+  DOUBLES_FILE: z.string().min(1).default("./data/doubles.json"),
   RELEASE: z.string().min(1).default("dev"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
@@ -24,6 +26,8 @@ export interface Config {
   modelName: string;
   runBudgetUsd: number;
   runLimits: { steps: number; seconds: number };
+  /** How many Doubles there may be at once, and the file that lets Home make them. */
+  doubles: { atOnce: number; accessFile: string };
   /** Which version of the code is running. */
   release: string;
   logLevel: "debug" | "info" | "warn" | "error";
@@ -51,6 +55,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     modelName: data.MODEL_NAME,
     runBudgetUsd: data.RUN_BUDGET_USD,
     runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
+    doubles: { atOnce: data.DOUBLES_AT_ONCE, accessFile: resolve(data.DOUBLES_FILE) },
     release: data.RELEASE,
     logLevel: data.LOG_LEVEL,
   };

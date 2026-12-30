@@ -9,6 +9,7 @@ export class PretendFly {
   /** Every command, as `name: command`. */
   readonly commands: string[] = [];
   readonly destroyed: string[] = [];
+  readonly files: { sprite: string; path: string; mode: string; text: string }[] = [];
   writes = 0;
   connections: unknown[] = [
     { provider: "claude", access_policy: { name_prefix: HOME.name, allow_all: false } },
@@ -22,6 +23,13 @@ export class PretendFly {
     const method = init?.method ?? "GET";
     const body = typeof init?.body === "string" ? (JSON.parse(init.body) as object) : {};
     if (method !== "GET") this.writes += 1;
+    if (path.endsWith("/fs/write"))
+      this.files.push({
+        sprite: path.split("/")[2] ?? "",
+        path: url.searchParams.get("path") ?? "",
+        mode: url.searchParams.get("mode") ?? "",
+        text: init?.body instanceof Uint8Array ? Buffer.from(init.body).toString() : "",
+      });
     return Promise.resolve(method === "GET" ? this.#read(path) : this.#write(method, path, body));
   };
 

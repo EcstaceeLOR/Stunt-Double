@@ -10,6 +10,8 @@ import {
   Run,
   type RunId,
   Signal,
+  type Stage,
+  StageEntry,
   Step,
   type StopReason,
   Verdict,
@@ -235,6 +237,19 @@ export class CaseStore {
 
   unfinishedRuns(): Run[] {
     return this.#db.prepare("SELECT * FROM runs WHERE finished_at IS NULL").all().map(toRun);
+  }
+
+  addStage(runId: RunId, stage: Stage): void {
+    this.#db
+      .prepare("INSERT INTO run_stages (run_id, stage, at) VALUES (?, ?, ?)")
+      .run(runId, stage, this.#now());
+  }
+
+  stages(runId: RunId): StageEntry[] {
+    return this.#db
+      .prepare("SELECT stage, at FROM run_stages WHERE run_id = ? ORDER BY rowid")
+      .all(runId)
+      .map((r) => StageEntry.parse({ stage: r["stage"], at: r["at"] }));
   }
 
   addStep(input: Omit<Step, "id" | "index">): Step {

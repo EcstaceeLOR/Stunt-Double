@@ -51,6 +51,14 @@ Two more layers sit on the Double itself. The browser goes through a proxy that 
 
 A site with a broken security certificate does not open on a Double, because Fly checks certificates before the browser does.
 
+## One link, one Double
+
+For every link, Home copies the template, waits for the browser service to answer, claims it with a secret that is only used once, makes the visit, and destroys the copy. It is destroyed whether the visit worked, failed, ran out of time or was cancelled.
+
+Fly's Free plan has room for three Sprites, so one Double runs at a time and other links wait in a queue. With a larger plan, raise `DOUBLES_AT_ONCE`.
+
+A Sprite falls asleep 30 seconds after the last person leaves, even in the middle of a visit. Home keeps itself awake while there is work.
+
 ## How Home manages Doubles
 
 Home has to copy, stop and destroy other Sprites, and that needs permission from Fly. We tried three ways in December 2026:
@@ -61,7 +69,7 @@ Home has to copy, stop and destroy other Sprites, and that needs permission from
 | Service grants such as `sprite.fork`    | The grant can be made, but there is no documented way to copy a Sprite from inside another. Creating one is possible, but it can only carry Home's own labels, which would make it look like Home. |
 | Narrow tokens                           | Works. This is what we use.                                                                                                                                                                        |
 
-Home gets two tokens. Each expires, and neither can make further tokens, run commands, or read connectors.
+Home gets two tokens. Each lasts 60 days, and neither can make further tokens, run commands, or read connectors. `npm run fly:template` makes them, puts them in a file on Home that only Home's own user can read, and tells Home which saved state of the template to copy. It replaces the tokens when they have less than 14 days left or stop working, so run it again if Doubles ever stop being made.
 
 | Token  | Names it may touch | What it may do                            |
 | ------ | ------------------ | ----------------------------------------- |

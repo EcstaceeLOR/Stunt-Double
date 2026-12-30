@@ -3,13 +3,15 @@ import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 
 export interface AppOptions {
+  /** Everything under /api. */
+  api?: Hono;
   /** Which version is running. The setup script waits for it to answer. */
   release?: string;
   /** The built web app. Left out in development, where Vite serves it. */
   webDir?: string;
 }
 
-export function createApp({ release = "dev", webDir }: AppOptions = {}): Hono {
+export function createApp({ api, release = "dev", webDir }: AppOptions = {}): Hono {
   const app = new Hono();
   app.use(
     secureHeaders({
@@ -28,6 +30,7 @@ export function createApp({ release = "dev", webDir }: AppOptions = {}): Hono {
   );
 
   app.get("/healthz", (c) => c.json({ ok: true, release }));
+  if (api) app.route("/api", api);
 
   if (webDir)
     app.get(

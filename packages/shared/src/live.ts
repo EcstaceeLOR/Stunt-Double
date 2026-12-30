@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { CaseStatus } from "./lifecycle.ts";
+import { LinkCheck } from "./link.ts";
+import { Case, Run, Step, Verdict } from "./model.ts";
+
+/** The short life of a Double, in order. */
+export const Stage = z.enum(["copying", "waking", "visiting", "destroying", "destroyed"]);
+export type Stage = z.infer<typeof Stage>;
+
+export const StageEntry = z.object({ stage: Stage, at: z.number().int().nonnegative() });
+export type StageEntry = z.infer<typeof StageEntry>;
+
+export const RunView = Run.omit({ caseId: true, doubleName: true }).extend({
+  stages: z.array(StageEntry),
+  steps: z.array(Step.omit({ runId: true })),
+});
+export type RunView = z.infer<typeof RunView>;
+
+/**
+ * Everything a page needs to show a case. The live page gets a whole one after every change, so
+ * someone who comes back later sees the same thing as someone who never left.
+ */
+export const CaseView = Case.omit({ message: true }).extend({
+  status: CaseStatus,
+  link: LinkCheck,
+  /** While waiting: how many visits have to end before this one starts. */
+  ahead: z.number().int().nonnegative().nullable(),
+  runs: z.array(RunView),
+  verdict: Verdict.nullable(),
+});
+export type CaseView = z.infer<typeof CaseView>;
+
+export const NewCase = z.strictObject({
+  url: z.string().min(1).max(4096),
+  /** The message the link came in, which says who the sender is pretending to be. */
+  message: z.string().max(10_000).nullish(),
+});
+export type NewCase = z.infer<typeof NewCase>;

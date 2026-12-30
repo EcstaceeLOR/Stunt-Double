@@ -9,21 +9,24 @@ const MINUTES = 15;
  * Turns the person's own Fly login into a pass that ends by itself. It is only ever held in memory,
  * and starting the Fly tool once is much quicker than starting it for every request.
  */
-export async function borrowPass(): Promise<string> {
-  const body = {
+export const borrowPass = (): Promise<string> =>
+  mintToken({
     ttl: MINUTES * 60,
     mint_ttl: MINUTES * 60,
     description: "Stunt Double setup",
-  };
+  });
+
+/** Makes a token straight from the person's login. One made from the pass would end with the pass. */
+export async function mintToken(limits: object): Promise<string> {
   const reply = await flyctl(
     ["sprites", "api", "/v1/tokens", "-X", "POST", "-H", "content-type: application/json"].concat([
       "-d",
       "@-",
     ]),
-    JSON.stringify(body),
+    JSON.stringify(limits),
   );
   const token = /"token"\s*:\s*"([^"]+)"/.exec(reply)?.[1];
-  if (!token) throw new Error("Fly did not give out a pass. Run `fly auth login` and try again.");
+  if (!token) throw new Error("Fly did not give out a token. Run `fly auth login` and try again.");
   return token;
 }
 

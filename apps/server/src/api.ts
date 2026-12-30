@@ -12,6 +12,7 @@ import {
   Takedown,
 } from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
+import { practiceSite } from "@stunt-double/shared/practice";
 import { z } from "zod";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
@@ -23,7 +24,10 @@ import { circleApi } from "./circles/api.ts";
 import { CircleError, type Circles } from "./circles/circles.ts";
 import { knownVisitor, type Visitor, visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
+import { type FollowUps, NoMailboxError } from "./mail/follow-ups.ts";
 import type { Mailroom } from "./mail/mailroom.ts";
+import { likelyCountry } from "./personas/country.ts";
+import { makePersona } from "./personas/persona.ts";
 import type { Notices } from "./notices/notices.ts";
 import { isPushService } from "./notices/push.ts";
 import { onlyThePicture } from "./pictures/read-picture.ts";
@@ -62,6 +66,8 @@ export interface ApiOptions {
   circles?: Circles;
   /** Takes in emails that people forward. */
   mailroom?: Mailroom;
+  /** Collects what scammers write to the people they think they caught. */
+  followUps?: FollowUps;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (picture: Uint8Array) => Promise<string>;
 }
@@ -80,7 +86,13 @@ const SHOWN = new Set(["screenshot", "video", "voice"]);
 export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
-  const { contactsOf = findContacts(), signingIn, circles, mailroom } = options;
+  const { contactsOf = findContacts(), signingIn, circles, mailroom, followUps } = options;
+  /** A deleted visit may have had a mailbox. */
+  const drop = async (id: CaseId): Promise<boolean> => {
+    const gone = await forget({ store, files }, id);
+    if (gone) void followUps?.check();
+    return gone;
+  };
   const api = new Hono();
 
   const account = (c: Context): Account | null =>
@@ -171,18 +183,18 @@ export function createApi(options: ApiOptions): Hono {
   };
 
   api.delete("/cases/:id", async (c) =>
-    (await forget({ store, files }, idIn(c)))
+    (await drop(idIn(c)))
       ? c.body(null, 204)
       : c.json({ error: "still_going", message: "Call the visit off first." }, 409),
   );
   api.get("/cases/:id/download", (c) => sendAway(c, [store.getCase(idIn(c))], options));
 
   api.get("/visits", (c) =>
-    c.json(MyVisits.parse({ keepDays, visits: mine(c).map((found) => summary(found, store)) })),
+    c.json(MyVisits.parse({ keepDays, visits: mine(c).map((found) => summary(found, options)) })),
   );
   api.get("/visits/download", (c) => sendAway(c, mine(c), options));
   api.delete("/visits", async (c) => {
-    for (const { id } of mine(c)) await forget({ store, files }, id);
+    for (const { id } of mine(c)) await drop(id);
     return c.body(null, 204);
   });
 
@@ -193,7 +205,7 @@ export function createApi(options: ApiOptions): Hono {
           ...signingIn,
           forgetAll: async ({ id }) => {
             if (store.unfinishedFor(id)) return false;
-            for (const found of store.casesOf(id)) await forget({ store, files }, found.id);
+            for (const found of store.casesOf(id)) await drop(found.id);
             circles?.leaveAll(id);
             return true;
           },
@@ -205,6 +217,7 @@ export function createApi(options: ApiOptions): Hono {
   /** Only a knock on the door. Whoever it is, we go and look for ourselves. */
   api.post("/mail", (c) => {
     void mailroom?.check();
+    void followUps?.check();
     return c.body(null, 204);
   });
 
@@ -311,6 +324,44 @@ export function createApi(options: ApiOptions): Hono {
     return c.json(view(id));
   });
 
+  /**
+   * Sends a new Double to a scam that was found out, this time with an address that works. What
+   * the scammer writes to it shows up with the new visit.
+   */
+  api.post("/cases/:id/watch", async (c) => {
+    const { url, message } = store.getCase(idIn(c));
+    const { verdict, runs, link } = view(idIn(c));
+    const wanted = runs.some(({ steps }) =>
+      steps.some(({ requested }) => requested.includes("email")),
+    );
+    const bad = verdict?.outcome === "scam" || verdict?.outcome === "very_suspicious";
+    if (!followUps || !wanted || !bad || link.decision === "refuse" || practiceSite(url))
+      return c.json({ error: "nothing_to_watch" }, 409);
+    const visitor = visitorIn(c);
+    const no = gate.refuse(visitor, link);
+    if (no) return c.json({ error: no.error, message: no.message, case: no.case }, no.status);
+    const { id } = store.createCase({ url, message, visitor, target: targetOf(link) });
+    store.moveCase(id, "checking");
+    const country = likelyCountry(link, message);
+    const { username } = makePersona({ country, emailDomain: "example.com" });
+    try {
+      await followUps.start(id, username);
+    } catch (error) {
+      store.deleteCase(id);
+      if (!(error instanceof NoMailboxError)) log.warn(`No mailbox was made: ${String(error)}`);
+      const why = "We couldn’t make a mailbox. Try again in a minute.";
+      const said = error instanceof NoMailboxError ? error.message : why;
+      return c.json({ error: "no_mailbox", message: said }, 503);
+    }
+    store.moveCase(id, "queued");
+    queue.start();
+    return c.json(view(id), 201);
+  });
+  api.delete("/cases/:id/watch", async (c) => {
+    await followUps?.stop(idIn(c));
+    return c.body(null, 204);
+  });
+
   api.get("/cases/:id/live", (c) => {
     const id = idIn(c);
     view(id);
@@ -357,7 +408,8 @@ export function createApi(options: ApiOptions): Hono {
   return api;
 }
 
-function summary({ id, status, createdAt, url }: Case, store: CaseStore): PastVisit {
+function summary(found: Case, { store, followUps }: ApiOptions): PastVisit {
+  const { id, status, createdAt, url } = found;
   const link = checkLink(url);
   const verdict = store.verdict(id);
   const run = mainRun(store, store.runs(id));
@@ -369,6 +421,7 @@ function summary({ id, status, createdAt, url }: Case, store: CaseStore): PastVi
     createdAt,
     host: link.decision === "refuse" ? "An address we couldn’t open" : link.host,
     outcome: verdict?.outcome ?? null,
+    emails: followUps?.of(id)?.emails.length ?? 0,
     headline: verdict?.headline ?? null,
     picture: (pictures.find(({ at }) => at === turn?.at) ?? pictures.at(-1))?.id ?? null,
   };
@@ -382,7 +435,8 @@ const ENDING: Record<string, string> = {
 };
 
 /** Everything there is about these cases, as a zip file. */
-function sendAway(c: Context, cases: Case[], { store, files, log }: ApiOptions): Response {
+function sendAway(c: Context, cases: Case[], options: ApiOptions): Response {
+  const { store, files, log, followUps } = options;
   async function* entries(): AsyncGenerator<ZipEntry> {
     for (const [index, found] of cases.entries()) {
       const day = new Date(found.createdAt).toISOString().slice(0, 10);
@@ -401,6 +455,7 @@ function sendAway(c: Context, cases: Case[], { store, files, log }: ApiOptions):
         runs,
         signals: store.signals(found.id),
         verdict: store.verdict(found.id),
+        watching: followUps?.of(found.id) ?? null,
       };
       yield { name: `${folder}/visit.json`, content: Buffer.from(JSON.stringify(about, null, 2)) };
       for (const { name, sha256 } of runs.flatMap((run) => run.files)) {

@@ -18,6 +18,8 @@ export interface RunCaseOptions {
   doubles: Doubles;
   decideFor: (run: RunId, visit: { practice: boolean }) => Decide;
   emailDomain: string;
+  /** A mailbox that was made for this visit, so that the scammer can write to it. */
+  mailboxFor?: (id: CaseId) => string | null;
   limits: VisitOptions["limits"];
   /** Called whenever there is something new to show about a case. */
   changed: (id: CaseId) => void;
@@ -71,6 +73,7 @@ async function sendDouble(
   const persona = makePersona({
     country: likelyCountry(link, message),
     emailDomain: options.emailDomain,
+    email: options.mailboxFor?.(id) ?? null,
   });
   // Written down before it exists, so a crash can never leave a Double nobody knows about.
   const name = newDoubleName();

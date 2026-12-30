@@ -135,11 +135,14 @@ export interface PersonaOptions {
   country: Country;
   /** A domain we control, or one reserved for examples, so no one else ever gets the mail. */
   emailDomain: string;
+  /** A mailbox that really works. The person is then named after it. */
+  email?: string | null;
   now?: Date;
 }
 
 /** Makes up one person. The result is stored with the run, so the replay shows what was typed. */
-export function makePersona({ country, emailDomain, now = new Date() }: PersonaOptions): Persona {
+export function makePersona(options: PersonaOptions): Persona {
+  const { country, emailDomain, email, now = new Date() } = options;
   const place = PLACES[country];
   const pick = (words: string) => {
     const list = words.split(" ");
@@ -148,8 +151,9 @@ export function makePersona({ country, emailDomain, now = new Date() }: PersonaO
   const digits = (count: number) =>
     Array.from({ length: count }, () => String(randomInt(10))).join("");
 
-  const firstName = pick(place.first);
-  const lastName = pick(place.last);
+  const known = /^([a-z]+)\.([a-z]+)\d*@/.exec(email ?? "")?.slice(1);
+  const [firstName = pick(place.first), lastName = pick(place.last)] =
+    known?.map((name) => name.charAt(0).toUpperCase() + name.slice(1)) ?? [];
   const plain = `${firstName}.${lastName}`
     .normalize("NFKD")
     .replace(/[^A-Za-z.]/g, "")
@@ -166,7 +170,7 @@ export function makePersona({ country, emailDomain, now = new Date() }: PersonaO
     timezone: place.timezone,
     firstName,
     lastName,
-    email: `${username}@${emailDomain}`,
+    email: email ?? `${username}@${emailDomain}`,
     phone: reservedPhone(country, (max) => randomInt(max)),
     street: `${2 + randomInt(90)} ${place.street}`,
     city: place.city,

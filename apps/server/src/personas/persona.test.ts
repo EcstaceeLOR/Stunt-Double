@@ -60,3 +60,9 @@ test.each([
 ])("%s with %j is aimed at %s", (host, message, country) => {
   expect(likelyCountry({ host }, message)).toBe(country);
 });
+
+test("the made-up person is named after the mailbox", () => {
+  const email = "juni.marlowala1234@agentmail.to";
+  const person = makePersona({ country: "IN", emailDomain: "example.com", email });
+  expect(person).toMatchObject({ email, firstName: "Juni", lastName: "Marlowala" });
+});

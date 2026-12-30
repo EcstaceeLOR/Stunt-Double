@@ -14,6 +14,7 @@ import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
 import { Gate, type Limits } from "./limits/gate.ts";
+import { FollowUps } from "./mail/follow-ups.ts";
 import { Mailroom, type MailroomOptions } from "./mail/mailroom.ts";
 import { Notices } from "./notices/notices.ts";
 import { publicPushKey, pushKey, pushWith, type SendPush } from "./notices/push.ts";
@@ -90,12 +91,17 @@ export function assemble(parts: Parts): StuntDouble {
   const { site = "https://localhost", push = pushWith(vapid, site) } = parts;
   const notices = new Notices({ db, store, push, publicKey: publicPushKey(vapid), log });
   const circles = parts.signIn && new Circles({ db, push, log });
+  const { findPost, readPicture } = parts;
+  const followUps =
+    findPost && new FollowUps({ db, store, log, findPost, changed: (id) => feed.changed(id) });
+  const mailboxFor = (id: CaseId): string | null => followUps?.addressFor(id) ?? null;
   const changed = (id: CaseId): void => {
     feed.changed(id);
     const found = store.getCase(id);
     if (!isFinal(found.status)) return;
     void notices.tell(id);
     mailroom?.caseOver(id);
+    followUps?.visitOver(id);
     if (store.verdict(id)?.outcome === "scam" && !practiceSite(found.url)) circles?.scamFound(id);
   };
 
@@ -131,7 +137,14 @@ export function assemble(parts: Parts): StuntDouble {
         changed(id);
         return;
       }
-      await runCase(id, cancelled, { ...parts, limits: parts.runLimits, store, files, changed });
+      await runCase(id, cancelled, {
+        ...parts,
+        limits: parts.runLimits,
+        store,
+        files,
+        changed,
+        mailboxFor,
+      });
       if (store.getCase(id).status === "analysing") await conclude(id);
       watch.caseOver(id);
     },
@@ -159,7 +172,6 @@ export function assemble(parts: Parts): StuntDouble {
 
   const accounts = new Accounts(db);
   const signingIn = parts.signIn && { accounts, signIn: parts.signIn };
-  const { findPost, readPicture } = parts;
   const secret = ownerKey(join(dataDir, "mail-key"));
   const mailroom: Mailroom | undefined =
     findPost &&
@@ -181,6 +193,7 @@ export function assemble(parts: Parts): StuntDouble {
     voices,
     notices,
     ...(mailroom ? { mailroom } : {}),
+    ...(followUps ? { followUps } : {}),
   });
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
 
@@ -205,9 +218,11 @@ export function assemble(parts: Parts): StuntDouble {
         void sweep();
         void tidy();
         void mailroom?.check();
+        void followUps?.check();
       }, SWEEP_MS).unref();
       void tidy();
       void mailroom?.check();
+      void followUps?.check();
       // Visits that were over but not yet judged. Everything needed for that is on disk.
       for (const { id } of store.casesByStatus("analysing"))
         conclude(id).catch((error: unknown) => {

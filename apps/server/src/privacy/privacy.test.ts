@@ -76,7 +76,7 @@ test("a deleted visit leaves nothing behind, on disk or in the database", async 
 test("the privacy page names everyone the code talks to", () => {
   const sources = globSync("**/*.ts", {
     cwd: join(import.meta.dirname, ".."),
-    exclude: (name) => /\.test\.ts$|official-sites|practice-visit/.test(name),
+    exclude: (name) => /test(ing)?\.ts$|pretend-|official-sites|practice-visit/.test(name),
   }).map((file) => readFileSync(join(import.meta.dirname, "..", file), "utf8"));
   expect(sources.length).toBeGreaterThan(30);
   const found = sources.flatMap((source) => [

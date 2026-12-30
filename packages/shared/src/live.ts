@@ -45,6 +45,26 @@ export type SharedVisit = z.infer<typeof SharedVisit>;
 
 export const NewShare = z.strictObject({ days: z.literal(SHARE_DAYS) });
 
+/** An email that a scammer sent to the made-up person. Only words, never anything to tap. */
+export const FollowUp = z.object({
+  at: z.number().int(),
+  from: z.string(),
+  subject: z.string(),
+  text: z.string(),
+  links: z.array(z.string()),
+  files: z.array(z.string()),
+});
+export type FollowUp = z.infer<typeof FollowUp>;
+
+export const Watching = z.object({
+  until: z.number().int(),
+  over: z.boolean(),
+  /** The page took the address. Otherwise nobody can write to it. */
+  given: z.boolean(),
+  emails: z.array(FollowUp),
+});
+export type Watching = z.infer<typeof Watching>;
+
 /**
  * Everything a page needs to show a case. The live page gets a whole one after every change, so
  * someone who comes back later sees the same thing as someone who never left.
@@ -59,6 +79,8 @@ export const CaseView = Case.omit({ message: true }).extend({
   verdict: Verdict.omit({ caseId: true }).nullable(),
   /** The link that shows it to others, while there is one. */
   share: Share.nullable(),
+  /** What the scammer sent afterwards, if somebody wanted to know. */
+  watching: Watching.nullable(),
 });
 export type CaseView = z.infer<typeof CaseView>;
 
@@ -81,6 +103,8 @@ export type Takedown = z.infer<typeof Takedown>;
 
 /** One of a person's own visits, as it hangs on the wall of past ones. */
 export const PastVisit = Case.pick({ id: true, status: true, createdAt: true }).extend({
+  /** How many emails came afterwards. */
+  emails: z.number().int().nonnegative(),
   host: z.string(),
   outcome: Verdict.shape.outcome.nullable(),
   headline: z.string().nullable(),

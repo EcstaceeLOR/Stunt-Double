@@ -39,8 +39,23 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   await page.getByText("parcel-fee.example.com", { exact: true }).waitFor();
   const links = await page
     .locator("a")
-    .evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-  expect(links).toEqual(["/"]);
+    .evaluateAll((all) => all.map((a) => a.getAttribute("href") ?? ""));
+  expect(links.filter((link) => link.includes("example"))).toEqual([]);
+
+  // Someone who already fell for it gets the most urgent thing first, for where they live.
+  await page.getByRole("button", { name: "I already gave them something" }).click();
+  await page.getByRole("button", { name: "My card details" }).click();
+  await page.getByRole("button", { name: "A code from my bank or phone" }).click();
+  const todo = page.locator(".todo h3");
+  expect(await todo.allTextContents()).toEqual([
+    "Tell your bank you gave away a code.",
+    "Freeze the card.",
+    "Stop talking to them.",
+    "Report it.",
+  ]);
+  await page.getByRole("link", { name: "Call 159" }).waitFor();
+  await page.getByLabel("Where do you live?").selectOption({ label: "Nigeria" });
+  await page.getByRole("link", { name: "Call +234 916 834 3711" }).waitFor();
   expect(problems).toEqual([]);
 }, 120_000);
 

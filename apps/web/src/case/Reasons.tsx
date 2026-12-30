@@ -23,7 +23,6 @@ function proofOf({ evidence }: Verdict["claims"][number], view: CaseView, frames
 export function Reasons({ view, frames, onJump }: ReasonsProps) {
   const { verdict } = view;
   const run = view.runs.at(-1);
-  const life = run?.finishedAt ? Math.round((run.finishedAt - run.startedAt) / 1000) : null;
   const cut = run?.stopReason && !["goal_reached", "official_site"].includes(run.stopReason);
   return (
     <section className="reasons">
@@ -55,16 +54,23 @@ export function Reasons({ view, frames, onJump }: ReasonsProps) {
           {cut && " The Double had to stop early, so there may have been more."}
         </p>
       )}
-      <div className="gone">
-        <h2>{life === null ? "The Double is gone." : `The Double lived for ${life} seconds.`}</h2>
-        <p>
-          Its computer has been destroyed, with everything the page left on it. The name, card and
-          codes it gave were made up.
-        </p>
-        <button type="button" className="go" onClick={() => goTo("/")}>
-          Check another message
-        </button>
-      </div>
+    </section>
+  );
+}
+
+export function Gone({ view }: { view: CaseView }) {
+  const run = view.runs.at(-1);
+  const life = run?.finishedAt ? Math.round((run.finishedAt - run.startedAt) / 1000) : null;
+  return (
+    <section className="reasons">
+      <h2>{life === null ? "The Double is gone." : `The Double lived for ${life} seconds.`}</h2>
+      <p className="film-note">
+        Its computer has been destroyed, with everything the page left on it. The name, card and
+        codes it gave were made up.
+      </p>
+      <button type="button" className="go" onClick={() => goTo("/")}>
+        Check another message
+      </button>
     </section>
   );
 }

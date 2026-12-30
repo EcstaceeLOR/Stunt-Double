@@ -441,16 +441,11 @@
 }
 .film-note {
   max-width: 36em;
-  margin: 30px 0 0;
+  margin: 24px 0 0;
   font-weight: 600;
 }
-.gone {
-  margin-top: clamp(44px, 8vh, 84px);
-}
-.gone p {
-  max-width: 34em;
-  margin: 14px 0 24px;
-  font-weight: 600;
+.reasons > .go {
+  margin-top: 26px;
 }
 
 @media (max-width: 760px) {
@@ -469,6 +464,12 @@
   }
   .say p {
     margin-top: 9px;
+  }
+  .verdict .actions {
+    margin-top: 12px;
+  }
+  .verdict .plain {
+    min-height: 44px;
   }
   .hung {
     padding: 12px 0 14px;

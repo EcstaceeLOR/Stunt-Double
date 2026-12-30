@@ -46,3 +46,28 @@ jobs:
         if: startsWith(matrix.task, 'test')
         run: npx playwright-core install --with-deps chromium
       - run: npm run ${{ matrix.task }}
+
+  pictures:
+    name: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ hashFiles('package-lock.json') }}
+          restore-keys: chromium-
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 7

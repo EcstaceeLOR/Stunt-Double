@@ -1,6 +1,6 @@
 import type { MyVisits, PastVisit } from "@stunt-double/shared";
 import { OUTCOME_NAMES } from "@stunt-double/shared/words";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { deleteVisits, myVisits } from "../api.ts";
 import { moodOf } from "../case/headline.ts";
 import { Foot } from "../design/Foot.tsx";
@@ -19,8 +19,15 @@ interface PageProps {
 /** Everything this browser has sent a Double to, like posters of past shows. */
 export function Visits({ show, onShow }: PageProps) {
   const [mine, setMine] = useState<MyVisits | "offline">();
-  const load = useCallback(async () => setMine((await myVisits()) ?? "offline"), []);
-  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    let here = true;
+    void myVisits().then((found) => {
+      if (here) setMine(found ?? "offline");
+    });
+    return () => {
+      here = false;
+    };
+  }, []);
 
   return (
     <>
@@ -61,7 +68,7 @@ export function Visits({ show, onShow }: PageProps) {
                 sure="Delete every visit, with its film? Nobody can bring them back."
                 onDelete={async () => {
                   const gone = await deleteVisits();
-                  await load();
+                  setMine((await myVisits()) ?? "offline");
                   return gone;
                 }}
               />

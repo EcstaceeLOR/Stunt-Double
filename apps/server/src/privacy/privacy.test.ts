@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OUTSIDE_SERVICES } from "@stunt-double/shared/outside";
@@ -75,7 +76,7 @@ test("a deleted visit leaves nothing behind, on disk or in the database", async 
 test("the privacy page names everyone the code talks to", () => {
   const sources = globSync("**/*.ts", {
     cwd: join(import.meta.dirname, ".."),
-    exclude: (name) => /\.test\.ts$|official-sites|practice-visit/.test(String(name)),
+    exclude: (name) => /\.test\.ts$|official-sites|practice-visit/.test(name),
   }).map((file) => readFileSync(join(import.meta.dirname, "..", file), "utf8"));
   expect(sources.length).toBeGreaterThan(30);
   const found = sources.flatMap((source) => [
@@ -100,7 +101,7 @@ test.skipIf(process.platform === "win32")("other programs can open the zip file"
     yield { name: "one/001-screenshot.jpg", content: Buffer.alloc(70_000, 7) };
   }
   const file = join(dir, "visits.zip");
-  writeFileSync(file, await Array.fromAsync(zip(entries())));
+  await writeFile(file, zip(entries()));
   expect(execFileSync("unzip", ["-t", file], { encoding: "utf8" })).toContain("No errors");
   expect(execFileSync("unzip", ["-p", file, "one/visit.json"], { encoding: "utf8" })).toBe("{}");
 });

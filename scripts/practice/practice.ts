@@ -19,7 +19,10 @@ const stuntDouble = assemble({
   doubles: new LocalDoubles(),
   atOnce: 1,
   emailDomain: "example.com",
-  limits: { steps: 25, seconds: 180 },
+  dailyBudgetUsd: 1,
+  // Nobody else is here to be protected from you.
+  limits: { perHour: 1000, perDay: 1000, networkPerHour: 1000 },
+  runLimits: { steps: 25, seconds: 180 },
   log: createLog("info"),
   // Stands in for Claude with a few simple habits, and takes about as long.
   decideFor: () => {

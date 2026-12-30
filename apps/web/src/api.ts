@@ -4,7 +4,8 @@ export type Sent =
   | { to: "case"; id: string }
   /** The message has more than one link, so someone has to say which. */
   | { to: "choose"; links: string[] }
-  | { to: "problem"; message: string };
+  /** `visit` is one that is still going on, and in the way. */
+  | { to: "problem"; message: string; visit?: string };
 
 const OFFLINE = "We can’t reach Stunt Double. Check your connection and try again.";
 
@@ -18,12 +19,21 @@ const post = (path: string, body?: object): Promise<Response> =>
 export async function send(text: string, link?: string): Promise<Sent> {
   try {
     const reply = await post("/cases", { text, ...(link ? { link } : {}) });
-    const said = (await reply.json()) as { id?: string; choose?: string[]; message?: string };
+    const said = (await reply.json()) as {
+      id?: string;
+      choose?: string[];
+      message?: string;
+      case?: string;
+    };
     if (said.id) return { to: "case", id: said.id };
     if (said.choose) return { to: "choose", links: said.choose };
     if (reply.status === 400)
       return { to: "problem", message: "That’s too long. Paste only the part with the link." };
-    return { to: "problem", message: said.message ?? "That didn’t work. Try again in a minute." };
+    return {
+      to: "problem",
+      message: said.message ?? "That didn’t work. Try again in a minute.",
+      ...(said.case ? { visit: said.case } : {}),
+    };
   } catch {
     return { to: "problem", message: OFFLINE };
   }

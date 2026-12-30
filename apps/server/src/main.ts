@@ -48,7 +48,8 @@ const stuntDouble = assemble({
   doubles: new FlyDoubles({ accessFile: config.doubles.accessFile }),
   atOnce: config.doubles.atOnce,
   emailDomain: config.personaEmailDomain,
-  limits: config.runLimits,
+  runLimits: config.runLimits,
+  dailyBudgetUsd: config.dailyBudgetUsd,
   release: config.release,
   log,
   decideFor: (runId, { practice }) => {
@@ -56,6 +57,7 @@ const stuntDouble = assemble({
     const ask: Decide = async (look, signal) =>
       decideWith(await findModel(), context)(look, signal);
     if (!practice) return ask;
+    if (!stuntDouble.gate.mayUseModel({ practice })) return simpleVisitor();
     return withBackUp(ask, simpleVisitor(), (why) => {
       log.warn(`${runId} goes on without Claude, because it is only practice: ${String(why)}`);
     });

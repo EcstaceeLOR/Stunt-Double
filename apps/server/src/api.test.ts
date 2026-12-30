@@ -1,10 +1,11 @@
 import { CaseView } from "@stunt-double/shared";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApi } from "./api.ts";
+import { Gate, LIMITS } from "./limits/gate.ts";
 import { createLog } from "./log.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { RunQueue } from "./runs/run-queue.ts";
@@ -21,6 +22,7 @@ let finishVisit: () => void;
 let dir: string;
 let files: EvidenceFiles;
 let pictures: Uint8Array[];
+let spent: number;
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
@@ -28,6 +30,7 @@ afterEach(() => {
 beforeEach(() => {
   store = new CaseStore(openDatabase(":memory:"));
   pictures = [];
+  spent = 0;
   feed = new CaseFeed();
   dir = mkdtempSync(join(tmpdir(), "stunt-double-api-"));
   files = new EvidenceFiles(dir);
@@ -49,6 +52,12 @@ beforeEach(() => {
     files,
     queue,
     feed,
+    gate: new Gate({
+      store,
+      spentToday: () => spent,
+      dailyBudgetUsd: 4,
+      pauseFile: join(dir, "paused"),
+    }),
     log: createLog("error", () => undefined),
     readPicture: (jpeg) => {
       pictures.push(jpeg);
@@ -170,4 +179,73 @@ test("a picture is passed on without the notes a camera puts in it", async () =>
   expect((await read(Buffer.from("<svg onload=alert(1)>"))).status).toBe(415);
   expect((await read(Buffer.concat([start, Buffer.alloc(3072 * 1024)]))).status).toBe(413);
   expect(pictures).toHaveLength(1);
+});
+
+/** A browser that has been here before, at a home address of its own. */
+const browser = (n: number, address = `203.0.113.${n}`) => ({
+  cookie: `visitor=${String(n).padStart(43, "x")}`,
+  "fly-client-ip": address,
+});
+const visit = async (n: number, more: { url?: string; address?: string } = {}) =>
+  await post(
+    "/cases",
+    { text: more.url ?? `https://parcel-${n}.top/pay` },
+    browser(n, more.address),
+  );
+
+test("one browser has one visit at a time, even when it asks fifty times at once", async () => {
+  const replies = await Promise.all(Array.from({ length: 50 }, () => visit(1)));
+  expect(replies.filter(({ status }) => status === 201)).toHaveLength(1);
+  const { id } = store.casesByStatus("running")[0]!;
+  expect(await replies.at(-1)!.json()).toMatchObject({ error: "one_at_a_time", case: id });
+});
+
+test("a crowd at one address, or all at one site, is held back", async () => {
+  const many = (count: number, more: (n: number) => Parameters<typeof visit>[1]) =>
+    Promise.all(Array.from({ length: count }, (_, n) => visit(n, more(n))));
+  const settle = () => {
+    for (const { id } of store.casesByStatus("queued")) store.moveCase(id, "cancelled");
+  };
+  const sameSite = await many(20, () => ({ url: "https://shop.parcel-redelivery.top/a" }));
+  expect(sameSite.filter(({ status }) => status === 201)).toHaveLength(LIMITS.sitePerHour);
+  settle();
+  let started = 0;
+  for (let round = 0; round < 4; round++) {
+    const from = round * 10 + 100;
+    const replies = await many(10, (n) => ({
+      url: `https://parcel-${from + n}.top/`,
+      address: "198.51.100.7",
+    }));
+    started += replies.filter(({ status }) => status === 201).length;
+    settle();
+  }
+  expect(started).toBe(LIMITS.networkPerHour);
+});
+
+test("once the day’s money is spent, real links wait for tomorrow and practice goes on", async () => {
+  spent = 4;
+  const real = await visit(1);
+  expect(real.status).toBe(503);
+  expect(await real.json()).toMatchObject({ error: "budget_spent" });
+  expect(store.casesByStatus("running")).toEqual([]);
+  expect((await visit(1, { url: "https://parcel-fee.example.com/" })).status).toBe(201);
+});
+
+test("the owner can stop everything", async () => {
+  writeFileSync(join(dir, "paused"), "");
+  expect(await (await visit(1)).json()).toMatchObject({ error: "paused" });
+});
+
+test("a new browser is known by a random number and nothing about it is written down", async () => {
+  const reply = await post(
+    "/cases",
+    { text: "https://parcel.top/" },
+    { "fly-client-ip": "203.0.113.9" },
+  );
+  const cookie = reply.headers.get("set-cookie") ?? "";
+  expect(cookie).toMatch(/^visitor=[\w-]{43}; .*HttpOnly; SameSite=Lax/);
+  const { id } = store.casesByStatus("running")[0]!;
+  const kept = JSON.stringify(store.getCase(id));
+  expect(kept).not.toContain("203.0.113.9");
+  expect(kept).not.toContain(cookie.slice(8, 51));
 });

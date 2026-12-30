@@ -5,6 +5,8 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink, findLinks } from "./links/check-link.ts";
+import { type Gate, targetOf } from "./limits/gate.ts";
+import { visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
 import { onlyThePicture } from "./pictures/read-picture.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
@@ -17,6 +19,7 @@ export interface ApiOptions {
   files: EvidenceFiles;
   queue: RunQueue;
   feed: CaseFeed;
+  gate: Gate;
   log: Log;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
@@ -27,7 +30,7 @@ const HEARTBEAT_MS = 15_000;
 /** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
 const SHOWN = new Set(["screenshot", "video"]);
 
-export function createApi({ store, files, queue, feed, log, readPicture }: ApiOptions): Hono {
+export function createApi({ store, files, queue, feed, gate, log, readPicture }: ApiOptions): Hono {
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {
@@ -76,6 +79,8 @@ export function createApi({ store, files, queue, feed, log, readPicture }: ApiOp
     if (!picture) return c.json({ error: "not_a_picture" }, 415);
     const cannot = (message: string) => c.json({ error: "unreadable", message }, 503);
     if (!readPicture) return cannot("We can’t read pictures right now. Paste the link instead.");
+    const no = gate.refusePicture(visitorOf(c));
+    if (no) return c.json({ error: no.error, message: no.message }, no.status);
     try {
       const text = await readPicture(picture);
       return text
@@ -103,7 +108,10 @@ export function createApi({ store, files, queue, feed, log, readPicture }: ApiOp
     const link = checkLink(url);
     if (link.decision === "refuse")
       return c.json({ error: link.reason, message: link.message }, 422);
-    const { id } = store.createCase({ url, message });
+    const visitor = visitorOf(c);
+    const no = gate.refuse(visitor, link);
+    if (no) return c.json({ error: no.error, message: no.message, case: no.case }, no.status);
+    const { id } = store.createCase({ url, message, visitor, target: targetOf(link) });
     store.moveCase(id, "checking");
     store.moveCase(id, link.decision === "ask" ? "awaiting_confirmation" : "queued");
     queue.start();

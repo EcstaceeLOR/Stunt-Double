@@ -37,7 +37,10 @@ export async function openSite(parts: Partial<Parts> = {}): Promise<Site> {
     doubles,
     atOnce: 1,
     emailDomain: "example.com",
-    limits: { steps: 25, seconds: 120 },
+    dailyBudgetUsd: 1,
+    // Every page in a test has its own cookie, but they all come from this computer.
+    limits: { networkPerHour: 1000 },
+    runLimits: { steps: 25, seconds: 120 },
     log: { debug: quiet, info: quiet, warn: quiet, error: quiet },
     decideFor: () => simpleVisitor(),
     judge: (facts) => Promise.resolve(plainVerdict(facts)),

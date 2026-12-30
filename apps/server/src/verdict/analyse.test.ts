@@ -30,8 +30,8 @@ async function visited(site: string) {
   const persona = makePersona({ country: "GB", emailDomain: "example.com" });
   const run = store.startRun(id, { name: "d", templateVersion: "v", persona });
   const visit = await record(site);
-  for (const { id: _, index: __, ...step } of visit.steps)
-    store.addStep({ ...step, runId: run.id });
+  // The store gives each step an id and a place of its own.
+  for (const step of visit.steps) store.addStep({ ...step, runId: run.id });
   for (const { at, ...page } of visit.pages)
     store.addEvidence({
       ...(await files.put(Buffer.from(JSON.stringify(page)))),

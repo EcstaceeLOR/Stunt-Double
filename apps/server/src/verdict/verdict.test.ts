@@ -99,6 +99,15 @@ test("nothing bad is only said after a proper look with nothing to object to", a
   expect(say({ ...shop, signals: [sign("domain_age", "unknown")] })).toBe("nothing_bad_this_time");
 });
 
+test("the headline names the costliest things, with a card as one thing", async () => {
+  expect(plainVerdict(await factsOf("parcel-fee")).headline).toBe(
+    "It was after the code from your bank or phone and your card details.",
+  );
+  expect(plainVerdict(await factsOf("crypto-wallet")).headline).toBe(
+    "It was after your wallet’s recovery words.",
+  );
+});
+
 test("a scam is not claimed without anything that shows it", async () => {
   expect(withinFacts("scam", await factsOf("small-shop"))).toBe("could_not_tell");
   expect(withinFacts("scam", await factsOf("fake-shop"))).toBe("scam");

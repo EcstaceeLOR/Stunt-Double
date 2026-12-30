@@ -1,3 +1,5 @@
+import { language, say } from "../words/language.ts";
+
 /** Long enough to read a line and to see what was typed. */
 const timeToRead = (line: string): number => Math.max(1700, 600 + line.split(/\s+/).length * 240);
 
@@ -25,9 +27,12 @@ const ownVoice = (): SpeechSynthesisVoice | undefined => {
   if (!("speechSynthesis" in window)) return undefined;
   const voices = speechSynthesis
     .getVoices()
-    .filter(({ localService, lang }) => localService && lang.startsWith("en"));
+    .filter(({ localService, lang }) => localService && lang.startsWith(language));
   return voices.find(({ lang }) => lang.replace("_", "-") === "en-GB") ?? voices[0];
 };
+
+/** Not every device can speak every language. Then the film has only its captions. */
+export const canSpeak = (): boolean => ownVoice() !== undefined;
 
 /** Reads a film out loud, line by line. */
 export class Narrator {
@@ -48,10 +53,11 @@ export class Narrator {
    * for as long as the line takes to read, so the film goes on either way.
    */
   async say(
-    line: string,
+    english: string,
     { sound, clip, signal }: { sound: boolean; clip: string | undefined; signal: AbortSignal },
   ): Promise<void> {
     if (signal.aborted) return;
+    const line = say(english);
     const spoken =
       sound && ((clip && (await this.#play(clip, signal))) || (await this.#read(line, signal)));
     await pause(spoken ? BREATH_MS : timeToRead(line), signal);

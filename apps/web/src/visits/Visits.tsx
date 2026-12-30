@@ -8,6 +8,7 @@ import { inMood, type ShowTime } from "../design/palette.ts";
 import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import { goTo } from "../route.ts";
+import { locale } from "../words/language.ts";
 import { AccountBox } from "./AccountBox.tsx";
 import { Delete } from "./Delete.tsx";
 import { findVisits, titleOf } from "./find.ts";
@@ -130,7 +131,7 @@ export function Visits({ show, onShow }: PageProps) {
   );
 }
 
-const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
+const DAY = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
 
 function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
   const { id, host, outcome, headline, picture, createdAt, emails } = visit;
@@ -143,7 +144,9 @@ function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
         style={{ background: `linear-gradient(${sky.join()})`, color: onSky }}
       >
         <h2>{titleOf(visit)}</h2>
-        <p className="where">{host}</p>
+        <p className="where" translate="no">
+          {host}
+        </p>
         {headline && <p>{headline}</p>}
         {emails > 0 && (
           <p>{emails === 1 ? "Then they wrote." : `Then they wrote ${emails} times.`}</p>

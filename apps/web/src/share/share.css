@@ -21,7 +21,7 @@
 }
 .sharing h2 {
   margin: 0;
-  font: 400 1.4375rem/1.1 var(--display);
+  font: var(--loud) 1.4375rem/1.1 var(--display);
 }
 .sharing p {
   margin: 4px 0 0;

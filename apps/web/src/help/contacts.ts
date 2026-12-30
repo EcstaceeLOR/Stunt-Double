@@ -21,7 +21,7 @@ export interface Help {
 }
 
 /** The day every contact below was last compared with its source. */
-export const CHECKED = "30 December 2026";
+export const CHECKED = new Date("2026-12-30T12:00:00Z");
 
 const page = (name: string, what: string, label: string, href: string, source = href) => ({
   name,

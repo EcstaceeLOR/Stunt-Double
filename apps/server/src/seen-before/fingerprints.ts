@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { CaseId } from "@stunt-double/shared";
+import { inWords } from "@stunt-double/shared/words";
 import type { Log } from "../log.ts";
 import type { FoundSignal } from "../signals/from-visit.ts";
 import { Fingerprint, sharedTraits, type Trait, vectorOf } from "./fingerprint.ts";
@@ -73,12 +74,11 @@ export class Fingerprints {
         : sites.size === 1
           ? "at another address"
           : `at ${sites.size} other addresses`;
-    const alike = best.map((trait) => ALIKE[trait]);
-    const last = alike.pop() ?? "";
+    const alike = inWords(best.map((trait) => ALIKE[trait]));
     return {
       kind: "seen_before",
       state: "warning",
-      summary: `We’ve seen this trick before, ${where}. It ${alike.length > 0 ? `${alike.join(", ")} and ` : ""}${last}.`,
+      summary: `We’ve seen this trick before, ${where}. It ${alike}.`,
       source: "Earlier visits",
       stepId: null,
     };

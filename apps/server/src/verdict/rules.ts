@@ -110,9 +110,10 @@ export function plainVerdict(facts: Case): Draft {
   const claims: Draft["claims"] = warned
     .slice(0, 5)
     .map(({ id, summary }) => ({ text: summary, evidence: [id] }));
+  const things = inWords(thingsIn(taken));
   if (taken.length > 0)
     claims.push({
-      text: `${bad ? "You would have given them" : "The Double was asked for"} ${inWords(thingsIn(taken))}.`,
+      text: bad ? `You would have given them ${things}.` : `The Double was asked for ${things}.`,
       evidence: visit.steps.filter((step) => step.handedOver.length > 0).map(({ id }) => id),
     });
   if (!bad)

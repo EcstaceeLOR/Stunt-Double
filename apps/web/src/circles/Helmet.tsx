@@ -16,7 +16,7 @@ export function Helmet({ name, nth, you }: { name: string; nth: number; you: boo
         <path d="M30 24c0-3 2-5 5-5h20c4 3 5 8 5 13s-3 8-7 8H40c-6 0-10-6-10-16Z" fill="#10235a" />
         <path d="M38 24h12" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
       </svg>
-      <b>{you ? "You" : name}</b>
+      {you ? <b>You</b> : <b translate="no">{name}</b>}
     </span>
   );
 }

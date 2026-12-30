@@ -11,13 +11,14 @@ import { mainRun } from "../signals/main-run.ts";
 import { readVisit, SENSITIVE, type VisitRecord } from "../signals/visit-record.ts";
 import type { CaseStore } from "../store/case-store.ts";
 import type { EvidenceFiles } from "../store/evidence-files.ts";
+import type { Asked } from "./judge.ts";
 import { type Case, type Draft, plainVerdict } from "./rules.ts";
 
 export interface AnalyseOptions {
   store: CaseStore;
   files: EvidenceFiles;
   /** Weighs up a visit with the model’s help. */
-  judge: (facts: Case & { message: string | null }, run: RunId) => Promise<Draft>;
+  judge: (facts: Asked, run: RunId) => Promise<Draft>;
   lookUp?: typeof lookUp;
   /** The scams we have seen so far. */
   prints: Fingerprints;
@@ -62,10 +63,12 @@ export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void
     signals,
     official: link.decision === "refuse" || link.anyoneCanPost ? null : link.official,
   };
-  const draft = await options.judge({ ...facts, message }, run.id).catch((error: unknown) => {
-    log.warn(`${run.id} was judged from the facts alone: ${String(error)}`);
-    return plainVerdict(facts);
-  });
+  const draft = await options
+    .judge({ ...facts, message, language: store.languageOf(id) }, run.id)
+    .catch((error: unknown) => {
+      log.warn(`${run.id} was judged from the facts alone: ${String(error)}`);
+      return plainVerdict(facts);
+    });
   const { outcome } = store.saveVerdict({ ...draft, caseId: id });
   if (outcome === "scam") prints.keep(sighting);
   store.moveCase(id, "ready");

@@ -14,7 +14,7 @@
 .circle > h2,
 .circles .start h2 {
   margin: 0;
-  font: 400 clamp(min(2rem, 9vw), 4vw, 3.25rem) / 1.05 var(--display);
+  font: var(--loud) clamp(min(2rem, 9vw), 4vw, 3.25rem) / 1.05 var(--display);
   overflow-wrap: anywhere;
 }
 .circle > * + * {
@@ -101,7 +101,7 @@
 }
 .circles .poster h3 {
   margin: 0;
-  font: 400 min(2.125rem, 9vw) / 1.02 var(--display);
+  font: var(--loud) min(2.125rem, 9vw) / 1.02 var(--display);
   text-wrap: balance;
 }
 
@@ -146,7 +146,8 @@
   margin: 24px 0 0;
   padding: 18px 22px;
   border: 3px solid var(--ink);
-  border-radius: 20px 20px 20px 4px;
+  border-radius: 20px;
+  border-end-start-radius: 4px;
   background: #fff;
   color: #10235a;
   white-space: pre-wrap;
@@ -172,7 +173,8 @@
 .talk li {
   padding: 12px 18px;
   border: 3px solid var(--ink);
-  border-radius: 18px 18px 18px 4px;
+  border-radius: 18px;
+  border-end-start-radius: 4px;
   background: #fff;
   color: #10235a;
   font-weight: 500;

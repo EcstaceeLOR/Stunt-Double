@@ -13,6 +13,7 @@
     "./product": "./src/product.ts",
     "./site-address": "./src/site-address.ts",
     "./sprites": "./src/sprites.ts",
+    "./translate": "./src/translate.ts",
     "./words": "./src/words.ts"
   },
   "dependencies": {

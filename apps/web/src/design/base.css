@@ -5,6 +5,29 @@
   --display: "Bowlby One", "Arial Black", sans-serif;
   --text: "Figtree Variable", Figtree, system-ui, sans-serif;
   --edge: clamp(20px, 5vw, 72px);
+  --loud: 400;
+  /* The way reading goes: 1 is to the right. */
+  --along: 1;
+}
+[dir="rtl"] {
+  --along: -1;
+}
+/* The headline font only has Latin letters. Others come from the device, as loud as it can. */
+:root[data-letters="own"] {
+  --display: var(--text);
+  --loud: 800;
+}
+[dir="rtl"] canvas {
+  transform: scaleX(-1);
+}
+/* What was pasted, typed or written by others goes the way of its own language. */
+textarea,
+blockquote,
+blockquote p,
+.loot span,
+.typed,
+.letters p {
+  unicode-bidi: plaintext;
 }
 
 * {
@@ -78,7 +101,10 @@ h2:focus {
 }
 .wordmark {
   color: inherit;
-  font: 400 1.5rem/1 var(--display);
+  font:
+    400 1.5rem/1 "Bowlby One",
+    "Arial Black",
+    sans-serif;
   text-decoration: none;
 }
 .switch {
@@ -134,6 +160,16 @@ h2:focus {
   font-size: 1.1875rem;
   font-weight: 600;
   line-height: 1.45;
+}
+.foot [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.foot [aria-pressed="true"] {
+  background: #ffc72c;
+  color: #10235a;
 }
 .foot nav {
   display: flex;

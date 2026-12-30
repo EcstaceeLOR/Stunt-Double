@@ -26,6 +26,7 @@
     "eval:add": "node scripts/eval/add.ts",
     "fly:backup": "node scripts/fly/backup.ts",
     "fly:deploy": "node scripts/fly/deploy.ts",
+    "texts": "node scripts/texts/texts.ts",
     "fly:home": "node scripts/fly/home.ts",
     "fly:owner": "node scripts/fly/owner.ts",
     "fly:restore": "node scripts/fly/restore.ts",

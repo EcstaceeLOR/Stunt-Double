@@ -44,7 +44,8 @@ export function Privacy({ show, onShow }: PageProps) {
           <p>
             Without an account, your browser holds one random number, so that we can find your
             visits again. If you clear your cookies, we can’t tell which ones were yours. Your
-            settings stay in your browser and are never sent to us.
+            settings stay in your browser. Only the language is sent to us, so that we can answer in
+            it.
           </p>
           <p>
             We need to stop people from sending thousands of Doubles. For that, your internet

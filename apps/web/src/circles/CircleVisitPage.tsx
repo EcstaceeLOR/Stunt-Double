@@ -66,14 +66,19 @@ export function CircleVisitPage({ id, ...look }: Look & { id: string }) {
           <h2>{asks && from ? `What do you tell ${from}?` : "What the circle says"}</h2>
           {message && (
             <blockquote>
-              <p>{message}</p>
-              <footer>The message {from ? `${from} got` : "you got"}. Don’t open its link.</footer>
+              <p translate="no">{message}</p>
+              <footer>
+                {from
+                  ? `This is the message ${from} got. Don’t open its link.`
+                  : "This is the message you got. Don’t open its link."}
+              </footer>
             </blockquote>
           )}
           <ul>
             {answers.map((one) => (
               <li key={one.at}>
-                <b>{one.from ?? "You"}</b> {one.text}
+                {one.from ? <b translate="no">{one.from}</b> : <b>You</b>}{" "}
+                <span translate="no">{one.text}</span>
               </li>
             ))}
           </ul>

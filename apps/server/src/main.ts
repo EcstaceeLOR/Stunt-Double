@@ -103,10 +103,10 @@ const stuntDouble = assemble({
       }
     : {}),
   log,
-  decideFor: (runId, { practice }) => {
+  decideFor: (runId, { practice, language }) => {
     const context = { runId, budget: new Budget(config.runBudgetUsd) };
     const ask: Decide = async (look, signal) =>
-      decideWith(await findModel(), context)(look, signal);
+      decideWith(await findModel(), context, language)(look, signal);
     if (!practice) return ask;
     if (!stuntDouble.gate.mayUseModel({ practice })) return simpleVisitor();
     return withBackUp(ask, simpleVisitor(), (why) => {

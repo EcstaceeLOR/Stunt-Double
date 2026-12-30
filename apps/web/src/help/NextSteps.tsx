@@ -1,10 +1,13 @@
 import type { CaseView, RequestedItem } from "@stunt-double/shared";
 import { useState } from "react";
 import { useSetting } from "../design/settings.ts";
+import { locale } from "../words/language.ts";
 import { CHECKED, HELP, type Contact, type Country } from "./contacts.ts";
 import { HomeCountry } from "./HomeCountry.tsx";
 import { ADVICE, GIVEN, tipFor, wantedBy, type Given } from "./steps.ts";
 import "./help.css";
+
+const DAY = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
 
 type Outcome = NonNullable<CaseView["verdict"]>["outcome"];
 
@@ -90,7 +93,7 @@ export function NextSteps({ outcome, asked, country }: NextStepsProps) {
               {help.report.map((contact) => (
                 <Reach contact={contact} key={contact.href} />
               ))}
-              <small>We compared these with the official sites on {CHECKED}.</small>
+              <small>We compared these with the official sites on {DAY.format(CHECKED)}.</small>
             </>
           ) : (
             <p>

@@ -25,7 +25,7 @@
   rotate: 0deg;
 }
 .paper label {
-  font: 400 1.75rem/1.1 var(--display);
+  font: var(--loud) 1.75rem/1.1 var(--display);
 }
 .paper textarea {
   display: block;

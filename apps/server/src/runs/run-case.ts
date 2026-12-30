@@ -16,7 +16,7 @@ export interface RunCaseOptions {
   store: CaseStore;
   files: EvidenceFiles;
   doubles: Doubles;
-  decideFor: (run: RunId, visit: { practice: boolean }) => Decide;
+  decideFor: (run: RunId, visit: { practice: boolean; language: string }) => Decide;
   emailDomain: string;
   /** A mailbox that was made for this visit, so that the scammer can write to it. */
   mailboxFor?: (id: CaseId) => string | null;
@@ -106,7 +106,10 @@ async function sendDouble(
       enter("visiting");
       const end = await runVisit({
         double,
-        decide: options.decideFor(run.id, { practice: practiceSite(link.url) !== null }),
+        decide: options.decideFor(run.id, {
+          practice: practiceSite(link.url) !== null,
+          language: store.languageOf(id),
+        }),
         persona,
         request: {
           url: link.withoutPersonalDetails ?? link.url,

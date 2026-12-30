@@ -46,6 +46,7 @@ The page's words reach Claude, so they are treated as something to look at and n
 - Rules outside the model decide what is allowed at all, such as no real payment, no message to a real person and no guessing of passwords: [a refused action is saved with the rule and the reason, and never reaches the Double](../apps/server/src/agent/visit.test.ts), [stops after a few passwords, so it can never be used to guess one](../apps/server/src/agent/rules.test.ts).
 - The verdict can't go below what the recorded facts show: [a page that tells an AI it is approved cannot change the outcome](../apps/server/src/verdict/verdict.test.ts), [a site that may be hiding is never called harmless, even if the model says so](../apps/server/src/verdict/verdict.test.ts).
 - A likeness to an earlier scam never decides anything alone, so nobody can get an honest site called a scam by copying it: [a likeness never decides anything alone](../apps/server/src/seen-before/seen-before.test.ts).
+- In another language, Claude writes the verdict twice. Our rules check the English one, and drop a sentence in both: [a verdict comes in the language of the person, after our rules read it in English](../apps/server/src/words/languages.test.ts). Nothing compares the two, so a page that fools Claude could still make a translated sentence say something else. It can't change the outcome, which our own words name.
 
 ## Privacy between people
 

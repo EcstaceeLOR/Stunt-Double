@@ -28,6 +28,7 @@ Run one test file with `npx vitest run <file>`. The tests in `apps/web` start a 
 - **No real names, cards or numbers**, also not in tests. `personas/` makes people who can't exist.
 - **Never call a link safe**, in code or in words. Only say what happened.
 - **Words are part of the design.** Plain language, short sentences, no jargon. [Design](docs/design.md) has the details.
+- **Changed a text?** Run `npm run texts`, which brings the [translations](docs/languages.md) in step.
 - **A new service outside** has to be on the list in `packages/shared/src/outside.ts`, which is what the privacy page shows. A test finds the ones you forget.
 - **Database changes** are a new file in `apps/server/src/store/migrations`. Never edit an old one.
 

@@ -19,6 +19,7 @@ import { type SharedIn, takeShared } from "../phone/worker.ts";
 import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
 import { signInAt } from "../visits/AccountBox.tsx";
+import { isMirrored, say } from "../words/language.ts";
 import { readPicture } from "./picture.ts";
 import { rideTo, stopRiding } from "./ride-to.ts";
 import { SCENES } from "./story.ts";
@@ -55,7 +56,8 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
         if (cue.current) cue.current.hidden = at > 3.6;
         for (const [n, panel] of [...panels.children].entries()) {
           const away = n - at;
-          (panel as HTMLElement).style.transform = `translate3d(${(away * 112).toFixed(3)}%, 0, 0)`;
+          (panel as HTMLElement).style.transform =
+            `translate3d(${(away * (isMirrored ? -112 : 112)).toFixed(3)}%, 0, 0)`;
         }
       },
     });
@@ -168,11 +170,17 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
             <div className="words" ref={words} onFocus={follow}>
               <div className="panel">
                 <h1>
-                  {TAGLINE.split(" ").map((word, n) => (
-                    <span key={word} style={{ animationDelay: `${(n * 0.07).toFixed(2)}s` }}>
-                      {word}{" "}
-                    </span>
-                  ))}
+                  {say(TAGLINE)
+                    .split(" ")
+                    .map((word, n) => (
+                      <span
+                        key={n}
+                        translate="no"
+                        style={{ animationDelay: `${(n * 0.07).toFixed(2)}s` }}
+                      >
+                        {word}{" "}
+                      </span>
+                    ))}
                 </h1>
                 <p className="intro">
                   Paste a message you’re not sure about. Our Double taps the link for you and films

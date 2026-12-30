@@ -11,6 +11,7 @@ import { Top } from "../design/Top.tsx";
 import { canTell, subscribeHere } from "../phone/worker.ts";
 import { signInAt } from "../visits/AccountBox.tsx";
 import { Delete } from "../visits/Delete.tsx";
+import { locale } from "../words/language.ts";
 import * as circles from "./circles-api.ts";
 import { Helmet } from "./Helmet.tsx";
 import "../visits/visits.css";
@@ -86,7 +87,7 @@ function OneCircle({
   const me = members.find(({ you }) => you);
   return (
     <section className="circle" aria-label={name}>
-      <h2>{name}</h2>
+      <h2 translate="no">{name}</h2>
       <ul className="crew">
         {members.map((member, n) => (
           <li key={member.id}>
@@ -149,7 +150,7 @@ function OneCircle({
   );
 }
 
-const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
+const DAY = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
 
 function Invite({ circle: { id, invitedUntil } }: { circle: Circle }) {
   const [link, setLink] = useState("");
@@ -218,7 +219,7 @@ function Poster({ visit, show }: { visit: CirclePoster; show: ShowTime }) {
           {from ?? "You"}
           {asks ? (from ? " would like your opinion" : ", asking the circle") : ""}
         </p>
-        <p>{headline ?? address}</p>
+        {headline ? <p>{headline}</p> : <p translate="no">{address}</p>}
         {answers > 0 && (
           <p className="where">{answers === 1 ? "1 answer" : `${answers} answers`}</p>
         )}

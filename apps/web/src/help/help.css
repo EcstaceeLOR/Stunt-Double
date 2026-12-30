@@ -6,7 +6,7 @@
 .next h2 {
   max-width: 18em;
   margin: 0;
-  font: 400 clamp(min(1.75rem, 8vw), 3.6vw, 3rem) / 1.06 var(--display);
+  font: var(--loud) clamp(min(1.75rem, 8vw), 3.6vw, 3rem) / 1.06 var(--display);
   text-wrap: balance;
 }
 .next > p {
@@ -51,7 +51,7 @@
 .todo > li {
   position: relative;
   min-height: 52px;
-  padding-left: 74px;
+  padding-inline-start: 74px;
   counter-increment: todo;
   animation: land 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
@@ -59,9 +59,9 @@
   content: counter(todo);
   position: absolute;
   top: -4px;
-  left: 0;
+  inset-inline-start: 0;
   color: #ffc72c;
-  font: 400 3rem/1 var(--display);
+  font: var(--loud) 3rem/1 var(--display);
 }
 @keyframes land {
   from {
@@ -125,7 +125,7 @@
 
 @media (max-width: 47.5em) {
   .todo > li {
-    padding-left: 2.7rem;
+    padding-inline-start: 2.7rem;
   }
   .todo > li::before {
     font-size: 2.25rem;

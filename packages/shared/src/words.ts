@@ -34,3 +34,30 @@ export function inWords(items: readonly string[]): string {
   if (items.length < 2) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
 }
+
+const WORST_FIRST: RequestedItem[] = [
+  "crypto_phrase",
+  "remote_access",
+  "one_time_code",
+  "card_number",
+  "card_security_code",
+  "card_expiry",
+  "password",
+  "bank_account",
+  "money_transfer",
+  "national_id",
+  "id_photo",
+];
+
+/** The things that were asked for or given, worst first, with a card’s three parts as one thing. */
+export function thingsIn(items: Iterable<RequestedItem>): string[] {
+  const all = [...new Set(items)];
+  const cardParts = all.filter((item) => item.startsWith("card_"));
+  const rank = (item: RequestedItem) => (WORST_FIRST.indexOf(item) + 100) % 100;
+  const names = all
+    .sort((a, b) => rank(a) - rank(b))
+    .map((item) =>
+      cardParts.length > 1 && item.startsWith("card_") ? "your card details" : ITEM_NAMES[item],
+    );
+  return [...new Set(names)];
+}

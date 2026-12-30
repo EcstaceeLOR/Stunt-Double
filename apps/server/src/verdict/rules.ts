@@ -1,5 +1,5 @@
 import type { Outcome, RequestedItem, Signal, Step, Verdict } from "@stunt-double/shared";
-import { inWords, ITEM_NAMES } from "@stunt-double/shared/words";
+import { inWords, thingsIn } from "@stunt-double/shared/words";
 import { SENSITIVE, type VisitRecord } from "../signals/visit-record.ts";
 
 export type Draft = Omit<Verdict, "caseId" | "createdAt">;
@@ -109,9 +109,7 @@ export function plainVerdict(facts: Case): Draft {
     .map(({ id, summary }) => ({ text: summary, evidence: [id] }));
   if (taken.length > 0)
     claims.push({
-      text: bad
-        ? `You would have given them ${inWords(taken.map((item) => ITEM_NAMES[item]))}.`
-        : `The Double was asked for ${inWords(taken.map((item) => ITEM_NAMES[item]))}.`,
+      text: `${bad ? "You would have given them" : "The Double was asked for"} ${inWords(thingsIn(taken))}.`,
       evidence: visit.steps.filter((step) => step.handedOver.length > 0).map(({ id }) => id),
     });
   if (!bad)
@@ -137,7 +135,7 @@ function headlineFor(
   official: string | null,
 ): string {
   if (outcome === "scam" || outcome === "very_suspicious") {
-    const wanted = costly.slice(0, 2).map((item) => ITEM_NAMES[item]);
+    const wanted = thingsIn(costly).slice(0, 2);
     if (wanted.length > 0) return `It was after ${inWords(wanted)}.`;
     if (steps.some((step) => step.requested.includes("remote_access")))
       return "It wanted control of your device.";

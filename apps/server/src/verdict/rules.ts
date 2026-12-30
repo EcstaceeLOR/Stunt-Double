@@ -92,7 +92,7 @@ export function turningPoint({ steps }: VisitRecord): Step["id"] | null {
 
 /** A verdict from the facts alone, for when the model can’t be asked or its answer can’t be used. */
 export function plainVerdict(facts: Case): Draft {
-  const { visit, official } = facts;
+  const { visit } = facts;
   const warned = warnings(facts);
   const outcome = withinFacts(
     atLeast(facts) ??

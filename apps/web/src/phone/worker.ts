@@ -69,9 +69,9 @@ addEventListener("beforeinstallprompt", (event) => {
 });
 
 export const canInstall = {
-  watch(listener: () => void): () => void {
+  watch: (listener: () => void): (() => void) => {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    return () => void listeners.delete(listener);
   },
   now: (): boolean => waiting !== undefined,
 };

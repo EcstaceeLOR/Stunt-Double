@@ -36,6 +36,12 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "So that your visits survive if our computer breaks. Each copy is written over after a week.",
   },
   {
+    name: "Pinecone",
+    reachedAt: ["Pinecone"],
+    gets: "Numbers that say how a confirmed scam works, if whoever runs this site has set that up. They can’t be turned back into its words, and nothing about you is in them.",
+    why: "It finds scams that work the same way. Deleting a visit deletes its numbers too.",
+  },
+  {
     name: "The maker of your browser",
     reachedAt: [
       "fcm.googleapis.com",

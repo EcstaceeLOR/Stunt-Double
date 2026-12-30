@@ -27,6 +27,7 @@ function proofOf({ evidence }: Verdict["claims"][number], visit: Visit, frames: 
 
 export function Reasons({ visit, frames, at, onJump }: ReasonsProps) {
   const { verdict } = visit;
+  const before = visit.signals.find(({ kind }) => kind === "seen_before");
   const run = visit.runs.at(-1);
   const twice = secondLook(visit);
   const cut = run?.stopReason && !["goal_reached", "official_site"].includes(run.stopReason);
@@ -54,6 +55,7 @@ export function Reasons({ visit, frames, at, onJump }: ReasonsProps) {
           </ol>
         </>
       )}
+      {before && <p className="before">{before.summary}</p>}
       {frames.length > 0 && (
         <p className="film-note">
           The film leaves out the waiting. Nothing else is cut and the order is the same.

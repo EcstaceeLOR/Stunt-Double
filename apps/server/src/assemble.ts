@@ -16,6 +16,7 @@ import { CaseFeed } from "./runs/case-feed.ts";
 import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
 import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
 import { recoverInterrupted, sweepStrays } from "./runs/strays.ts";
+import { Fingerprints, type FingerprintsOptions } from "./seen-before/fingerprints.ts";
 import { ShareStore } from "./sharing/share-store.ts";
 import { CaseStore } from "./store/case-store.ts";
 import { DATABASE, openDatabase } from "./store/database.ts";
@@ -32,6 +33,7 @@ export interface Parts
     Pick<RunQueueOptions, "atOnce" | "onActive">,
     Pick<AnalyseOptions, "judge" | "lookUp">,
     Pick<VoicesOptions, "speak">,
+    Pick<FingerprintsOptions, "findIndex">,
     Pick<WatchOptions, "passesEndAt" | "tell">,
     Pick<ApiOptions, "readPicture"> {
   dataDir: string;
@@ -101,7 +103,8 @@ export function assemble(parts: Parts): StuntDouble {
     return since !== undefined && since > Date.now() - HOLD_MS;
   };
 
-  const conclude = (id: CaseId) => analyse(id, { ...parts, store, files, changed });
+  const prints = new Fingerprints({ ...parts, db });
+  const conclude = (id: CaseId) => analyse(id, { ...parts, store, files, prints, changed });
   const queue = new RunQueue({
     ...parts,
     store,
@@ -133,11 +136,11 @@ export function assemble(parts: Parts): StuntDouble {
         log.warn(`Could not look for left-over Doubles: ${String(error)}`);
       });
   const tidy = () =>
-    Promise.all([forgetOld({ store, files, keepDays, log }), dropReplaced(dataDir)]).catch(
-      (error: unknown) => {
+    Promise.all([forgetOld({ store, files, keepDays, log }), dropReplaced(dataDir)])
+      .catch((error: unknown) => {
         log.warn(`Could not delete old visits: ${String(error)}`);
-      },
-    );
+      })
+      .then(() => prints.sync());
   let sweeping: NodeJS.Timeout | undefined;
 
   const api = createApi({

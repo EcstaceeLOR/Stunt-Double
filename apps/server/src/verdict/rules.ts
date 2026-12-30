@@ -31,6 +31,8 @@ const PROOF = new Set(["wants_recovery_phrase", "made_up_code", "made_up_card"])
 const DISGUISE = new Set(["imitates_brand", "brand_mismatch"]);
 
 const warnings = ({ signals }: Case) => signals.filter(({ state }) => state === "warning");
+/** What this visit showed by itself. Looking like an earlier scam proves nothing alone. */
+const ownWarnings = (facts: Case) => warnings(facts).filter(({ kind }) => kind !== "seen_before");
 const asksForPrivateThings = ({ visit }: Case) =>
   visit.steps.some((step) => step.requested.some((item) => SENSITIVE.has(item)));
 
@@ -59,7 +61,7 @@ export function withinFacts(outcome: Outcome, facts: Case): Outcome {
   const floor = atLeast(facts);
   if (floor === "scam") return "scam";
   if (outcome === "scam")
-    return floor || (warnings(facts).length > 0 && asksForPrivateThings(facts))
+    return floor || (ownWarnings(facts).length > 0 && asksForPrivateThings(facts))
       ? "scam"
       : withinFacts("very_suspicious", facts);
   if (floor) return "very_suspicious";
@@ -93,7 +95,7 @@ export function turningPoint({ steps }: VisitRecord): Step["id"] | null {
 /** A verdict from the facts alone, for when the model can’t be asked or its answer can’t be used. */
 export function plainVerdict(facts: Case): Draft {
   const { visit } = facts;
-  const warned = warnings(facts);
+  const warned = ownWarnings(facts);
   const outcome = withinFacts(
     atLeast(facts) ??
       (warned.length > 0 && asksForPrivateThings(facts)

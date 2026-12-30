@@ -14,6 +14,7 @@ import { Budget } from "./model/budget.ts";
 import { ModelClient } from "./model/model-client.ts";
 import { readPicture } from "./pictures/read-picture.ts";
 import { createKeepAwake } from "./runs/keep-awake.ts";
+import { openPinecone, type ScamIndex } from "./seen-before/pinecone.ts";
 import { judge } from "./verdict/judge.ts";
 import { type Speak, speakWith } from "./voice/deepgram.ts";
 import { tellAt } from "./watch/tell.ts";
@@ -53,6 +54,12 @@ async function findVoice(): Promise<Speak> {
   if ("missing" in found) throw new Error(found.missing);
   voice = speakWith(found.address);
   return voice;
+}
+
+/** Only makes it quicker to see that a scam is an old one, so nobody waits for it. */
+async function findIndex(): Promise<ScamIndex | null> {
+  const found = await findConnection("Pinecone");
+  return "address" in found ? openPinecone(found.address) : null;
 }
 
 try {
@@ -95,6 +102,7 @@ const stuntDouble = assemble({
   ...(onSprite
     ? {
         speak: async (line) => (await findVoice())(line),
+        findIndex,
         onActive: createKeepAwake((error) => {
           log.warn(`Could not change how long this Sprite stays awake: ${String(error)}`);
         }),

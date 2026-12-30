@@ -62,6 +62,11 @@ async function lookAround(screen: string, options: BrowserContextOptions): Promi
     if (picture)
       stills.set(trap, await (await page.request.get(new URL(picture, page.url()).href)).body());
     if (trap === "parcel-fee") {
+      const visit = page.url();
+      await page.goto(visit + "/report");
+      await page.locator("h1").waitFor();
+      await take(page, "report", screen);
+      await page.goto(visit);
       await page.getByRole("link", { name: "Warn others" }).click();
       await page.getByText("This is what others will see.").waitFor();
       await take(page, "share", screen, false);

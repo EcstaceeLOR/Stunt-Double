@@ -59,11 +59,18 @@ export interface Show {
 }
 
 /**
- * Where to point the camera, and how big one show unit is, for this size of screen. On a phone the
- * opening jump is seen from further back, to leave room for the form. `riding` (0 to 1) zooms in.
+ * Where to point the camera, and how big one show unit is, for this size of screen. The opening jump
+ * is seen from further back, so that it never covers the words. `riding` (0 to 1) zooms in.
  */
 function frame(width: number, height: number, riding: number) {
-  if (width > 760) return { size: Math.min(width / 1280, height / 780), focus: 0.664 };
+  if (width > 760) {
+    const ride = Math.min(width / 1280, height / 780);
+    // How far the headline and the form reach from the left. The ramp starts to the right of them.
+    const headline = clamp(Math.min(width * 0.05, height * 0.092), 38, 84);
+    const words = width * 0.05 + Math.max(500, headline * 7.8);
+    const opening = Math.min(ride, Math.max(0.6, (width * 0.74 - words) / 472));
+    return { size: mix(opening, ride, riding), focus: mix(0.74, 0.664, riding) };
+  }
   const opening = clamp(Math.min(width / 600, (height - 440) / 720), 0.3, 0.85);
   const ride = clamp(Math.min(width / 600, (height - 300) / 740), 0.3, 0.85);
   return { size: mix(opening, ride, riding), focus: 0.5 };

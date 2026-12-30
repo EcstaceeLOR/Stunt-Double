@@ -92,7 +92,7 @@ export function turningPoint({ steps }: VisitRecord): Step["id"] | null {
   return steps.find((step) => step.requested.includes("remote_access"))?.id ?? null;
 }
 
-/** A verdict from the facts alone, for when the model can’t be asked or its answer can’t be used. */
+/** A verdict from the facts alone. */
 export function plainVerdict(facts: Case): Draft {
   const { visit } = facts;
   const warned = ownWarnings(facts);
@@ -132,6 +132,18 @@ export function plainVerdict(facts: Case): Draft {
   };
 }
 
+/**
+ * For when the model could not be asked. The facts may warn all by themselves, but they miss what a
+ * reader would notice, so on a page nobody knows they are not enough to say that nothing happened.
+ */
+export function withoutModel(facts: Case, practice: boolean): Draft {
+  const plain = plainVerdict(facts);
+  if (practice || facts.official || plain.outcome !== "nothing_bad_this_time") return plain;
+  return { ...plain, outcome: "could_not_tell", headline: NOT_ENOUGH };
+}
+
+const NOT_ENOUGH = "There wasn’t enough to go on. Be careful with it.";
+
 function headlineFor(
   outcome: Outcome,
   costly: RequestedItem[],
@@ -150,7 +162,7 @@ function headlineFor(
       : "The Double looked around and nobody tried anything.";
   if (reason === "goal_reached" && mayBeHiding(signals))
     return "It may be hiding something from us, so be careful with it.";
-  return WHY_NOT[reason ?? "internal_error"] ?? "There wasn’t enough to go on. Be careful with it.";
+  return WHY_NOT[reason ?? "internal_error"] ?? NOT_ENOUGH;
 }
 
 const WHY_NOT: Partial<Record<NonNullable<VisitRecord["reason"]>, string>> = {

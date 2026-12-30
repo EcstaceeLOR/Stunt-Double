@@ -95,6 +95,15 @@ test("asks through the connector and returns a typed answer", async () => {
     expect(request?.body).not.toHaveProperty(key);
 });
 
+test("a page that was cut in the middle of an emoji can still be shown", async () => {
+  const text = "You won \u{1F389}".slice(0, -1);
+  expect(text.isWellFormed()).toBe(false);
+  await clientWith(message('{"note":"ok"}')).ask({ ...question, shown: [{ text }] }, context());
+  expect(requests[0]?.body).toMatchObject({
+    messages: [{ content: [{ type: "text", text: "You won \uFFFD" }] }],
+  });
+});
+
 test("an answer that does not fit gets one more try, told what was wrong", async () => {
   const client = clientWith(message(`{"note":"${"x".repeat(50)}"}`), message('{"note":"ok"}'));
   expect(await client.ask(question, context())).toEqual({ note: "ok" });

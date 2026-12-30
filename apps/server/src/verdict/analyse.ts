@@ -12,7 +12,7 @@ import { readVisit, SENSITIVE, type VisitRecord } from "../signals/visit-record.
 import type { CaseStore } from "../store/case-store.ts";
 import type { EvidenceFiles } from "../store/evidence-files.ts";
 import type { Asked } from "./judge.ts";
-import { type Case, type Draft, plainVerdict } from "./rules.ts";
+import { type Case, type Draft, withoutModel } from "./rules.ts";
 
 export interface AnalyseOptions {
   store: CaseStore;
@@ -67,7 +67,7 @@ export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void
     .judge({ ...facts, message, language: store.languageOf(id) }, run.id)
     .catch((error: unknown) => {
       log.warn(`${run.id} was judged from the facts alone: ${String(error)}`);
-      return plainVerdict(facts);
+      return withoutModel(facts, practice);
     });
   const { outcome } = store.saveVerdict({ ...draft, caseId: id });
   if (outcome === "scam") prints.keep(sighting);

@@ -27,8 +27,8 @@ afterEach(() => {
 });
 
 /** A case whose visit to a practice site is over and saved, waiting for its verdict. */
-async function visited(site: string) {
-  const { id } = store.createCase({ url: "https://parcel-redelivery.top/pay", message: "Pay" });
+async function visited(site: string, url = "https://parcel-redelivery.top/pay") {
+  const { id } = store.createCase({ url, message: "Pay" });
   for (const status of ["checking", "queued", "running", "analysing"] as const)
     store.moveCase(id, status);
   const persona = makePersona({ country: "GB", emailDomain: "example.com" });
@@ -82,7 +82,22 @@ test("judging again after a restart does not repeat the signs", async () => {
   await expect(analyse(id, options(stopped))).rejects.toThrow("Home stopped");
   await analyse(id, options());
   expect(store.signals(id)).toHaveLength(1);
-  expect(store.verdict(id)?.outcome).toBe("nothing_bad_this_time");
+  expect(store.verdict(id)).not.toBeNull();
+});
+
+test("without Claude, a page that nobody knows is never said to have done nothing bad", async () => {
+  const outcomeAt = async (url: string) => {
+    const id = await visited("small-shop", url);
+    await analyse(id, options());
+    return store.verdict(id);
+  };
+  expect(await outcomeAt("https://wool-and-thread.shop/")).toMatchObject({
+    outcome: "could_not_tell",
+    headline: "There wasn’t enough to go on. Be careful with it.",
+  });
+  // Our own practice sites and the real pages of well-known names are known.
+  for (const url of ["https://small-shop.example.com/", "https://www.dhl.com/"])
+    expect((await outcomeAt(url))?.outcome).toBe("nothing_bad_this_time");
 });
 
 test("the next copy of a scam is recognised, and an honest site leaves nothing behind", async () => {

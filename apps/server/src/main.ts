@@ -14,6 +14,7 @@ import { CaseFeed } from "./runs/case-feed.ts";
 import { createKeepAwake } from "./runs/keep-awake.ts";
 import { runCase } from "./runs/run-case.ts";
 import { RunQueue } from "./runs/run-queue.ts";
+import { recoverInterrupted, sweepStrays } from "./runs/strays.ts";
 import { CaseStore } from "./store/case-store.ts";
 import { openDatabase } from "./store/database.ts";
 import { ModelCallStore } from "./store/model-calls.ts";
@@ -78,6 +79,12 @@ const queue = new RunQueue({
     : {}),
 });
 
+recoverInterrupted(store, log);
+const sweep = () =>
+  sweepStrays({ store, doubles, isActive: queue.isActive, log }).catch((error: unknown) => {
+    log.warn(`Could not look for left-over Doubles: ${String(error)}`);
+  });
+
 const webDir = join(import.meta.dirname, "../../web/dist");
 const app = createApp({
   api: createApi({ store, queue, feed }),
@@ -87,11 +94,15 @@ const app = createApp({
 const server = serve({ fetch: app.fetch, hostname: config.host, port: config.port }, () => {
   log.info(`Version ${config.release} is listening on port ${config.port}.`);
 });
+await Promise.all([findModel(), sweep()]);
 queue.start();
-await findModel();
+setInterval(() => void sweep(), 10 * 60_000).unref();
 
+/** A visit that is cut off here is made again after the restart, so there is nothing to wait for. */
 function shutdown(): void {
-  server.close(() => process.exit(0));
+  server.close();
+  db.close();
+  process.exit(0);
 }
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);

@@ -54,6 +54,19 @@ test("copies from the approved state with one token, and destroys with the other
   ]);
 });
 
+test("lists the Doubles there are, without the ones on their way out", async () => {
+  answers = [
+    Response.json({
+      sprites: [
+        { name: "double-run-1", status: "suspended" },
+        { name: "double-run-2", status: "deleting" },
+      ],
+    }),
+  ];
+  expect(await connect().list()).toEqual(["double-run-1"]);
+  expect(asked[0]?.line).toContain("prefix=double-run-");
+});
+
 test("tries again when Fly is busy, and gives up when it stays that way", async () => {
   answers = [busy(), busy()];
   await connect().copy("double-run-1", "puppet-1");

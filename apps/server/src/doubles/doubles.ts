@@ -9,6 +9,8 @@ export interface Doubles {
   copy(name: string, template: string): Promise<void>;
   /** Waits until the Double's browser service answers, and claims it for this one visit. */
   wake(name: string, signal: AbortSignal): Promise<Double>;
+  /** The names of all Doubles there are. */
+  list(): Promise<string[]>;
   /** Succeeds when the Double is gone, also if it never existed. */
   destroy(name: string): Promise<void>;
 }

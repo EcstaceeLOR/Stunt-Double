@@ -46,6 +46,8 @@ export class RunQueue {
     return Math.max(0, place + 1 + this.#active.size - this.#options.atOnce);
   }
 
+  readonly isActive = (id: CaseId): boolean => this.#active.has(id);
+
   /** Stops a case wherever it is. If it has a Double, the case ends once that is destroyed. */
   cancel(id: CaseId): void {
     const { store, changed } = this.#options;

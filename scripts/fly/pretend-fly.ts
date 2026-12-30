@@ -30,7 +30,8 @@ export class PretendFly {
     if (path.endsWith("/checkpoints")) return Response.json(this.stored.get(path) ?? []);
     const found = this.stored.get(path);
     if (!found) return new Response("{}", { status: 404 });
-    return Response.json(isSprite(path) ? found : { data: found });
+    const bare = isSprite(path) || path.endsWith("/policy/network");
+    return Response.json(bare ? found : { data: found });
   }
 
   #write(method: string, path: string, body: object): Response {
@@ -67,6 +68,10 @@ export class PretendFly {
       return Response.json({ ...grant, type: "service_grant" });
     }
     if (part === "fs") return Response.json({});
+    if (part === "policy") {
+      this.stored.set(path, body);
+      return Response.json(body);
+    }
     const before = this.stored.get(path) as object | undefined;
     if (!before && part !== "services") {
       // Fly says "200 OK" first and finds out afterwards.
@@ -74,7 +79,8 @@ export class PretendFly {
       return Response.json({ type: "error", error });
     }
     // Fly fills in fields of its own, which must not look like a difference.
-    const next = isSprite(path) ? { ...before, ...body } : { ...body, desired_state: "running" };
+    const added = { desired_state: "running", public_url: `https://${item}--${sprite}.example` };
+    const next = isSprite(path) ? { ...before, ...body } : { ...body, ...added };
     this.stored.set(path, next);
     return Response.json({});
   }

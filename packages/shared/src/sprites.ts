@@ -19,6 +19,7 @@ export const Service = z.object({
   endpoint: z.object({ port: z.number(), protocol: z.string() }).nullish(),
   process: Process.nullish(),
   restart: z.string().nullish(),
+  public_url: z.string().nullish(),
 });
 export type Service = z.infer<typeof Service>;
 
@@ -32,6 +33,12 @@ export const Sprite = z.object({
 export type Sprite = z.infer<typeof Sprite>;
 
 const Checkpoint = z.object({ id: z.string(), create_time: z.iso.datetime() });
+
+export const NetworkRule = z.object({
+  domain: z.string().optional(),
+  action: z.enum(["allow", "deny"]).optional(),
+});
+export type NetworkRule = z.infer<typeof NetworkRule>;
 
 const Labels = z.object({ labels_all: z.array(z.string()) });
 export const Grant = z.object({ service_name: z.string(), source: Labels, target: Labels });
@@ -97,6 +104,16 @@ export class SpritesApi {
 
   async setService(sprite: string, name: string, service: Service): Promise<void> {
     await this.#send("PUT", `/sprites/${sprite}/services/${name}`, service);
+  }
+
+  /** Where a Sprite may connect. With no rules, that is everywhere. */
+  async networkRules(sprite: string): Promise<NetworkRule[]> {
+    const path = `/sprites/${sprite}/policy/network`;
+    return (await this.#find(path, z.object({ rules: z.array(NetworkRule) })))?.rules ?? [];
+  }
+
+  async setNetworkRules(sprite: string, rules: NetworkRule[]): Promise<void> {
+    await this.#send("POST", `/sprites/${sprite}/policy/network`, { rules });
   }
 
   /** The newest saved state whose name starts like this. */

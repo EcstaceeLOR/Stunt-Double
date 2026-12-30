@@ -36,6 +36,21 @@ Run `npm run fly:template`. It installs Chromium, fonts for common languages and
 
 The new state is only kept after a copy of it has worked: the script copies it, lets Home open a harmless page on the copy, looks for keys and browsing history that should not be there, and destroys the copy. The template itself never opens a page.
 
+## What a Double can reach
+
+A Double opens pages made by criminals, so it must be no use to them. Fly enforces these limits outside the Double, where nothing on it can change them:
+
+- It can open websites and nothing else. Mail, remote login and every other kind of connection are closed.
+- Private and internal addresses are closed, also behind a public name or a redirect.
+- It cannot reach Home, over the private network or at its public address. Home can call the browser service on a Double, never the other way round.
+- No connector is open to it, so it cannot use Claude or any other account.
+
+Two more layers sit on the Double itself. The browser goes through a proxy that refuses private addresses, and Chromium's own sandbox is on.
+
+`npm run fly:template` tests all of this from inside a real copy, whenever the template or the rules change. If one check fails, the template is not kept, and no Doubles can be made from it.
+
+A site with a broken security certificate does not open on a Double, because Fly checks certificates before the browser does.
+
 ## How Home manages Doubles
 
 Home has to copy, stop and destroy other Sprites, and that needs permission from Fly. We tried three ways in December 2026:

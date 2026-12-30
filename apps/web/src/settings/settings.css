@@ -1,0 +1,45 @@
+.pick {
+  max-width: 44em;
+  margin: clamp(40px, 7vh, 68px) 0 0;
+  padding: 0;
+  border: 0;
+}
+.pick legend {
+  padding: 0;
+  font: 400 clamp(min(1.625rem, 8vw), 2.8vw, 2.375rem) / 1.08 var(--display);
+}
+.pick div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+/* The whole board is the button. The dot fills in as well, so it isn’t only a colour. */
+.pick label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px 0 16px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: #10235a;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pick label:has(:checked) {
+  background: #ffc72c;
+}
+.pick label:has(:focus-visible) {
+  outline: 3px solid var(--on-sky);
+  outline-offset: 3px;
+}
+.pick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  outline: 0;
+  accent-color: #10235a;
+}

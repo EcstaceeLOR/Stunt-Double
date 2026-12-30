@@ -7,7 +7,7 @@
 }
 .backstage .hint {
   margin: 12px 0 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .tallies {
   display: grid;
@@ -18,12 +18,12 @@
 }
 .tallies p {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
 }
 .tallies b {
   display: block;
-  font-size: 25px;
+  font-size: 1.5625rem;
   line-height: 1.2;
 }
 .money {
@@ -66,7 +66,7 @@
   font-weight: 700;
 }
 .alerts small {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .alerts svg {
@@ -115,13 +115,13 @@
   width: 100%;
   border-collapse: collapse;
   color: #10235a;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .runs th,
 .runs td {
-  padding: 11px 14px;
+  padding: 11px 10px;
   text-align: left;
   white-space: nowrap;
 }
@@ -136,5 +136,5 @@
   background: #ffe3e5;
 }
 .runs code {
-  font-size: 14px;
+  font-size: 0.875rem;
 }

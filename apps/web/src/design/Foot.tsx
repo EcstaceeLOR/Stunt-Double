@@ -9,6 +9,7 @@ export function Foot() {
       </p>
       <nav aria-label="More">
         <Go to="/visits">Your visits</Go>
+        <Go to="/settings">Settings</Go>
         <Go to="/privacy">Privacy</Go>
       </nav>
     </footer>

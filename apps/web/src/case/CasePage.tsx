@@ -137,6 +137,7 @@ function Stages({ view }: { view: CaseView }) {
             {...(n === done ? { "aria-current": "step" as const } : {})}
           >
             {name}
+            {n < done && <span className="unseen">, done</span>}
           </li>
         ))}
       </ol>

@@ -91,14 +91,16 @@ export const palettes: Record<ShowTime, Palette> = {
 export type Mood = "ordinary" | "scam" | "very_suspicious" | "could_not_tell";
 
 const onRedSky = { onSky: "#ffffff", go: "#ffc72c", goDark: "#c48800", onGo: "#10235a" };
+// White words sit on these skies, so nothing behind them may be light.
+const stormy = { rays: "rgba(92,0,16,0.24)", cloud: "#9b0a20" };
 const moods: Record<Exclude<Mood, "ordinary">, Record<ShowTime, Partial<Palette>>> = {
   scam: {
-    day: { sky: ["#c9102a", "#d62a30"], ...onRedSky },
-    night: { sky: ["#4d0613", "#a01228"], ...onRedSky },
+    day: { sky: ["#c9102a", "#d62a30"], ...onRedSky, ...stormy },
+    night: { sky: ["#4d0613", "#a01228"], ...onRedSky, cloud: "#7a1026" },
   },
   very_suspicious: {
     day: { sky: ["#ff9f1c", "#ffd166"], onSky: "#10235a" },
-    night: { sky: ["#4a2206", "#a14a0c"], onSky: "#ffffff" },
+    night: { sky: ["#4a2206", "#a14a0c"], onSky: "#ffffff", cloud: "#7a3a0c" },
   },
   could_not_tell: {
     day: { sky: ["#b3a4e6", "#ded6f7"], onSky: "#10235a" },
@@ -114,6 +116,15 @@ export function inMood(mood: Mood, show: ShowTime): Palette {
   const colours = mixed.get(key) ?? { ...palettes[show], ...moods[mood][show] };
   mixed.set(key, colours);
   return colours;
+}
+
+/** What you get to see when one colour lies over another. */
+export function blend(under: string, over: string, share: number): string {
+  const mixed = [1, 3, 5].map((from) => {
+    const [a, b] = [under, over].map((hex) => Number.parseInt(hex.slice(from, from + 2), 16));
+    return Math.round((a ?? 0) * (1 - share) + (b ?? 0) * share);
+  });
+  return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** WCAG contrast between two #rrggbb colours. */

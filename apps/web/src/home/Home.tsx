@@ -2,6 +2,7 @@ import { practiceAddress, PRACTICE_MESSAGES } from "@stunt-double/shared/practic
 import { TAGLINE } from "@stunt-double/shared/product";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -11,6 +12,7 @@ import {
 import { send, type Sent } from "../api.ts";
 import type { ShowTime } from "../design/palette.ts";
 import { Foot } from "../design/Foot.tsx";
+import { useCalm } from "../design/settings.ts";
 import { Top } from "../design/Top.tsx";
 import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
@@ -18,8 +20,6 @@ import { readPicture } from "./picture.ts";
 import { rideTo, stopRiding } from "./ride-to.ts";
 import { SCENES } from "./story.ts";
 import "./home.css";
-
-const calmQuery = "(prefers-reduced-motion: reduce)";
 
 export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime) => void }) {
   const ride = useRef<HTMLElement>(null);
@@ -29,6 +29,7 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   const cue = useRef<HTMLButtonElement>(null);
   const running = useRef<Show>(null);
   const firstShow = useRef(show);
+  const calm = useCalm();
   const [note, setNote] = useState<
     Exclude<Sent, { to: "case" }> | { to: "try" | "reading" | "read" }
   >();
@@ -37,36 +38,41 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   useEffect(() => {
     const [track, stage, panels] = [ride.current, canvas.current, words.current];
     if (!track || !stage || !panels) return;
-    const calm = matchMedia(calmQuery);
-    const begin = (): void => {
-      running.current?.stop();
-      running.current = startShow({
-        canvas: stage,
-        show: firstShow.current,
-        calm: calm.matches,
-        progress: () => {
-          const { top, height } = track.getBoundingClientRect();
-          const far = height - stage.clientHeight;
-          return far > 0 ? Math.min(1, Math.max(0, -top / far)) * SCENES.length : 0;
-        },
-        onMove: (at) => {
-          // The words slide past like boards beside the track.
-          if (cue.current) cue.current.hidden = at > 3.6;
-          for (const [n, panel] of [...panels.children].entries()) {
-            const away = n - at;
-            (panel as HTMLElement).style.transform =
-              `translate3d(${(away * 112).toFixed(3)}%, 0, 0)`;
-          }
-        },
-      });
+    running.current = startShow({
+      canvas: stage,
+      show: firstShow.current,
+      calm,
+      progress: () => {
+        const { top, height } = track.getBoundingClientRect();
+        const far = height - stage.clientHeight;
+        return far > 0 ? Math.min(1, Math.max(0, -top / far)) * SCENES.length : 0;
+      },
+      onMove: (at) => {
+        // The words slide past like boards beside the track.
+        if (cue.current) cue.current.hidden = at > 3.6;
+        for (const [n, panel] of [...panels.children].entries()) {
+          const away = n - at;
+          (panel as HTMLElement).style.transform = `translate3d(${(away * 112).toFixed(3)}%, 0, 0)`;
+        }
+      },
+    });
+    return () => running.current?.stop();
+  }, [calm]);
+
+  // Zoomed in, or with large letters, the words may need more room than one screen has.
+  useLayoutEffect(() => {
+    const [track, stage, panels] = [ride.current, canvas.current, words.current];
+    if (!track || !stage || !panels) return;
+    const measure = (): void => {
+      track.classList.remove("long");
+      const long = [...panels.children].some((panel) => panel.scrollHeight > stage.clientHeight);
+      track.classList.toggle("long", long);
     };
-    begin();
-    calm.addEventListener("change", begin);
-    return () => {
-      calm.removeEventListener("change", begin);
-      running.current?.stop();
-    };
-  }, []);
+    measure();
+    void document.fonts.ready.then(measure);
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, [note]);
 
   useEffect(() => {
     firstShow.current = show;
@@ -82,7 +88,8 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   /** Rides to the scene that has just been given focus, so the keyboard never lands out of sight. */
   const follow = (event: FocusEvent<HTMLDivElement>): void => {
     const [track, stage] = [ride.current, canvas.current];
-    if (!track || !stage) return;
+    // When the words are one long page, the browser brings them into view by itself.
+    if (!track || !stage || track.classList.contains("long")) return;
     const scene = [...event.currentTarget.children].findIndex((panel) =>
       panel.contains(event.target),
     );
@@ -262,7 +269,11 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                     <button
                       type="button"
                       className="go"
-                      onClick={() => box.current?.focus({ preventScroll: true })}
+                      onClick={() =>
+                        box.current?.focus({
+                          preventScroll: !ride.current?.classList.contains("long"),
+                        })
+                      }
                     >
                       Check a message
                     </button>

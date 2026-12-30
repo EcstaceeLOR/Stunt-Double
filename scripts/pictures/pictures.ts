@@ -30,6 +30,18 @@ async function take(page: Page, name: string, screen: string, fullPage = true): 
   if (over > 0) throw new Error(`${name} is ${over} pixels too wide on ${screen}`);
 }
 
+/** Twice as big, as people with poor sight set it. Everything still has to fit. */
+async function zoomIn(): Promise<void> {
+  const { page, problems } = await site.open({
+    viewport: { width: 640, height: 400 },
+    deviceScaleFactor: 2,
+  });
+  await take(page, "home", "zoomed-in");
+  await page.goto(site.address + "visits");
+  await take(page, "visits", "zoomed-in");
+  if (problems.length > 0) throw new Error(`Zoomed in: ${problems.join("; ")}`);
+}
+
 async function lookAround(screen: string, options: BrowserContextOptions): Promise<void> {
   const { page, problems } = await site.open(options);
   await take(page, "home", screen, false);
@@ -58,7 +70,7 @@ async function lookAround(screen: string, options: BrowserContextOptions): Promi
       await take(page, "shared", screen, false);
     }
   }
-  for (const path of ["visits", "privacy"]) {
+  for (const path of ["visits", "settings", "privacy"]) {
     await page.goto(site.address + path);
     await take(page, path, screen);
   }
@@ -101,6 +113,7 @@ async function makeCards(): Promise<void> {
 
 try {
   for (const [screen, options] of Object.entries(SCREENS)) await lookAround(screen, options);
+  await zoomIn();
   await makeCards();
   console.log(`The pictures are in ${folder}`);
 } finally {

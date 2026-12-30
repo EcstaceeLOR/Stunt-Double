@@ -13,6 +13,7 @@ On working screens (checking, replay, history) the show steps back. The rider ap
 All colours live in `apps/web/src/design/palette.ts`, in a day set and a night set. A test checks that text reaches WCAG AA contrast in both.
 
 - Ink on sky for words by day, white on sky by night.
+- What passes behind white words, such as clouds and rays, has to be dark. The same test checks that.
 - Red is for the main action and for the stunt. There is one red button on a screen.
 - Never use colour alone to say whether something is a scam. Say it in words first.
 
@@ -25,6 +26,15 @@ Bowlby One is for headlines only, like a show poster. Figtree is for everything 
 - Things move because the rider, the crowd or the visitor moved them.
 - Scrolling is the throttle. Scroll back and the stunt runs backwards.
 - When someone’s device asks for less motion, the page shows still pictures, one for each scene.
+
+## For everyone
+
+People who get targeted most are often older, or don’t see, hear or move well. `apps/web/src/accessible.test.ts` checks all of this for every change.
+
+- Everything works with a keyboard. A new page starts at its title, and “Show me” takes the keyboard along to the film.
+- A screen reader hears each step as it happens, then the verdict. “Read the film instead” has every line in writing.
+- Text sizes are in `rem`, so they follow the visitor’s own setting. Nothing is cut off or covered at 400% zoom or with letters twice as big.
+- **Settings** has the time of day, less movement, silent films and the country for phone numbers. They stay in the browser.
 
 ## Words
 

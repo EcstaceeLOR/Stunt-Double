@@ -8,7 +8,7 @@
   gap: 0 clamp(20px, 3vw, 48px);
   height: 100vh;
   height: 100svh;
-  min-height: 640px;
+  min-height: 40rem;
   padding: 0 var(--edge);
   overflow: clip;
   background: var(--sky);
@@ -32,22 +32,24 @@
 .say h1 {
   max-width: 11em;
   margin: 0;
-  font: 400 clamp(34px, min(4.4vw, 8vh), 70px) / 1.03 var(--display);
+  font: 400 clamp(2.125rem, min(4.4vw, 8vh), 4.375rem) / 1.03 var(--display);
   text-wrap: balance;
 }
 .say p {
   max-width: 27em;
   margin: 14px 0 0;
-  font-size: clamp(17px, 1.5vw, 21px);
+  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
   font-weight: 600;
   line-height: 1.4;
+}
+.say h1 span {
+  display: block;
 }
 .say .address {
   overflow: hidden;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.8;
 }
 .say .offline {
   width: fit-content;
@@ -55,9 +57,9 @@
   border-radius: 12px;
   background: var(--ink);
   color: #fff;
-  font-size: 16px;
+  font-size: 1rem;
 }
-.verdict h1 {
+.verdict h1 span {
   animation: slam 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
   transform-origin: left center;
 }
@@ -85,7 +87,7 @@
 }
 .loot h2 {
   margin: 0 0 10px;
-  font: 800 16px/1.2 var(--text);
+  font: 800 1rem/1.2 var(--text);
 }
 .loot ul {
   display: grid;
@@ -103,7 +105,7 @@
   border-radius: 18px 8px 8px 18px;
   background: #fff;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
   transform: rotate(-1.5deg);
@@ -127,7 +129,7 @@
   display: block;
 }
 .loot span {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 @keyframes thrown {
@@ -257,7 +259,7 @@
   border-radius: 9px;
   background: #ffc72c;
   color: #10235a;
-  font-size: max(14px, 5cqw);
+  font-size: max(0.875rem, 5cqw);
   font-weight: 800;
   line-height: 1.2;
   width: max-content;
@@ -343,7 +345,7 @@
   border-radius: 14px;
   background: none;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -429,7 +431,7 @@
 }
 .reasons h2 {
   margin: 0;
-  font: 400 clamp(28px, 3.6vw, 48px) / 1.06 var(--display);
+  font: 400 clamp(min(1.75rem, 8vw), 3.6vw, 3rem) / 1.06 var(--display);
   text-wrap: balance;
 }
 .reasons > ol {
@@ -449,7 +451,7 @@
 .reasons li p {
   max-width: 32em;
   margin: 0;
-  font-size: clamp(18px, 1.7vw, 23px);
+  font-size: clamp(1.125rem, 1.7vw, 1.4375rem);
   font-weight: 700;
   line-height: 1.35;
 }
@@ -459,7 +461,7 @@
 .reasons small {
   flex: none;
   max-width: 14em;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .film-note {
@@ -517,10 +519,10 @@
   min-height: 60px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .arena {
     grid-template:
-      "say say" minmax(212px, auto)
+      "say say" minmax(13.25rem, auto)
       "loot screen" minmax(0, 1fr)
       "strip strip" auto / minmax(0, 1fr) auto;
     gap: 0 14px;
@@ -529,7 +531,7 @@
     padding-top: 74px;
   }
   .say h1 {
-    font-size: clamp(29px, 8.4vw, 46px);
+    font-size: min(8.4vw, 2.875rem);
   }
   .say p {
     margin-top: 9px;
@@ -563,7 +565,7 @@
   }
   .loot li {
     padding: 5px 9px 6px 20px;
-    font-size: 13.5px;
+    font-size: 0.8438rem;
   }
   /* The phone right beside it already shows the answers. */
   .loot span {
@@ -578,7 +580,7 @@
   }
   .moment {
     padding: 6px 11px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .strip {
     min-height: 150px;
@@ -587,7 +589,7 @@
   .stages {
     display: grid;
     grid-template-columns: auto auto;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .player {
     gap: 6px;
@@ -606,18 +608,5 @@
   .reasons > ol li {
     flex-direction: column;
     align-items: start;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hung,
-  .verdict h1,
-  .loot li,
-  .ring,
-  .typed,
-  .stages .now::before {
-    animation: none;
-  }
-  .glove {
-    transition: none;
   }
 }

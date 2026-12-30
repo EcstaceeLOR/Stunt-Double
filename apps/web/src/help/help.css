@@ -6,13 +6,13 @@
 .next h2 {
   max-width: 18em;
   margin: 0;
-  font: 400 clamp(28px, 3.6vw, 48px) / 1.06 var(--display);
+  font: 400 clamp(min(1.75rem, 8vw), 3.6vw, 3rem) / 1.06 var(--display);
   text-wrap: balance;
 }
 .next > p {
   max-width: 34em;
   margin: 14px 0 0;
-  font-size: clamp(18px, 1.5vw, 21px);
+  font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
   font-weight: 600;
 }
 .given {
@@ -40,6 +40,7 @@
 }
 .todo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 30px;
   max-width: 820px;
   margin: 40px 0 clamp(44px, 8vh, 84px);
@@ -60,7 +61,7 @@
   top: -4px;
   left: 0;
   color: #ffc72c;
-  font: 400 48px/1 var(--display);
+  font: 400 3rem/1 var(--display);
 }
 @keyframes land {
   from {
@@ -70,13 +71,14 @@
 }
 .todo h3 {
   margin: 0;
-  font-size: clamp(21px, 2vw, 26px);
+  font-size: clamp(1.3125rem, 2vw, 1.625rem);
   font-weight: 800;
   line-height: 1.2;
 }
 .todo p {
   max-width: 34em;
   margin: 6px 0 0;
+  overflow-wrap: anywhere;
 }
 .todo label {
   display: block;
@@ -85,7 +87,6 @@
 }
 .todo select {
   min-height: 44px;
-  margin-left: 6px;
   padding: 0 10px;
   border: 3px solid #fff;
   border-radius: 12px;
@@ -97,7 +98,7 @@
 .todo small {
   display: block;
   margin-top: 16px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .reach {
   display: flex;
@@ -122,20 +123,18 @@
   text-decoration: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .todo > li {
-    padding-left: 48px;
+    padding-left: 2.7rem;
   }
   .todo > li::before {
-    font-size: 36px;
+    font-size: 2.25rem;
   }
   .reach {
     flex-direction: column;
     align-items: start;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .todo > li {
-    animation: none;
+  .reach .plain {
+    max-width: 100%;
   }
 }

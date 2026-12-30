@@ -2,6 +2,7 @@ import { KEEP_DAYS, OUTSIDE_SERVICES } from "@stunt-double/shared/outside";
 import { Foot } from "../design/Foot.tsx";
 import { Go } from "../design/Go.tsx";
 import type { ShowTime } from "../design/palette.ts";
+import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import "./visits.css";
 
@@ -11,6 +12,7 @@ interface PageProps {
 }
 
 export function Privacy({ show, onShow }: PageProps) {
+  useTitle("What we keep, and for how long");
   return (
     <>
       <Top show={show} onShow={onShow} home />
@@ -36,7 +38,8 @@ export function Privacy({ show, onShow }: PageProps) {
           <p>
             There’s no account, no advert and nobody following you around. Your browser holds one
             random number, so that we can find your visits again. If you clear your cookies, we
-            can’t tell which ones were yours.
+            can’t tell which ones were yours. Your settings stay in your browser and are never sent
+            to us.
           </p>
           <p>
             We need to stop people from sending thousands of Doubles. For that, your internet

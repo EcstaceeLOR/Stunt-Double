@@ -1,9 +1,10 @@
 import type { SharedVisit } from "@stunt-double/shared";
-import { PRODUCT_NAME } from "@stunt-double/shared/product";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { voiceOf } from "../api.ts";
 import { Foot } from "../design/Foot.tsx";
 import { inMood, type Mood, type ShowTime } from "../design/palette.ts";
+import { bringIntoView, setSetting, useSetting } from "../design/settings.ts";
+import { useTitle } from "../design/title.ts";
 import { Top } from "../design/Top.tsx";
 import { NextSteps } from "../help/NextSteps.tsx";
 import { Arena } from "./Arena.tsx";
@@ -13,7 +14,6 @@ import { moodOf, type Headline } from "./headline.ts";
 import { Narrator } from "./narrator.ts";
 import { Player } from "./Player.tsx";
 import { Gone, Reasons } from "./Reasons.tsx";
-import { useSound } from "./sound.ts";
 import "./case.css";
 
 export interface Look {
@@ -72,7 +72,7 @@ export function VisitPage({
   const frame = frames[at];
 
   const [narrator] = useState(() => new Narrator());
-  const [sound, turnSound] = useSound();
+  const sound = useSetting("film-sound") !== "off";
   const voice = useRef<ReturnType<typeof voiceOf>>(undefined);
   const getVoice = useCallback(() => (voice.current ??= voiceOf(from)), [from]);
   const judged = watching && Boolean(verdict);
@@ -101,12 +101,7 @@ export function VisitPage({
 
   useEffect(() => onMood(mood), [mood, onMood]);
   useEffect(() => () => onMood("ordinary"), [onMood]);
-  useEffect(() => {
-    document.title = `${title.replace(/\.$/, "")} | ${PRODUCT_NAME}`;
-    return () => {
-      document.title = `${PRODUCT_NAME}: it gets scammed so you don’t`;
-    };
-  }, [title]);
+  useTitle(title);
 
   const pick = (to: number): void => {
     setPlaying(false);
@@ -123,7 +118,9 @@ export function VisitPage({
   };
   const jumpTo = (to: number): void => {
     pick(to);
-    stage.current?.scrollIntoView({ behavior: "smooth" });
+    bringIntoView(stage.current);
+    // The keyboard goes along, and a screen reader says what the moment shows.
+    stage.current?.querySelector("input")?.focus({ preventScroll: true });
   };
 
   return (
@@ -139,13 +136,19 @@ export function VisitPage({
             jumps={over ? (picked ?? 0) : frames.length}
           />
           <div className={over ? "say verdict" : "say"}>
-            <h1 key={over ? title : "live"} aria-live="polite">
-              {title}
-            </h1>
-            {text && <p>{text}</p>}
+            <div aria-live="polite" aria-atomic="true">
+              <h1>
+                <span key={over ? title : "live"}>{title}</span>
+              </h1>
+              {text && <p>{text}</p>}
+            </div>
             {address && <p className="address">{address}</p>}
             {children}
           </div>
+          {/* Each step as it happens, and in the film the lines that nobody reads out. */}
+          <p className="unseen" role="status">
+            {(!over || (playing && !sound)) && frame?.line}
+          </p>
           <Loot frame={frame} bad={bad} />
           {visit && <BigScreen frame={frame} />}
           <div className="strip">
@@ -157,7 +160,7 @@ export function VisitPage({
                 playing={playing}
                 onPlay={play}
                 sound={sound}
-                onSound={turnSound}
+                onSound={() => setSetting("film-sound", sound ? "off" : undefined)}
                 onPick={pick}
               />
             ) : (
@@ -186,7 +189,7 @@ export function VisitPage({
 function Loot({ frame, bad }: { frame: Frame | undefined; bad: boolean }) {
   if (!frame || frame.taken.length === 0) return null;
   return (
-    <aside className="loot">
+    <div className="loot">
       <h2>{bad ? "They’d have this now" : "Handed over so far"}</h2>
       <ul>
         {frame.taken.map(({ item, name, answer }) => (
@@ -196,7 +199,7 @@ function Loot({ frame, bad }: { frame: Frame | undefined; bad: boolean }) {
           </li>
         ))}
       </ul>
-    </aside>
+    </div>
   );
 }
 
@@ -206,7 +209,11 @@ export function AlreadyGave() {
     <button
       type="button"
       className="plain"
-      onClick={() => document.getElementById("next")?.scrollIntoView({ behavior: "smooth" })}
+      onClick={() => {
+        const next = document.querySelector<HTMLElement>("#next h2");
+        bringIntoView(next?.parentElement);
+        next?.focus({ preventScroll: true });
+      }}
     >
       I already gave them something
     </button>

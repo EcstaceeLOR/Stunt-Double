@@ -114,21 +114,24 @@
 .others {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 24px;
+  gap: 10px;
   margin-top: 10px;
 }
 .others > * {
   display: grid;
   align-items: center;
   min-height: 44px;
-  padding: 0;
+  padding: 0 14px;
   border: 0;
-  background: none;
-  color: inherit;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
   font-weight: 700;
+  cursor: pointer;
+}
+.others > :hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-  cursor: pointer;
 }
 /* The words around it are the button. */
 .others input {

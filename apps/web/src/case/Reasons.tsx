@@ -1,20 +1,20 @@
-import type { CaseView } from "@stunt-double/shared";
-import { deleteVisit } from "../api.ts";
+import type { SharedVisit } from "@stunt-double/shared";
+import type { ReactNode } from "react";
 import { goTo } from "../route.ts";
-import { Delete } from "../visits/Delete.tsx";
-import type { Frame } from "./frames.ts";
+import type { Frame, RunOf } from "./frames.ts";
 
-type Verdict = NonNullable<CaseView["verdict"]>;
+type Visit = Pick<SharedVisit, "runs" | "signals" | "verdict">;
+type Verdict = NonNullable<Visit["verdict"]>;
 
 interface ReasonsProps {
-  view: CaseView;
+  visit: Visit;
   frames: Frame[];
   onJump: (to: number) => void;
 }
 
 /** Where to see a claim for yourself: a moment in the film, or else a check made outside it. */
-function proofOf({ evidence }: Verdict["claims"][number], view: CaseView, frames: Frame[]) {
-  const signals = view.signals.filter(({ id }) => evidence.includes(id));
+function proofOf({ evidence }: Verdict["claims"][number], visit: Visit, frames: Frame[]) {
+  const signals = visit.signals.filter(({ id }) => evidence.includes(id));
   const steps = new Set<string>([...evidence, ...signals.map(({ stepId }) => stepId ?? "")]);
   return {
     moment: frames.findIndex(({ id }) => steps.has(id)),
@@ -22,9 +22,9 @@ function proofOf({ evidence }: Verdict["claims"][number], view: CaseView, frames
   };
 }
 
-export function Reasons({ view, frames, onJump }: ReasonsProps) {
-  const { verdict } = view;
-  const run = view.runs.at(-1);
+export function Reasons({ visit, frames, onJump }: ReasonsProps) {
+  const { verdict } = visit;
+  const run = visit.runs.at(-1);
   const cut = run?.stopReason && !["goal_reached", "official_site"].includes(run.stopReason);
   return (
     <section className="reasons">
@@ -33,7 +33,7 @@ export function Reasons({ view, frames, onJump }: ReasonsProps) {
           <h2>How we know</h2>
           <ol>
             {verdict.claims.map((claim) => {
-              const { moment, source } = proofOf(claim, view, frames);
+              const { moment, source } = proofOf(claim, visit, frames);
               return (
                 <li key={claim.text}>
                   <p>{claim.text}</p>
@@ -60,8 +60,7 @@ export function Reasons({ view, frames, onJump }: ReasonsProps) {
   );
 }
 
-export function Gone({ view }: { view: CaseView }) {
-  const run = view.runs.at(-1);
+export function Gone({ run, children }: { run: RunOf | undefined; children: ReactNode }) {
   const life = run?.finishedAt ? Math.round((run.finishedAt - run.startedAt) / 1000) : null;
   return (
     <section className="reasons">
@@ -74,22 +73,7 @@ export function Gone({ view }: { view: CaseView }) {
         <button type="button" className="go" onClick={() => goTo("/")}>
           Check another message
         </button>
-        {view.mine && (
-          <>
-            <a className="plain" href={`/api/cases/${view.id}/download`} download>
-              Download this visit
-            </a>
-            <Delete
-              label="Delete this visit"
-              sure="Delete this visit, with its film? Nobody can bring it back."
-              onDelete={async () => {
-                const gone = await deleteVisit(view.id);
-                if (gone) goTo("/visits");
-                return gone;
-              }}
-            />
-          </>
-        )}
+        {children}
       </div>
     </section>
   );

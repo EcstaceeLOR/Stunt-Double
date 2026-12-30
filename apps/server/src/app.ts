@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { Hono } from "hono";
+import { SharedVisit } from "@stunt-double/shared";
+import { type Context, Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
+import { HOME_PREVIEW, type Preview, previewOf, withPreview } from "./sharing/preview.ts";
 
 export interface AppOptions {
   /** Everything under /api. */
@@ -34,12 +36,29 @@ export function createApp({ api, release = "dev", webDir }: AppOptions = {}): Ho
   app.get("/healthz", (c) => c.json({ ok: true, release }));
   if (api) app.route("/api", api);
 
-  // Pages with an address of their own, so that people can come back to them. The page reads the rest.
-  if (webDir)
-    app.on("GET", ["/case/:id", "/visits", "/privacy"], async (c) => {
+  if (webDir) {
+    const page = async (c: Context, preview: Preview): Promise<Response> => {
+      const html = await readFile(join(webDir, "index.html"), "utf8");
+      const { protocol, host } = new URL(c.req.url);
+      const origin = `${c.req.header("x-forwarded-proto") ?? protocol.slice(0, -1)}://${host}`;
       c.header("cache-control", "no-cache");
-      return c.html(await readFile(join(webDir, "index.html"), "utf8"));
+      return c.html(withPreview(html, preview, origin));
+    };
+    const hidden = (c: Context) => {
+      c.header("x-robots-tag", "noindex, nofollow, noarchive");
+    };
+    // Pages with an address of their own, so that people can come back to them.
+    app.on("GET", ["/", "/privacy"], (c) => page(c, HOME_PREVIEW));
+    app.on("GET", ["/case/:id", "/case/:id/share", "/visits"], (c) => {
+      hidden(c);
+      return page(c, HOME_PREVIEW);
     });
+    app.get("/s/:share", async (c) => {
+      hidden(c);
+      const found = await api?.request(`/shared/${encodeURIComponent(c.req.param("share"))}`);
+      return page(c, found?.ok ? previewOf(SharedVisit.parse(await found.json())) : HOME_PREVIEW);
+    });
+  }
   if (webDir)
     app.get(
       "*",

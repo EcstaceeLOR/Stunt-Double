@@ -1,7 +1,7 @@
-import type { CaseView, RequestedItem, Step } from "@stunt-double/shared";
+import type { RequestedItem, SharedVisit, Step } from "@stunt-double/shared";
 import { SHORT_NAMES } from "@stunt-double/shared/words";
 
-export type RunOf = CaseView["runs"][number];
+export type RunOf = SharedVisit["runs"][number];
 
 /** Something the page got out of the Double, with the made-up answer it was given. */
 export interface Taken {
@@ -25,7 +25,8 @@ export interface Frame {
   taken: Taken[];
 }
 
-export function framesOf(caseId: string, run: RunOf | undefined): Frame[] {
+/** `media` is where the pictures of this visit are. */
+export function framesOf(media: string, run: RunOf | undefined): Frame[] {
   if (!run) return [];
   const pictures = run.media.filter(({ kind }) => kind === "screenshot");
   let picture: string | null = null;
@@ -33,7 +34,7 @@ export function framesOf(caseId: string, run: RunOf | undefined): Frame[] {
   return run.steps.map((step) => {
     const own = pictures.find(({ at }) => at === step.at);
     // A picture that could not be saved is stood in for by the one before it.
-    if (own) picture = `/api/cases/${caseId}/media/${own.id}`;
+    if (own) picture = `${media}/${own.id}`;
     const known = new Set(taken.map(({ item }) => item));
     const added = step.handedOver
       .filter((item) => item !== "other" && !known.has(item))

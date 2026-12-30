@@ -1,0 +1,82 @@
+/* A strip of ticket stub along the bottom, over the page that is about to be shared. */
+.preview {
+  padding-bottom: 170px;
+  background: var(--foot);
+}
+.sharing {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 32px;
+  padding: 20px var(--edge) 16px;
+  border-top: 6px dashed var(--ink);
+  background: #fff;
+  color: #10235a;
+}
+.sharing h2 {
+  margin: 0;
+  font: 400 23px/1.1 var(--display);
+}
+.sharing p {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sharing > p {
+  grid-column: 1 / -1;
+  min-height: 23px;
+  margin: 0;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.controls label {
+  font-weight: 700;
+}
+.controls select,
+.controls input {
+  min-height: 52px;
+  padding: 0 14px;
+  border: 3px solid #10235a;
+  border-radius: 14px;
+  background: #fff;
+  color: #10235a;
+  font-weight: 700;
+}
+.controls input {
+  width: 15em;
+  text-overflow: ellipsis;
+}
+.controls .go {
+  min-height: 52px;
+  background: #d7142a;
+  box-shadow: 0 6px 0 #7d0615;
+  color: #fff;
+}
+.controls .plain {
+  min-height: 52px;
+}
+@media (max-width: 1000px) {
+  .preview {
+    padding-bottom: 250px;
+  }
+  .sharing {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-top: 16px;
+  }
+  .controls {
+    gap: 10px;
+  }
+  .controls input {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}

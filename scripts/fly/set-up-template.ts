@@ -3,10 +3,13 @@ import { PUPPET_PORT, RUN_SECRET_HEADER } from "@stunt-double/shared";
 import {
   DOUBLE_NAME_PREFIX,
   HOME,
+  type NetworkRule,
   PUPPET_SERVICE,
   type SpritesApi,
   TEMPLATE,
 } from "@stunt-double/shared/sprites";
+import { z } from "zod";
+import { same } from "./same.ts";
 
 export interface TemplateSetup {
   api: SpritesApi;
@@ -33,31 +36,65 @@ export async function setUpTemplate({ api, version, pack, say }: TemplateSetup):
   if (sprite.labels?.join() !== TEMPLATE.label)
     throw new Error(`${TEMPLATE.name} must have the label ${TEMPLATE.label} and no other`);
 
+  const addresses = await homeAddresses(api);
+  const rules = networkRules(addresses);
+  const locked = same(await api.networkRules(TEMPLATE.name), rules);
+  if (!locked) {
+    await api.setNetworkRules(TEMPLATE.name, rules);
+    say("changed  limited the template, and so every Double, to the web");
+  }
+
   const name = `puppet-${version}-`;
   const ready = await api.checkpoint(TEMPLATE.name, name);
-  if (ready) {
+  if (ready && locked) {
     say(`Nothing to change. Doubles are copied from ${ready}`);
     return ready;
   }
 
-  say("         building the template. This takes a minute or two");
-  await build(api, version, await pack());
-  const checkpoint = name + Date.now().toString(36);
-  await api.saveCheckpoint(TEMPLATE.name, checkpoint, `Browser service, version ${version}`);
-  say(`changed  saved the template as ${checkpoint}`);
+  const checkpoint = ready ?? name + Date.now().toString(36);
+  if (!ready) {
+    say("         building the template. This takes a minute or two");
+    await build(api, version, await pack());
+    await api.saveCheckpoint(TEMPLATE.name, checkpoint, `Browser service, version ${version}`);
+    say(`changed  saved the template as ${checkpoint}`);
+  }
 
   try {
-    await tryOut(api, checkpoint, say);
+    await tryOut({ api, checkpoint, folder: folderOf(version), addresses, say });
   } catch (cause) {
+    // Without a saved state there can be no Doubles, which is better than ones that are not safe.
     await api.deleteCheckpoint(TEMPLATE.name, checkpoint);
-    throw new Error("A copy of the new template did not work, so it was not kept", { cause });
+    throw new Error("A copy of the template failed its test, so that template was not kept", {
+      cause,
+    });
   }
   say(`Doubles are copied from ${checkpoint}`);
   return checkpoint;
 }
 
+/** Every address Home's website has. */
+async function homeAddresses(api: SpritesApi): Promise<string[]> {
+  const [home, website] = await Promise.all([
+    api.sprite(HOME.name),
+    api.service(HOME.name, "http"),
+  ]);
+  if (!home || !website?.public_url) throw new Error("Set up Home first: npm run fly:home");
+  return [home.url, website.public_url].map((url) => new URL(url).origin);
+}
+
+/**
+ * Fly enforces these outside the Double, and every copy inherits them. Having any rules at all
+ * limits a Sprite to web traffic, so other ports and private addresses are closed too.
+ */
+const networkRules = (home: string[]): NetworkRule[] => [
+  { domain: "*", action: "allow" },
+  ...home.map((url) => ({ domain: new URL(url).hostname, action: "deny" as const })),
+];
+
+const folderOf = (version: string) => `${FOLDER}-${version}`;
+
 async function build(api: SpritesApi, version: string, contents: Uint8Array): Promise<void> {
-  const folder = `${FOLDER}-${version}`;
+  const folder = folderOf(version);
   await api.writeFile(TEMPLATE.name, `${folder}.tar.gz`, contents);
   const steps = [
     `rm -rf ${folder}`,
@@ -90,12 +127,23 @@ async function build(api: SpritesApi, version: string, contents: Uint8Array): Pr
   await api.run(TEMPLATE.name, `(${tidy.join(" && ")}) 2>&1`, 60_000);
 }
 
-/** Copies the template once, opens a page on the copy the way Home will, and destroys the copy. */
-async function tryOut(
-  api: SpritesApi,
-  checkpoint: string,
-  say: TemplateSetup["say"],
-): Promise<void> {
+interface Trial {
+  api: SpritesApi;
+  checkpoint: string;
+  folder: string;
+  addresses: string[];
+  say: TemplateSetup["say"];
+}
+
+const NetworkCheck = z
+  .array(z.object({ what: z.string(), ok: z.boolean(), saw: z.string().nullable() }))
+  .min(10);
+
+/**
+ * Copies the template once and destroys the copy. In between, the copy is searched for things it
+ * should not hold, opens a page the way Home will ask, and tries to go where it must not.
+ */
+async function tryOut({ api, checkpoint, folder, addresses, say }: Trial): Promise<void> {
   const name = `${DOUBLE_NAME_PREFIX}trial-${Date.now().toString(36)}`;
   const started = performance.now();
   try {
@@ -105,11 +153,23 @@ async function tryOut(
     say(
       `         a copy took ${seconds(copied - started)}, and its browser service answered ${seconds(ready)} later`,
     );
-    const page = await api.run(HOME.name, visit(name), 90_000);
-    if (!page.includes(`"title":"${HARMLESS_PAGE.title}"`))
-      throw new Error(`The browser on the copy did not open a page: ${page.slice(0, 300)}`);
     const left = await api.run(name, LEFTOVERS, 60_000);
     if (left.trim()) throw new Error(`The template holds things it must not:\n${left}`);
+
+    const check = `cd ${folder} && node packages/puppet/src/check-network.ts`;
+    const [page, network] = await Promise.all([
+      api.run(HOME.name, visit(name), 90_000),
+      api.run(name, [check, HOME.name, ...addresses].join(" "), 60_000),
+    ]);
+    if (!page.includes(`"title":"${HARMLESS_PAGE.title}"`))
+      throw new Error(`The browser on the copy did not open a page: ${page.slice(0, 300)}`);
+    const results = NetworkCheck.parse(JSON.parse(network));
+    const wrong = results.filter(({ ok }) => !ok);
+    if (wrong.length > 0)
+      throw new Error(
+        `The copy's network is not right:\n${wrong.map(({ what, saw }) => `- ${what}: ${saw ?? "nothing answered"}`).join("\n")}`,
+      );
+    say(`         the copy passed all ${results.length} network checks`);
   } finally {
     await api.destroy(name);
   }
@@ -137,7 +197,7 @@ function visit(name: string): string {
 
 /** Lists anything on a fresh copy that looks like a key, a token or the traces of browsing. */
 const LEFTOVERS = [
-  "grep -rIlE 'fm2_[A-Za-z0-9+/=_-]{20}|sk-ant-[A-Za-z0-9_-]{20}|FlyV1 [A-Za-z0-9]{10}' /home/sprite /etc /root --exclude-dir=node_modules --exclude-dir=ms-playwright 2>/dev/null",
-  `find /home/sprite -xdev \\( -name Cookies -o -name History -o -name '.bash_history' \\) 2>/dev/null`,
+  "grep -rIlE 'fm2_[A-Za-z0-9+/=_-]{20}|sk-ant-[A-Za-z0-9_-]{20}|FlyV1 [A-Za-z0-9]{10}' /home/sprite /tmp /etc /root --exclude-dir=node_modules --exclude-dir=ms-playwright 2>/dev/null",
+  `find /home/sprite /tmp -xdev \\( -name Cookies -o -name History -o -name '.bash_history' \\) 2>/dev/null`,
   "true",
 ].join("; ");

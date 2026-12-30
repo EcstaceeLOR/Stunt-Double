@@ -217,7 +217,20 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                       </div>
                     </div>
                   )}
-                  {note?.to === "problem" && <p>{note.message}</p>}
+                  {note?.to === "problem" && (
+                    <div className="choose">
+                      <p>{note.message}</p>
+                      {note.visit && (
+                        <button
+                          type="button"
+                          className="plain"
+                          onClick={() => goTo(`/case/${note.visit ?? ""}`)}
+                        >
+                          Go to that visit
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {note?.to === "reading" && <p>Reading your picture.</p>}
                   {note?.to === "read" && (
                     <p>This is what the picture says. Check it, then send the Double.</p>

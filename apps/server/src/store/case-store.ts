@@ -2,7 +2,7 @@ import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import {
   canMove,
   Case,
-  type CaseId,
+  CaseId,
   type CaseStatus,
   Evidence,
   type EvidenceId,
@@ -118,7 +118,12 @@ export class CaseStore {
     this.#now = now;
   }
 
-  createCase(input: { url: string; message?: string | null }): Case {
+  createCase(input: {
+    url: string;
+    message?: string | null;
+    visitor?: { id: string; network: string };
+    target?: string;
+  }): Case {
     const at = this.#now();
     const created = Case.parse({
       id: newCaseId(),
@@ -132,12 +137,49 @@ export class CaseStore {
     transaction(this.#db, () => {
       this.#db
         .prepare(
-          "INSERT INTO cases (id, status, url, message, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO cases (id, status, url, message, created_at, updated_at, visitor, network, target) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .run(created.id, created.status, created.url, created.message, at, at);
+        .run(
+          created.id,
+          created.status,
+          created.url,
+          created.message,
+          at,
+          at,
+          input.visitor?.id ?? null,
+          input.visitor?.network ?? null,
+          input.target ?? null,
+        );
       this.#recordMove(created.id, null, created.status, at);
     });
     return created;
+  }
+
+  /** How many cases were made since a moment, by one browser or network, or about one site. */
+  casesSince(
+    time: number,
+    by: { visitor: string } | { network: string } | { target: string },
+  ): number {
+    const [column, value] =
+      "visitor" in by
+        ? ["visitor", by.visitor]
+        : "network" in by
+          ? ["network", by.network]
+          : ["target", by.target];
+    const row = this.#db
+      .prepare(`SELECT count(*) AS n FROM cases WHERE ${column} = ? AND created_at >= ?`)
+      .get(value, time);
+    return Number(row?.["n"]);
+  }
+
+  /** The case this browser started that is not over yet, if there is one. */
+  unfinishedFor(visitor: string): CaseId | null {
+    const row = this.#db
+      .prepare(
+        "SELECT id FROM cases WHERE visitor = ? AND status NOT IN ('ready', 'failed', 'cancelled') ORDER BY created_at DESC LIMIT 1",
+      )
+      .get(visitor);
+    return row ? CaseId.parse(row["id"]) : null;
   }
 
   getCase(id: CaseId): Case {

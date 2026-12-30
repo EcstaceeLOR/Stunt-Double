@@ -4,6 +4,7 @@ import type { Hono } from "hono";
 import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
+import { Gate, type Limits } from "./limits/gate.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
 import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
@@ -16,24 +17,31 @@ import { analyse, type AnalyseOptions } from "./verdict/analyse.ts";
 
 export interface Parts
   extends
-    Pick<RunCaseOptions, "decideFor" | "emailDomain" | "limits" | "log">,
+    Pick<RunCaseOptions, "decideFor" | "emailDomain" | "log">,
     Pick<RunQueueOptions, "atOnce" | "onActive">,
     Pick<AnalyseOptions, "judge" | "lookUp">,
     Pick<ApiOptions, "readPicture"> {
   dataDir: string;
+  /** The most the model may cost in a day, in US dollars. */
+  dailyBudgetUsd: number;
+  limits?: Partial<Limits>;
   doubles: Doubles;
   release?: string;
   webDir?: string;
+  /** How far one visit may go. */
+  runLimits: RunCaseOptions["limits"];
 }
 
 export interface StuntDouble {
   app: Hono;
   modelCalls: ModelCallStore;
+  gate: Gate;
   /** Picks up whatever was going on before a restart, then starts taking visits. */
   start: () => Promise<void>;
   close: () => void;
 }
 
+const DAY_MS = 24 * 60 * 60_000;
 const SWEEP_MS = 10 * 60_000;
 
 /** Puts the whole server together. What it can’t make itself, such as Doubles, is passed in. */
@@ -45,13 +53,28 @@ export function assemble(parts: Parts): StuntDouble {
   const feed = new CaseFeed();
   const { changed } = feed;
 
+  const modelCalls = new ModelCallStore(db);
+  const gate = new Gate({
+    store,
+    ...(parts.limits ? { limits: parts.limits } : {}),
+    spentToday: () => modelCalls.since(Date.now() - DAY_MS).costUsd,
+    dailyBudgetUsd: parts.dailyBudgetUsd,
+    pauseFile: join(dataDir, "paused"),
+  });
+
   const conclude = (id: CaseId) => analyse(id, { ...parts, store, files, changed });
   const queue = new RunQueue({
     ...parts,
     store,
     changed,
     run: async (id, cancelled) => {
-      await runCase(id, cancelled, { ...parts, store, files, changed });
+      const shut = gate.shut(store.getCase(id).url);
+      if (shut) {
+        store.moveCase(id, "failed", shut.message);
+        changed(id);
+        return;
+      }
+      await runCase(id, cancelled, { ...parts, limits: parts.runLimits, store, files, changed });
       if (store.getCase(id).status === "analysing") await conclude(id);
     },
   });
@@ -63,8 +86,9 @@ export function assemble(parts: Parts): StuntDouble {
   let sweeping: NodeJS.Timeout | undefined;
 
   return {
-    app: createApp({ ...parts, api: createApi({ ...parts, store, files, queue, feed }) }),
-    modelCalls: new ModelCallStore(db),
+    app: createApp({ ...parts, api: createApi({ ...parts, store, files, queue, feed, gate }) }),
+    modelCalls,
+    gate,
     async start() {
       await sweep();
       queue.start();

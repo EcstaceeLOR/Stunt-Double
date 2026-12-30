@@ -9,6 +9,7 @@ const Env = z.object({
   PERSONA_EMAIL_DOMAIN: z.hostname().default("example.com"),
   MODEL_NAME: z.string().min(1).default("claude-opus-5-6"),
   RUN_BUDGET_USD: z.coerce.number().positive().max(20).default(1),
+  DAILY_BUDGET_USD: z.coerce.number().min(0).max(1000).default(4),
   RUN_MAX_STEPS: z.coerce.number().int().min(1).max(100).default(25),
   RUN_MAX_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
   DOUBLES_AT_ONCE: z.coerce.number().int().min(1).max(20).default(1),
@@ -25,6 +26,8 @@ export interface Config {
   personaEmailDomain: string;
   modelName: string;
   runBudgetUsd: number;
+  /** Once a day has cost this much, only practice visits go on. */
+  dailyBudgetUsd: number;
   runLimits: { steps: number; seconds: number };
   /** How many Doubles there may be at once, and the file that lets Home make them. */
   doubles: { atOnce: number; accessFile: string };
@@ -54,6 +57,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     personaEmailDomain: data.PERSONA_EMAIL_DOMAIN,
     modelName: data.MODEL_NAME,
     runBudgetUsd: data.RUN_BUDGET_USD,
+    dailyBudgetUsd: data.DAILY_BUDGET_USD,
     runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
     doubles: { atOnce: data.DOUBLES_AT_ONCE, accessFile: resolve(data.DOUBLES_FILE) },
     release: data.RELEASE,

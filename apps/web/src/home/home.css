@@ -168,6 +168,7 @@
 .long .words {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin-top: -100vh;
   margin-top: -100svh;
@@ -225,7 +226,7 @@ body:has(.long) .top {
   }
   .panel h1,
   .panel h2 {
-    font-size: clamp(2.0625rem, 10.4vw, 3.5rem);
+    font-size: min(10.4vw, 3.5rem);
   }
   .panel p {
     margin-top: 12px;

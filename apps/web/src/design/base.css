@@ -22,6 +22,9 @@ select,
 textarea {
   font: inherit;
 }
+select {
+  max-width: 100%;
+}
 button {
   cursor: pointer;
 }

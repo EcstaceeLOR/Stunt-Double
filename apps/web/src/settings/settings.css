@@ -6,7 +6,7 @@
 }
 .pick legend {
   padding: 0;
-  font: 400 clamp(1.625rem, 2.8vw, 2.375rem) / 1.08 var(--display);
+  font: 400 clamp(min(1.625rem, 8vw), 2.8vw, 2.375rem) / 1.08 var(--display);
 }
 .pick div {
   display: flex;

@@ -141,8 +141,9 @@ const outOfReach = (page: Page) =>
     const all = document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea");
     for (const one of all) {
       if (!one.checkVisibility() || getComputedStyle(one).opacity === "0") continue;
-      one.scrollIntoView({ block: "center", behavior: "instant" });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Going there with the keyboard has to be enough. On the first page it also rides along.
+      one.focus();
+      await new Promise((resolve) => setTimeout(resolve, 50));
       const { left, right, top, bottom } = one.getBoundingClientRect();
       const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
       if (left < 0 || right > innerWidth + 1 || !hit || !(one.contains(hit) || hit.contains(one)))

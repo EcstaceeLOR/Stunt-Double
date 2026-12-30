@@ -118,7 +118,7 @@ function setUpQueue(atOnce: number) {
         store,
         files,
         doubles,
-        decideFor: (run) => decideFor(run),
+        decideFor: (run, visit) => decideFor(run, visit),
         emailDomain: "example.com",
         limits,
         changed: note,

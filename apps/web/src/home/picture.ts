@@ -2,6 +2,13 @@ import { readScreenshot } from "../api.ts";
 
 export type Reading = { text: string } | { problem: string };
 
+/** The library’s own types describe it as Node would load it, not as a browser does. */
+type ReadCode = (
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+) => { data: string } | null;
+
 const TOO_BIG = 25 * 1024 * 1024;
 /** Big enough to read small print on a phone screenshot. */
 const LONGEST_SIDE = 1568;
@@ -25,7 +32,7 @@ export async function readPicture(file: File): Promise<Reading> {
   picture.close();
 
   // A QR code is read right here, so that picture never leaves the phone.
-  const { default: readCode } = await import("jsqr");
+  const { default: readCode } = (await import("jsqr")) as unknown as { default: ReadCode };
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const code = readCode(data, width, height);
   if (code?.data.trim()) return { text: code.data.trim() };

@@ -42,7 +42,7 @@ test("scrolling rides past every scene, and the last one leads back to the box",
 
 test("tabbing to a later scene rides there", async () => {
   const { page } = await site.open({ viewport: { width: 1280, height: 800 } });
-  await page.getByRole("button", { name: "Send the Double" }).focus();
+  await page.getByRole("button", { name: "Try one of our traps" }).focus();
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Check a message");
   const heading = page.getByRole("heading", { name: SCENES.at(-1)!.title });
@@ -115,7 +115,9 @@ test("a QR code is read on the spot, and a screenshot is sent off to be read", a
   expect(pictures).toHaveLength(0);
 
   await picker.setInputFiles(png(await page.screenshot()));
-  await expect.poll(() => box.inputValue()).toContain("https://bank-login.example.com/");
+  await expect
+    .poll(() => box.inputValue(), { timeout: 15_000 })
+    .toContain("https://bank-login.example.com/");
   expect(Buffer.from(pictures[0]!.subarray(0, 2)).toString("hex")).toBe("ffd8");
 
   await picker.setInputFiles(png(Buffer.from("not a picture")));

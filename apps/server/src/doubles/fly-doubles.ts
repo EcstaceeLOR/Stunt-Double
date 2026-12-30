@@ -9,9 +9,9 @@ import {
   SpritesError,
   TEMPLATE,
 } from "@stunt-double/shared/sprites";
-import { type Double, DoubleLostError } from "../agent/visit.ts";
+import { DoubleLostError } from "../agent/visit.ts";
 import { DoubleClient } from "./double-client.ts";
-import type { Doubles } from "./doubles.ts";
+import type { Doubles, FilmingDouble } from "./doubles.ts";
 
 export interface FlyDoublesOptions {
   /** Written by `npm run fly:template`. */
@@ -43,7 +43,7 @@ export class FlyDoubles implements Doubles {
     await this.#patiently(() => api.copy(TEMPLATE.name, template, name));
   }
 
-  async wake(name: string, signal: AbortSignal): Promise<Double> {
+  async wake(name: string, signal: AbortSignal): Promise<FilmingDouble> {
     const { fetch: send = fetch, pauseMs = 1000 } = this.#options;
     const address = `http://${PUPPET_SERVICE}--${name}.sprite.internal`;
     const giveUp = AbortSignal.any([signal, AbortSignal.timeout(WAKE_MS)]);

@@ -71,6 +71,7 @@ export function collectElements(limit: number): { found: FoundElement[]; nodes: 
         filled: isChoice ? input.checked : type !== null && !isButton && input.value.length > 0,
         disabled: input.disabled || el.getAttribute("aria-disabled") === "true",
         onScreen: box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth,
+        box: { x: box.x, y: box.y, width: box.width, height: box.height },
         options:
           tag === "SELECT"
             ? Array.from((el as HTMLSelectElement).options, (o) => clean(o.text, 100)).slice(0, 40)

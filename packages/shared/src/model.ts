@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CaseStatus } from "./lifecycle.ts";
 import { Persona } from "./persona.ts";
+import { Box } from "./puppet.ts";
 
 const id = <P extends string>(prefix: P) =>
   z.templateLiteral([prefix, "_", z.string().regex(/^[A-Za-z0-9_-]{22}$/)]);
@@ -103,6 +104,15 @@ export const Step = z.object({
   pageTitle: z.string().max(500),
   requested: z.array(RequestedItem),
   handedOver: z.array(RequestedItem),
+  /** What it was done to, so the replay can point at it. */
+  target: z
+    .object({
+      label: z.string().max(200),
+      box: Box.nullable(),
+      /** The made-up answer that was typed or chosen. */
+      typed: z.string().max(200).nullable(),
+    })
+    .nullable(),
   /** Set when a rule of engagement refused the action. */
   blockedBy: z.string().max(60).nullable(),
 });

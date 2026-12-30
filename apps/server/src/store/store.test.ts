@@ -36,6 +36,7 @@ const step = {
   requested: ["card_number" as const],
   handedOver: [],
   blockedBy: null,
+  target: { label: "Pay £1.99", box: { x: 1, y: 2, width: 30, height: 40 }, typed: null },
 };
 
 test("a new case is received and its journey is recorded", () => {

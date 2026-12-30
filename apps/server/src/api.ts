@@ -1,22 +1,28 @@
-import { CaseId, CaseView, isFinal, NewCase, RunView } from "@stunt-double/shared";
+import { open } from "node:fs/promises";
+import { Readable } from "node:stream";
+import { CaseId, CaseView, EvidenceId, isFinal, NewCase, RunView } from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink } from "./links/check-link.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
+import type { EvidenceFiles } from "./store/evidence-files.ts";
 import { type CaseStore, IllegalMoveError, NotFoundError } from "./store/case-store.ts";
 
 export interface ApiOptions {
   store: CaseStore;
+  files: EvidenceFiles;
   queue: RunQueue;
   feed: CaseFeed;
 }
 
 /** Often enough that no proxy on the way thinks the connection has died. */
 const HEARTBEAT_MS = 15_000;
+/** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
+const SHOWN = new Set(["screenshot", "video"]);
 
-export function createApi({ store, queue, feed }: ApiOptions): Hono {
+export function createApi({ store, files, queue, feed }: ApiOptions): Hono {
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {
@@ -30,6 +36,7 @@ export function createApi({ store, queue, feed }: ApiOptions): Hono {
           ...run,
           stages: store.stages(run.id),
           steps: store.steps(run.id),
+          media: store.evidence(run.id).filter(({ kind }) => SHOWN.has(kind)),
         }),
       ),
       verdict: store.verdict(id),
@@ -66,6 +73,33 @@ export function createApi({ store, queue, feed }: ApiOptions): Hono {
   });
 
   api.get("/cases/:id", (c) => c.json(view(idIn(c))));
+
+  /** Pictures and videos. Phones only play a video that can be asked for in parts. */
+  api.get("/cases/:id/media/:media", async (c) => {
+    const caseId = idIn(c);
+    const id = EvidenceId.safeParse(c.req.param("media"));
+    if (!id.success) throw new NotFoundError("No such evidence");
+    const item = store.getEvidence(id.data);
+    if (!SHOWN.has(item.kind) || store.getRun(item.runId).caseId !== caseId)
+      throw new NotFoundError("No such evidence");
+
+    const part = readRange(c.req.header("range"), item.bytes);
+    if (part === "outside") return c.body(null, 416, { "content-range": `bytes */${item.bytes}` });
+    const { start, end } = part ?? { start: 0, end: item.bytes - 1 };
+    const file = await open(files.path(item.sha256));
+    return c.body(
+      Readable.toWeb(file.createReadStream({ start, end })) as ReadableStream,
+      part ? 206 : 200,
+      {
+        "content-type": item.mediaType,
+        "content-length": String(end - start + 1),
+        "accept-ranges": "bytes",
+        // It is named after its content, so it can never change.
+        "cache-control": "private, max-age=86400, immutable",
+        ...(part ? { "content-range": `bytes ${start}-${end}/${item.bytes}` } : {}),
+      },
+    );
+  });
 
   /** The person agrees that opening the link could do something by itself. */
   api.post("/cases/:id/confirm", (c) => {
@@ -123,4 +157,16 @@ export function createApi({ store, queue, feed }: ApiOptions): Hono {
     throw error;
   });
   return api;
+}
+
+/** Reads a header such as `bytes=0-1023`. Asking for several parts at once gets the whole file. */
+function readRange(
+  header: string | undefined,
+  size: number,
+): { start: number; end: number } | "outside" | null {
+  const [, from = "", to = ""] = /^bytes=(\d*)-(\d*)$/.exec(header ?? "") ?? [];
+  if (!from && !to) return null;
+  const start = from ? Number(from) : Math.max(0, size - Number(to));
+  const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
+  return start > end ? "outside" : { start, end };
 }

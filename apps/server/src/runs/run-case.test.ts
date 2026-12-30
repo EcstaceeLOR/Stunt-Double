@@ -1,6 +1,9 @@
 import { RANGE_SITES } from "@stunt-double/range";
 import type { CaseId } from "@stunt-double/shared";
-import { beforeEach, expect, test } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeEach, expect, test } from "vitest";
 import { PaperDouble, simpleVisitor } from "../agent/training.ts";
 import { type Decide, DoubleLostError } from "../agent/visit.ts";
 import type { Doubles } from "../doubles/doubles.ts";
@@ -8,11 +11,52 @@ import { createLog } from "../log.ts";
 import { ModelUnavailableError } from "../model/model-client.ts";
 import { CaseStore } from "../store/case-store.ts";
 import { openDatabase } from "../store/database.ts";
+import { EvidenceFiles } from "../store/evidence-files.ts";
 import { runCase, type RunCaseOptions } from "./run-case.ts";
 import { RunQueue } from "./run-queue.ts";
 
 const parcel = RANGE_SITES.find((site) => site.id === "parcel-fee");
 if (!parcel) throw new Error("The parcel practice site is missing");
+
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const WEBM = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+
+/** A practice Double that films, and that can be lost after a number of actions. */
+class FilmingPaperDouble extends PaperDouble {
+  readonly #lostAfter: number;
+  #done = 0;
+  constructor(lostAfter: number) {
+    super(parcel as NonNullable<typeof parcel>);
+    this.#lostAfter = lostAfter;
+  }
+  override async visit() {
+    return { ...(await super.visit()), screenshot: JPEG.toString("base64") };
+  }
+  override async act(...[action]: Parameters<PaperDouble["act"]>) {
+    if (this.#done++ >= this.#lostAfter) throw new DoubleLostError("It is gone");
+    return { ...(await super.act(action)), screenshot: JPEG.toString("base64") };
+  }
+  finish() {
+    return Promise.resolve({
+      at: 9000,
+      events: [],
+      recordings: [
+        { file: "video-0.webm", at: 5 },
+        { file: "video-1.webm", at: 700 },
+      ],
+    });
+  }
+  recording(file: string) {
+    // The second one is not a video at all.
+    return Promise.resolve(file === "video-0.webm" ? WEBM : Buffer.from("<script>"));
+  }
+}
+
+const dir = mkdtempSync(join(tmpdir(), "stunt-double-run-"));
+const files = new EvidenceFiles(dir);
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
 
 /** Keeps count of its Doubles, the way Fly would. */
 class PretendDoubles implements Doubles {
@@ -20,6 +64,7 @@ class PretendDoubles implements Doubles {
   readonly made: string[] = [];
   most = 0;
   wakes = true;
+  lostAfter = Infinity;
 
   template() {
     return Promise.resolve("puppet-1");
@@ -32,7 +77,7 @@ class PretendDoubles implements Doubles {
   }
   wake() {
     if (!this.wakes) return Promise.reject(new DoubleLostError("It did not wake up"));
-    return Promise.resolve(new PaperDouble(parcel as NonNullable<typeof parcel>));
+    return Promise.resolve(new FilmingPaperDouble(this.lostAfter));
   }
   list() {
     return Promise.resolve([...this.alive]);
@@ -70,6 +115,7 @@ function setUpQueue(atOnce: number) {
     run: (id, cancelled) =>
       runCase(id, cancelled, {
         store,
+        files,
         doubles,
         decideFor: (run) => decideFor(run),
         emailDomain: "example.com",
@@ -96,13 +142,41 @@ test("a visit goes all the way through, and its Double is destroyed", async () =
   queue.start();
   await ended(id);
   expect(store.getCase(id).status).toBe("analysing");
-  expect(stages(id)).toEqual([["copying", "waking", "visiting", "destroying", "destroyed"]]);
+  expect(stages(id)).toEqual([
+    ["copying", "waking", "visiting", "saving", "destroying", "destroyed"],
+  ]);
   const [run] = store.runs(id);
   expect(run).toMatchObject({ stopReason: "goal_reached", templateVersion: "puppet-1" });
   expect(store.steps(run?.id ?? "run_").length).toBeGreaterThan(5);
   expect(doubles.alive.size).toBe(0);
   // Every step and stage is announced as it happens.
   expect(changed.get(id)).toBeGreaterThan(10);
+});
+
+test("every page is kept with its picture, and the video starts on the same clock", async () => {
+  const id = submit();
+  queue.start();
+  await ended(id);
+  const run = store.runs(id)[0]?.id ?? "run_";
+  const kept = store.evidence(run);
+  const pictures = kept.filter(({ kind }) => kind === "screenshot").map(({ at }) => at);
+  // Each step has the picture of the page it was decided on.
+  expect(pictures).toEqual(expect.arrayContaining(store.steps(run).map(({ at }) => at)));
+  // The file that only claimed to be a video was refused.
+  expect(kept.filter(({ kind }) => kind === "video")).toMatchObject([{ at: 5, bytes: 4 }]);
+  expect(store.steps(run).some((step) => step.target?.typed?.startsWith("4"))).toBe(true);
+});
+
+test("losing the Double in the middle keeps everything up to then", async () => {
+  doubles.lostAfter = 3;
+  const id = submit();
+  queue.start();
+  await ended(id);
+  const run = store.runs(id)[0];
+  expect(run?.stopReason).toBe("double_lost");
+  expect(store.getCase(id).status).toBe("analysing");
+  expect(store.steps(run?.id ?? "run_").length).toBe(4);
+  expect(store.evidence(run?.id ?? "run_").filter((e) => e.kind === "screenshot")).toHaveLength(4);
 });
 
 test("the Double is destroyed when it never wakes up", async () => {

@@ -71,6 +71,7 @@ const toStep = (r: Row): Step =>
     requested: json(r["requested"]),
     handedOver: json(r["handed_over"]),
     blockedBy: r["blocked_by"],
+    target: json(r["target"] ?? "null"),
   });
 
 const toEvidence = (r: Row): Evidence =>
@@ -263,7 +264,7 @@ export class CaseStore {
     const step = Step.parse({ ...input, id: newStepId(), index });
     this.#db
       .prepare(
-        "INSERT INTO steps (id, run_id, step_index, at, note, action, page_url, page_title, requested, handed_over, blocked_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO steps (id, run_id, step_index, at, note, action, page_url, page_title, requested, handed_over, blocked_by, target) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         step.id,
@@ -277,6 +278,7 @@ export class CaseStore {
         JSON.stringify(step.requested),
         JSON.stringify(step.handedOver),
         step.blockedBy,
+        step.target && JSON.stringify(step.target),
       );
     return step;
   }

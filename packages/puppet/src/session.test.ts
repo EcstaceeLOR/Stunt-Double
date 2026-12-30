@@ -175,7 +175,11 @@ test("follows new tabs and sees inside frames", async () => {
 
   start();
   seen = await open("/frame");
-  expect(find(seen, "Card number")).toMatchObject({ frame: `${base}/form`, leadsTo: null });
+  expect(find(seen, "Card number")).toMatchObject({
+    frame: `${base}/form`,
+    leadsTo: null,
+    box: null,
+  });
   seen = await session.act({ do: "type", ref: find(seen, "Card number").ref, text: "4111" });
   expect(find(seen, "Card number").filled).toBe(true);
 });

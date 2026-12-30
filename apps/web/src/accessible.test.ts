@@ -191,6 +191,9 @@ test.each([
       await sendTo(page, "parcel-fee");
       await verdict(page);
       await look("verdict");
+      await page.goto(page.url() + "/report");
+      await page.getByLabel("Your report").waitFor();
+      await look("report");
       for (const path of ["visits", "phone", "settings", "privacy"]) {
         await page.goto(site.address + path);
         await look(path);

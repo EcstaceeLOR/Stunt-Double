@@ -19,6 +19,7 @@ const element = (changes: Partial<PageElement> = {}): PageElement => ({
   filled: false,
   disabled: false,
   onScreen: true,
+  box: null,
   options: [],
   leadsTo: null,
   frame: null,

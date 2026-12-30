@@ -1,4 +1,5 @@
 import type { CaseId, CaseStatus, RunId, Stage } from "@stunt-double/shared";
+import { Recorder } from "../evidence/recorder.ts";
 import { type Decide, runVisit, type VisitEnd, type VisitOptions } from "../agent/visit.ts";
 import { type Doubles, newDoubleName } from "../doubles/doubles.ts";
 import { checkLink } from "../links/check-link.ts";
@@ -6,9 +7,11 @@ import type { Log } from "../log.ts";
 import { likelyCountry } from "../personas/country.ts";
 import { makePersona } from "../personas/persona.ts";
 import type { CaseStore } from "../store/case-store.ts";
+import type { EvidenceFiles } from "../store/evidence-files.ts";
 
 export interface RunCaseOptions {
   store: CaseStore;
+  files: EvidenceFiles;
   doubles: Doubles;
   decideFor: (run: RunId) => Decide;
   emailDomain: string;
@@ -49,6 +52,18 @@ export async function runCase(
     changed(id);
   };
 
+  const recorder = new Recorder({
+    store,
+    files: options.files,
+    runId: run.id,
+    saved: () => {
+      changed(id);
+    },
+    onProblem: (problem) => {
+      log.warn(`${run.id}: ${problem}`);
+    },
+  });
+
   const visit = async (): Promise<End> => {
     try {
       enter("copying");
@@ -58,7 +73,7 @@ export async function runCase(
       enter("waking");
       const double = await doubles.wake(name, cancelled);
       enter("visiting");
-      return await runVisit({
+      const end = await runVisit({
         double,
         decide: options.decideFor(run.id),
         persona,
@@ -70,11 +85,20 @@ export async function runCase(
         },
         limits: options.limits,
         cancelled,
+        onPage: (page) => {
+          recorder.page(page);
+        },
         onStep: (step) => {
           store.addStep({ ...step, runId: run.id });
           changed(id);
         },
       });
+      if (!cancelled.aborted && end.reason !== "double_lost") {
+        enter("saving");
+        const summary = await double.finish().catch(() => null);
+        if (summary) await recorder.videos(summary, (file) => double.recording(file));
+      }
+      return end;
     } catch (error) {
       if (cancelled.aborted) return { reason: "cancelled", error: null };
       return { reason: "double_lost", error: error as Error };
@@ -85,6 +109,7 @@ export async function runCase(
   try {
     end = await visit();
   } finally {
+    await recorder.done();
     enter("destroying");
     try {
       await doubles.destroy(name);

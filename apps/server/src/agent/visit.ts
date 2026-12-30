@@ -48,6 +48,8 @@ export interface VisitOptions {
   persona: Persona;
   request: VisitRequest;
   limits: { steps: number; seconds: number };
+  /** Called with every page as soon as it has been seen. */
+  onPage?: (page: Observation) => void;
   /** Called once for each step, with the page it was decided on. */
   onStep: (step: VisitStep, page: Observation) => void;
   /** The person who asked can stop the visit at any time. */
@@ -89,6 +91,7 @@ export async function runVisit(options: VisitOptions): Promise<VisitEnd> {
 
   try {
     page = await unless(stop, double.visit(request));
+    options.onPage?.(page);
     if (page.problem !== null && page.elements.length === 0 && page.text.trim() === "")
       return end("site_unreachable");
 
@@ -99,7 +102,14 @@ export async function runVisit(options: VisitOptions): Promise<VisitEnd> {
         decide({ page: seen, past, stepsLeft: limits.steps - taken }, stop),
       );
       const { next } = decision;
-      const save = (note: string, handedOver: RequestedItem[], blockedBy: string | null) =>
+      const target =
+        "ref" in next ? seen.elements.find((element) => element.ref === next.ref) : undefined;
+      const save = (
+        note: string,
+        handedOver: RequestedItem[],
+        blockedBy: string | null,
+        typed: string | null = null,
+      ) =>
         onStep(
           {
             at: seen.at,
@@ -110,6 +120,7 @@ export async function runVisit(options: VisitOptions): Promise<VisitEnd> {
             requested: [...new Set(decision.asks_for)],
             handedOver,
             blockedBy,
+            target: target ? { label: target.label, box: target.box, typed } : null,
           },
           seen,
         );
@@ -136,10 +147,14 @@ export async function runVisit(options: VisitOptions): Promise<VisitEnd> {
       let failed = true;
       try {
         page = await unless(stop, double.act(ruling.action));
+        options.onPage?.(page);
         failed = page.problem !== null;
       } finally {
         // Saved even when the Double is lost half way, so the replay shows what it was doing.
-        save(decision.note, ruling.handsOver && !failed ? [ruling.handsOver] : [], null);
+        const { action, handsOver } = ruling;
+        const typed =
+          action.do === "type" ? action.text : action.do === "select" ? action.option : null;
+        save(decision.note, handsOver && !failed ? [handsOver] : [], null, failed ? null : typed);
       }
       past.push({ note: decision.note, action: describe(next), trouble: page.problem });
     }

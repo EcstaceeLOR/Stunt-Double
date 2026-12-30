@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { CaseStatus } from "./lifecycle.ts";
 import { LinkCheck } from "./link.ts";
-import { Case, Run, Step, Verdict } from "./model.ts";
+import { Case, Evidence, Run, Step, Verdict } from "./model.ts";
 
 /** The short life of a Double, in order. */
-export const Stage = z.enum(["copying", "waking", "visiting", "destroying", "destroyed"]);
+export const Stage = z.enum(["copying", "waking", "visiting", "saving", "destroying", "destroyed"]);
 export type Stage = z.infer<typeof Stage>;
 
 export const StageEntry = z.object({ stage: Stage, at: z.number().int().nonnegative() });
@@ -13,6 +13,8 @@ export type StageEntry = z.infer<typeof StageEntry>;
 export const RunView = Run.omit({ caseId: true, doubleName: true }).extend({
   stages: z.array(StageEntry),
   steps: z.array(Step.omit({ runId: true })),
+  /** Pictures and videos. A picture belongs to the step with the same time. */
+  media: z.array(Evidence.pick({ id: true, kind: true, at: true })),
 });
 export type RunView = z.infer<typeof RunView>;
 

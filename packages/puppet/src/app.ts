@@ -22,7 +22,12 @@ const digest = (text: string) => createHash("sha256").update(text).digest();
  * The HTTP service that runs on a Double and drives its browser. The first caller claims it with a
  * one-run secret, before any browser exists, and every later request must carry that secret.
  */
-export function createPuppet(options: SessionOptions): Hono {
+export function createPuppet(
+  options: SessionOptions & {
+    /** Called once, when Home has claimed this Double and a visit is about to start. */
+    onClaimed?: () => void;
+  },
+): Hono {
   const app = new Hono();
   let secret: Buffer | undefined;
   let session: Session | undefined;
@@ -46,6 +51,7 @@ export function createPuppet(options: SessionOptions): Hono {
     if (!claim.success) return c.json({ error: "invalid_request" }, 400);
     if (secret) return c.json({ error: "already_claimed" }, 409);
     secret = digest(claim.data.secret);
+    options.onClaimed?.();
     return c.json({ ok: true });
   });
 

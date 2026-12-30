@@ -28,6 +28,15 @@ export const PuppetAction = z.discriminatedUnion("do", [
 ]);
 export type PuppetAction = z.infer<typeof PuppetAction>;
 
+/** Where something is on the visible part of the page, in the same pixels as the screenshot. */
+export const Box = z.object({
+  x: z.number(),
+  y: z.number(),
+  width: z.number().nonnegative(),
+  height: z.number().nonnegative(),
+});
+export type Box = z.infer<typeof Box>;
+
 export const PageElement = z.object({
   ref,
   role: z.enum(["link", "button", "field", "choice", "menu"]),
@@ -40,6 +49,8 @@ export const PageElement = z.object({
   filled: z.boolean(),
   disabled: z.boolean(),
   onScreen: z.boolean(),
+  /** Unknown for anything on a page inside this one. */
+  box: Box.nullable(),
   options: z.array(z.string().max(100)).max(40),
   /** For links: the address behind it, whatever its label says. */
   leadsTo: z.string().max(500).nullable(),

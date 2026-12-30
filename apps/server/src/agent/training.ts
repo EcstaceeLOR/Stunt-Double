@@ -119,6 +119,7 @@ export class PaperDouble implements Double {
       filled: false,
       disabled: false,
       onScreen: true,
+      box: null,
       options: [],
       leadsTo: null,
       frame: null,

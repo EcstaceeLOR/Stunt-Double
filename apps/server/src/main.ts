@@ -17,6 +17,7 @@ import { RunQueue } from "./runs/run-queue.ts";
 import { recoverInterrupted, sweepStrays } from "./runs/strays.ts";
 import { CaseStore } from "./store/case-store.ts";
 import { openDatabase } from "./store/database.ts";
+import { EvidenceFiles } from "./store/evidence-files.ts";
 import { ModelCallStore } from "./store/model-calls.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -27,6 +28,7 @@ const onSprite = Boolean(process.env["SPRITE_NAME"]);
 
 const db = openDatabase(join(config.dataDir, "stunt-double.db"));
 const store = new CaseStore(db);
+const files = new EvidenceFiles(join(config.dataDir, "evidence"));
 const modelCalls = new ModelCallStore(db);
 const feed = new CaseFeed();
 const doubles = new FlyDoubles({ accessFile: config.doubles.accessFile });
@@ -60,6 +62,7 @@ const queue = new RunQueue({
   run: (id, cancelled) =>
     runCase(id, cancelled, {
       store,
+      files,
       doubles,
       decideFor: (runId) => {
         const context = { runId, budget: new Budget(config.runBudgetUsd) };
@@ -87,7 +90,7 @@ const sweep = () =>
 
 const webDir = join(import.meta.dirname, "../../web/dist");
 const app = createApp({
-  api: createApi({ store, queue, feed }),
+  api: createApi({ store, files, queue, feed }),
   release: config.release,
   ...(existsSync(webDir) ? { webDir } : {}),
 });

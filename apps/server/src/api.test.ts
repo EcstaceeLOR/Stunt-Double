@@ -1,11 +1,15 @@
 import { CaseView } from "@stunt-double/shared";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Hono } from "hono";
-import { beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApi } from "./api.ts";
 import { createLog } from "./log.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { RunQueue } from "./runs/run-queue.ts";
 import { CaseStore } from "./store/case-store.ts";
+import { EvidenceFiles } from "./store/evidence-files.ts";
 import { newCaseId } from "./store/ids.ts";
 import { openDatabase } from "./store/database.ts";
 
@@ -14,10 +18,17 @@ let store: CaseStore;
 let feed: CaseFeed;
 /** Ends the visit that is going on. */
 let finishVisit: () => void;
+let dir: string;
+let files: EvidenceFiles;
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
 
 beforeEach(() => {
   store = new CaseStore(openDatabase(":memory:"));
   feed = new CaseFeed();
+  dir = mkdtempSync(join(tmpdir(), "stunt-double-api-"));
+  files = new EvidenceFiles(dir);
   const queue = new RunQueue({
     store,
     atOnce: 1,
@@ -31,7 +42,7 @@ beforeEach(() => {
       feed.changed(id);
     },
   });
-  api = createApi({ store, queue, feed });
+  api = createApi({ store, files, queue, feed });
 });
 
 const post = (path: string, body?: object, headers: Record<string, string> = {}) =>
@@ -87,4 +98,37 @@ test("the live page gets the present state first, then each change, then ends", 
     .filter((line) => line.startsWith("data: "))
     .map((line) => CaseView.parse(JSON.parse(line.slice(6))).status);
   expect(seen).toEqual(["running", "failed"]);
+});
+
+test("pictures and videos can be fetched in parts, but only as part of their own case", async () => {
+  const { id } = await submit("https://parcel-redelivery.top/pay");
+  const run = store.startRun(id, { name: "d", templateVersion: "v", persona: null });
+  const keep = async (kind: "video" | "page_text", text: string) =>
+    store.addEvidence({
+      runId: run.id,
+      stepId: null,
+      kind,
+      at: 0,
+      mediaType: kind === "video" ? "video/webm" : "application/json",
+      ...(await files.put(Buffer.from(text))),
+    });
+  const video = await keep("video", "0123456789");
+  const words = await keep("page_text", "{}");
+  const get = (path: string, range?: string) =>
+    api.request(path, range ? { headers: { range } } : {});
+  const path = `/cases/${id}/media/${video.id}`;
+
+  expect(await (await get(path)).text()).toBe("0123456789");
+  const part = await get(path, "bytes=2-4");
+  expect([part.status, part.headers.get("content-range"), await part.text()]).toEqual([
+    206,
+    "bytes 2-4/10",
+    "234",
+  ]);
+  expect(await (await get(path, "bytes=7-")).text()).toBe("789");
+  expect((await get(path, "bytes=90-")).status).toBe(416);
+
+  const other = await submit("https://parcel-redelivery.top/pay");
+  expect((await get(`/cases/${other.id}/media/${video.id}`)).status).toBe(404);
+  expect((await get(`/cases/${id}/media/${words.id}`)).status).toBe(404);
 });

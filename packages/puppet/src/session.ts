@@ -445,6 +445,8 @@ export class Session {
           ...(item as object),
           ref,
           frame: frame?.address ?? null,
+          // An inner page counts from its own corner, which is not where the picture starts.
+          ...(frame?.address ? { box: null } : {}),
         });
         if (!checked.success) continue;
         listed.push(checked.data);

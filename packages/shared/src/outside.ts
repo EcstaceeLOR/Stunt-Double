@@ -55,8 +55,8 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
   {
     name: "Public records of web addresses",
     reachedAt: ["rdap.org"],
-    gets: "The name of the site, such as example.com. Not the rest of the link.",
-    why: "They say when the site was registered. Most scam sites are only days old.",
+    gets: "The name of the site, such as example.com, and the number of the computer it’s on. Not the rest of the link.",
+    why: "They say when the site was registered, and who can take it down.",
   },
 ];
 

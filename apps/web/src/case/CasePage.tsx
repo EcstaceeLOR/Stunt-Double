@@ -45,6 +45,22 @@ export function CasePage({ id, ...look }: Look & { id: string }) {
       over={over}
       riding={view?.status === "running"}
       progress={waiting && <Stages view={view} />}
+      others={
+        view?.verdict?.outcome === "scam" && (
+          <section className="reasons">
+            <h2>Stop it for everyone else.</h2>
+            <p className="film-note">
+              The companies behind this page can switch it off. We’ve written the report for them,
+              and you decide whether to send it.
+            </p>
+            <div className="after">
+              <Go className="plain" to={`/case/${id}/report`}>
+                Read the report
+              </Go>
+            </div>
+          </section>
+        )
+      }
       end={
         <>
           <a className="plain" href={`/api/cases/${id}/download`} download>

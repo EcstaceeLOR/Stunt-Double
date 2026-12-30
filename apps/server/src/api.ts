@@ -11,6 +11,7 @@ import {
   NewShare,
   RunView,
   type PastVisit,
+  Takedown,
 } from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -26,6 +27,8 @@ import { onlyThePicture } from "./pictures/read-picture.ts";
 import { forget } from "./privacy/forget.ts";
 import { zip, type ZipEntry } from "./privacy/zip.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
+import { type FindContacts, findContacts } from "./takedown/contacts.ts";
+import { writeReport } from "./takedown/report.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
 import { mainRun } from "./signals/main-run.ts";
 import { sendMedia } from "./sharing/media.ts";
@@ -47,6 +50,8 @@ export interface ApiOptions {
   voices: Voices;
   /** Tells people that their visit is over. Left out where nothing can be sent. */
   notices?: Notices;
+  /** Looks up who can take a site down. */
+  contactsOf?: FindContacts;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
@@ -66,6 +71,7 @@ const SHOWN = new Set(["screenshot", "video", "voice"]);
 export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
+  const { contactsOf = findContacts() } = options;
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {
@@ -206,6 +212,14 @@ export function createApi(options: ApiOptions): Hono {
       throw new NotFoundError("No such evidence");
     return item;
   };
+
+  /** Only words. It is the person who sends it, from their own email. */
+  api.get("/cases/:id/report", async (c) => {
+    const report = writeReport(view(idIn(c)));
+    if (!report) return c.json({ error: "no_report" }, 409);
+    const contacts = report.practice ? [] : await contactsOf(new URL(report.page).hostname);
+    return c.json(Takedown.parse({ ...report, contacts }));
+  });
 
   /** Exactly what others would see, so its owner can look before there is a link. */
   api.get("/cases/:id/shared", (c) => c.json(sharedVisit(view(idIn(c)))));

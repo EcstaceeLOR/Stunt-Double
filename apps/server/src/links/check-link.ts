@@ -126,6 +126,16 @@ export function officialOwner(host: string): string | null {
   return RESTRICTED_ENDINGS.find(([ending]) => ending.test(host))?.[1] ?? null;
 }
 
+/** Whole words only, so that "Pineapple" is not Apple. */
+const mentions = (text: string, name: string): boolean =>
+  new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}]|$)`, "iu").test(
+    text,
+  );
+
+/** The well-known organisation that a text names, or null. */
+export const organisationNamed = (text: string): string | null =>
+  ORGANISATIONS.find(({ name }) => mentions(text, name))?.name ?? null;
+
 // Services that only pass visitors on. The address inside is the one that matters.
 const WRAPPERS: { site: string; path: RegExp; keys: string[] }[] = [
   { site: "google.com", path: /^\/url$/, keys: ["q", "url"] },

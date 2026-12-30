@@ -62,6 +62,23 @@ export const CaseView = Case.omit({ message: true }).extend({
 });
 export type CaseView = z.infer<typeof CaseView>;
 
+/** A report that gets a scam page taken down. The person sends it, never Stunt Double. */
+export const Takedown = z.object({
+  /** It was one of our own traps, so there is nobody to send it to. */
+  practice: z.boolean(),
+  /** The page that did the harm, to put into a form and never to open. */
+  page: z.string(),
+  subject: z.string(),
+  text: z.string(),
+  /** Who can switch it off, as far as the public registers say. */
+  contacts: z.array(
+    z.object({ role: z.enum(["host", "registrar"]), name: z.string().max(100), email: z.email() }),
+  ),
+  /** The company it pretends to be, with a site that is really theirs. */
+  brand: z.object({ name: z.string(), site: z.string() }).nullable(),
+});
+export type Takedown = z.infer<typeof Takedown>;
+
 /** One of a person's own visits, as it hangs on the wall of past ones. */
 export const PastVisit = Case.pick({ id: true, status: true, createdAt: true }).extend({
   host: z.string(),

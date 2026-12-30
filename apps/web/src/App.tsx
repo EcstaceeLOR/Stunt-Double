@@ -10,6 +10,7 @@ import { usePath } from "./route.ts";
 import { SettingsPage } from "./settings/SettingsPage.tsx";
 import { Shared } from "./share/SharedPage.tsx";
 import { SharePage } from "./share/SharePage.tsx";
+import { TakedownPage } from "./takedown/TakedownPage.tsx";
 import { Privacy } from "./visits/Privacy.tsx";
 import { Visits } from "./visits/Visits.tsx";
 
@@ -17,7 +18,7 @@ export function App() {
   const [show, setShow] = useShowTime();
   const [mood, setMood] = useState<Mood>("ordinary");
   const path = usePath();
-  const [, page, id, more] = /^\/(case|s)\/([\w-]+)(\/share)?\/?$/.exec(path) ?? [];
+  const [, page, id, more] = /^\/(case|s)\/([\w-]+)(\/share|\/report)?\/?$/.exec(path) ?? [];
   const colours = inMood(id ? mood : "ordinary", show);
   // Before the first paint, so the page never flashes the wrong colours.
   useLayoutEffect(() => {
@@ -41,6 +42,8 @@ export function App() {
 
   const look = { show, onShow: setShow, onMood: setMood };
   if (id && page === "s") return <Shared key={path} from={`/shared/${id}`} {...look} />;
+  if (id && more === "/report")
+    return <TakedownPage key={path} id={id} show={show} onShow={setShow} />;
   if (id && more) return <SharePage key={path} id={id} {...look} />;
   if (id) return <CasePage key={path} id={id} {...look} />;
   if (path === "/visits") return <Visits show={show} onShow={setShow} />;

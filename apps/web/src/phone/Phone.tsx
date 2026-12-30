@@ -39,7 +39,9 @@ function ByEmail() {
     <section>
       <h2>Email</h2>
       <p>Forward it, and the answer comes back to you with the film.</p>
-      <p className="mailbox">{address}</p>
+      <p className="mailbox" translate="no">
+        {address}
+      </p>
       <button type="button" className="plain" onClick={() => void copy()}>
         {copied ? "Copied" : "Copy the address"}
       </button>

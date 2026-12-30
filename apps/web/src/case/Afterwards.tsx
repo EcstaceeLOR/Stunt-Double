@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { keepWatching, mailAddress, send, type Sent, stopWatching } from "../api.ts";
 import { goTo } from "../route.ts";
 import { Delete } from "../visits/Delete.tsx";
+import { locale } from "../words/language.ts";
 
-const DAY = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
-const TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const DAY = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
+const TIME = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
 const wantsEmail = ({ verdict, runs, url }: CaseView): boolean =>
   (verdict?.outcome === "scam" || verdict?.outcome === "very_suspicious") &&
@@ -133,17 +134,17 @@ function Email({
 }) {
   return (
     <article>
-      <h3>{subject || "No subject"}</h3>
+      {subject ? <h3 translate="no">{subject}</h3> : <h3>No subject</h3>}
       <p>
         From {from}, <time dateTime={new Date(at).toISOString()}>{TIME.format(at)}</time>
       </p>
-      {text && <blockquote>{text}</blockquote>}
+      {text && <blockquote translate="no">{text}</blockquote>}
       {files.length > 0 && <p>With it came {files.join(", ")}. Nobody opened that.</p>}
       {links.length > 0 && (
         <ul>
           {links.map((link) => (
             <li key={link}>
-              <span>{link}</span>
+              <span translate="no">{link}</span>
               <button
                 type="button"
                 className="plain"

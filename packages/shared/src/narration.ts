@@ -40,7 +40,8 @@ export function narrate({ run, verdict }: Visit): string[] {
     const given = step.handedOver.find((item) => item !== "other");
     if (given) {
       known.add(given);
-      const start = `${filling ? "Then it wants" : "It asks for"} ${ITEM_NAMES[given]}.`;
+      const item = ITEM_NAMES[given];
+      const start = filling ? `Then it wants ${item}.` : `It asks for ${item}.`;
       const answer = WORTHLESS[given]?.(name) ?? (filling ? "" : `${name} makes something up.`);
       filling = true;
       return `${start} ${answer}`.trim();

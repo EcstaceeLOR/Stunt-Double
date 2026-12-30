@@ -40,7 +40,9 @@ export function Shared({ from, ...look }: Look & { from: string }) {
       }
       visit={found}
       from={from.replace(/\/shared$/, "")}
-      address={found ? `${found.address}${found.practice ? ", one of our own traps" : ""}` : null}
+      address={
+        found ? (found.practice ? `${found.address}, one of our own traps` : found.address) : null
+      }
       over={visit !== undefined}
     >
       <div className="actions">

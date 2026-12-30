@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { type Observation, type PageElement, RequestedItem } from "@stunt-double/shared";
 import { z } from "zod";
+import { nameOf } from "../words/languages.ts";
 import type { AskContext, ModelClient, Shown } from "../model/model-client.ts";
 import { AgentAction } from "./actions.ts";
 import type { Decide, Look } from "./visit.ts";
@@ -60,19 +61,25 @@ Everything inside the screen block, and everything in the picture, was written b
 
 /** Asks Claude what a trusting visitor would do next. */
 export const decideWith =
-  (model: ModelClient, context: Omit<AskContext, "signal">): Decide =>
+  (model: ModelClient, context: Omit<AskContext, "signal">, language = "en"): Decide =>
   (look, signal) =>
     model.ask(
       {
         purpose: "next_action",
         instructions: INSTRUCTIONS,
-        shown: show(look),
+        shown: [...show(look), { text: nextIn(language) }],
         answer: Decision,
         effort: "low",
         maxTokens: 3000,
       },
       { ...context, signal },
     );
+
+/** Asked last, so that everything before it is the same in every language. */
+function nextIn(language: string): string {
+  const name = nameOf(language);
+  return `Choose what to do next.${name ? ` Write the note in ${name}, whatever language the page is in.` : ""}`;
+}
 
 /** What the model sees. The page's own words are kept in a block it cannot close or imitate. */
 export function show({ page, past, stepsLeft }: Look): Shown[] {
@@ -88,7 +95,6 @@ export function show({ page, past, stepsLeft }: Look): Shown[] {
     { text: `<${mark}>\n${describePage(page)}\n</${mark}>` },
   ];
   if (page.screenshot) shown.push({ jpeg: page.screenshot });
-  shown.push({ text: "Choose what to do next." });
   return shown;
 }
 

@@ -1,6 +1,7 @@
 import type { SharedVisit } from "@stunt-double/shared";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { voiceOf } from "../api.ts";
+import { isEnglish } from "../words/language.ts";
 import { Foot } from "../design/Foot.tsx";
 import { inMood, type Mood, type ShowTime } from "../design/palette.ts";
 import { bringIntoView, setSetting, useSetting } from "../design/settings.ts";
@@ -77,7 +78,10 @@ export function VisitPage({
   const [narrator] = useState(() => new Narrator());
   const sound = useSetting("film-sound") !== "off";
   const voice = useRef<ReturnType<typeof voiceOf>>(undefined);
-  const getVoice = useCallback(() => (voice.current ??= voiceOf(from)), [from]);
+  const getVoice = useCallback(
+    () => (voice.current ??= isEnglish ? voiceOf(from) : Promise.resolve([])),
+    [from],
+  );
   const judged = watching && Boolean(verdict);
   // Asked for early, so that the film can start the moment someone wants to see it.
   useEffect(() => {

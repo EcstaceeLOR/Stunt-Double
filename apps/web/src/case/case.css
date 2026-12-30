@@ -32,7 +32,7 @@
 .say h1 {
   max-width: 11em;
   margin: 0;
-  font: 400 clamp(2.125rem, min(4.4vw, 8vh), 4.375rem) / 1.03 var(--display);
+  font: var(--loud) clamp(2.125rem, min(4.4vw, 8vh), 4.375rem) / 1.03 var(--display);
   text-wrap: balance;
 }
 .say p {
@@ -62,6 +62,9 @@
 .verdict h1 span {
   animation: slam 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
   transform-origin: left center;
+}
+[dir="rtl"] .verdict h1 span {
+  transform-origin: right center;
 }
 @keyframes slam {
   from {
@@ -100,9 +103,12 @@
 .loot li {
   position: relative;
   max-width: 100%;
-  padding: 6px 12px 7px 26px;
+  padding-block: 6px 7px;
+  padding-inline: 26px 12px;
   border: 3px solid var(--ink);
-  border-radius: 18px 8px 8px 18px;
+  border-radius: 8px;
+  border-start-start-radius: 18px;
+  border-end-start-radius: 18px;
   background: #fff;
   color: var(--ink);
   font-size: 0.9375rem;
@@ -118,7 +124,7 @@
   content: "";
   position: absolute;
   top: calc(50% - 4px);
-  left: 9px;
+  inset-inline-start: 9px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -134,7 +140,7 @@
 }
 @keyframes thrown {
   from {
-    transform: translate(26vw, 12vh) rotate(38deg) scale(0.3);
+    transform: translate(calc(26vw * var(--along)), 12vh) rotate(38deg) scale(0.3);
     opacity: 0;
   }
 }
@@ -296,13 +302,13 @@
 }
 .stages li {
   position: relative;
-  padding-left: 28px;
+  padding-inline-start: 28px;
 }
 .stages li::before {
   content: "";
   position: absolute;
   top: 3px;
-  left: 0;
+  inset-inline-start: 0;
   width: 14px;
   height: 14px;
   border: 3px solid currentColor;
@@ -411,9 +417,10 @@
 .flag {
   position: absolute;
   bottom: 17px;
-  left: calc(15px + (100% - 30px) * var(--turn));
+  inset-inline-start: calc(15px + (100% - 30px) * var(--turn));
   width: 4px;
   height: 30px;
+  transform: scaleX(var(--along));
   background: var(--ink);
 }
 .flag::before {
@@ -438,7 +445,7 @@
 }
 .reasons h2 {
   margin: 0;
-  font: 400 clamp(min(1.75rem, 8vw), 3.6vw, 3rem) / 1.06 var(--display);
+  font: var(--loud) clamp(min(1.75rem, 8vw), 3.6vw, 3rem) / 1.06 var(--display);
   text-wrap: balance;
 }
 .reasons > ol {
@@ -500,7 +507,8 @@
 }
 .script ol {
   margin: 10px 0 0;
-  padding: 18px 14px 18px 54px;
+  padding-block: 18px;
+  padding-inline: 54px 14px;
   border-radius: 4px;
   background: #fff;
   color: var(--ink);
@@ -516,7 +524,7 @@
   color: inherit;
   font-weight: 600;
   line-height: 1.4;
-  text-align: left;
+  text-align: start;
 }
 .script button:hover {
   background: #e9f1ff;
@@ -581,7 +589,8 @@
     gap: 5px;
   }
   .loot li {
-    padding: 5px 9px 6px 20px;
+    padding-block: 5px 6px;
+    padding-inline: 20px 9px;
     font-size: 0.8438rem;
   }
   /* The phone right beside it already shows the answers. */
@@ -589,7 +598,7 @@
     display: none;
   }
   .loot li::before {
-    left: 6px;
+    inset-inline-start: 6px;
   }
   .strip,
   .player {
@@ -649,7 +658,7 @@
 }
 .letters h3 {
   margin: 0 0 6px;
-  font: 400 1.75rem/1.1 var(--display);
+  font: var(--loud) 1.75rem/1.1 var(--display);
 }
 .letters p {
   margin: 0;

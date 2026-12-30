@@ -14,6 +14,7 @@ import {
 import { type Context, Hono } from "hono";
 import { practiceSite } from "@stunt-double/shared/practice";
 import { z } from "zod";
+import { languageOf, sayIn } from "./words/languages.ts";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink, findLinks } from "./links/check-link.ts";
@@ -168,7 +169,13 @@ export function createApi(options: ApiOptions): Hono {
     const visitor = visitorIn(c);
     const no = gate.refuse(visitor, link);
     if (no) return c.json({ error: no.error, message: no.message, case: no.case }, no.status);
-    const { id } = store.createCase({ url, message, visitor, target: targetOf(link) });
+    const { id } = store.createCase({
+      url,
+      message,
+      visitor,
+      target: targetOf(link),
+      language: languageOf(c),
+    });
     store.moveCase(id, "checking");
     store.moveCase(id, link.decision === "ask" ? "awaiting_confirmation" : "queued");
     queue.start();
@@ -236,7 +243,10 @@ export function createApi(options: ApiOptions): Hono {
   api.post("/notices", (c) => {
     const signedIn = account(c);
     const news = notices?.newest(mine(c).map(({ id }) => id));
-    return c.json(news ?? (signedIn && circles?.news(signedIn.id)) ?? null);
+    const found = news ?? (signedIn && circles?.news(signedIn.id));
+    if (!found) return c.json(null);
+    const say = sayIn(languageOf(c));
+    return c.json({ ...found, title: say(found.title), body: say(found.body) });
   });
 
   const mediaIn = (c: Context, caseId: CaseId): Evidence => {
@@ -340,7 +350,13 @@ export function createApi(options: ApiOptions): Hono {
     const visitor = visitorIn(c);
     const no = gate.refuse(visitor, link);
     if (no) return c.json({ error: no.error, message: no.message, case: no.case }, no.status);
-    const { id } = store.createCase({ url, message, visitor, target: targetOf(link) });
+    const { id } = store.createCase({
+      url,
+      message,
+      visitor,
+      target: targetOf(link),
+      language: languageOf(c),
+    });
     store.moveCase(id, "checking");
     const country = likelyCountry(link, message);
     const { username } = makePersona({ country, emailDomain: "example.com" });

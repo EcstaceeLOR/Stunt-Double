@@ -124,6 +124,7 @@ export class CaseStore {
     message?: string | null;
     visitor?: { id: string; network: string };
     target?: string;
+    language?: string;
   }): Case {
     const at = this.#now();
     const created = Case.parse({
@@ -138,7 +139,7 @@ export class CaseStore {
     transaction(this.#db, () => {
       this.#db
         .prepare(
-          "INSERT INTO cases (id, status, url, message, created_at, updated_at, visitor, network, target) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO cases (id, status, url, message, created_at, updated_at, visitor, network, target, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           created.id,
@@ -150,10 +151,17 @@ export class CaseStore {
           input.visitor?.id ?? null,
           input.visitor?.network ?? null,
           input.target ?? null,
+          input.language ?? "en",
         );
       this.#recordMove(created.id, null, created.status, at);
     });
     return created;
+  }
+
+  /** What the person who asked reads. */
+  languageOf(id: CaseId): string {
+    const row = this.#db.prepare("SELECT language FROM cases WHERE id = ?").get(id);
+    return String(row?.["language"] ?? "en");
   }
 
   /** How many cases were made since a moment, by one browser or network, or about one site. */

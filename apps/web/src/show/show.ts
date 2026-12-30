@@ -13,6 +13,7 @@ import {
   makeDust,
   type View,
 } from "./arena.ts";
+import { isMirrored } from "../words/language.ts";
 import { makeCape } from "./cape.ts";
 import { clamp, ease, mix, scatter, smooth, times } from "./maths.ts";
 import {
@@ -371,7 +372,7 @@ export function startShow({ canvas, show, calm, progress, onMove }: ShowOptions)
   };
   const move = (event: PointerEvent): void => {
     if (event.pointerType === "touch") return;
-    point.x = (event.clientX / innerWidth) * 2 - 1;
+    point.x = ((event.clientX / innerWidth) * 2 - 1) * (isMirrored ? -1 : 1);
     point.y = (event.clientY / innerHeight) * 2 - 1;
   };
   const onScroll = (): void => {

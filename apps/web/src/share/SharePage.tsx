@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getCase, makeShare, stopShare } from "../api.ts";
 import type { Look } from "../case/VisitPage.tsx";
 import { Go } from "../design/Go.tsx";
+import { locale } from "../words/language.ts";
 import { Shared } from "./SharedPage.tsx";
 import "./share.css";
 
@@ -19,7 +20,7 @@ export function SharePage({ id, ...look }: Look & { id: string }) {
 
 /** Phones have a share menu of their own. Many computers don’t. */
 const CAN_SEND: boolean = "share" in navigator;
-const DAYS = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
+const DAYS = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
 
 function Controls({ id }: { id: string }) {
   const [share, setShare] = useState<Share | null>();

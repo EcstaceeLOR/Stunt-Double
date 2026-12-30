@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
+import { isEnglish } from "../words/language.ts";
 import type { Frame } from "./frames.ts";
+import { canSpeak } from "./narrator.ts";
 
 interface PlayerProps {
   frames: Frame[];
@@ -43,6 +45,9 @@ export function Player({ frames, at, turn, playing, onPlay, sound, onSound, onPi
         }
       >
         <p className="moment">{frame.line}</p>
+        {sound && !isEnglish && !canSpeak() && (
+          <p className="moment">Your device has no voice for this language, so read along here.</p>
+        )}
         {turn > 0 && <i className="flag" title="Where a real person would have lost out" />}
         <input
           type="range"

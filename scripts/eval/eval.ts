@@ -45,7 +45,7 @@ const started = performance.now();
 const results = await judgeAll(cases, {
   atOnce: Math.max(1, Number(asked["at-once"])),
   judge: asked.claude
-    ? (facts) => judge(model, context, facts)
+    ? (facts) => judge(model, context, { ...facts, language: "en" })
     : (facts) => Promise.resolve(plainVerdict(facts)),
   ...(asked.claude && asked.visits ? { decide: () => decideWith(model, context) } : {}),
   onResult: ({ mark }) =>

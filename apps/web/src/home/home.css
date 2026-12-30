@@ -32,7 +32,7 @@
   will-change: transform;
 }
 .panel:not(:first-child) {
-  transform: translateX(112%);
+  transform: translateX(calc(112% * var(--along)));
 }
 .panel > * {
   pointer-events: auto;
@@ -41,7 +41,7 @@
 .panel h2 {
   max-width: 9.2em;
   margin: 0;
-  font: 400 clamp(2.375rem, min(5vw, 9.2vh), 5.25rem) / 1.02 var(--display);
+  font: var(--loud) clamp(2.375rem, min(5vw, 9.2vh), 5.25rem) / 1.02 var(--display);
   text-wrap: balance;
 }
 .panel p {
@@ -58,7 +58,7 @@
 }
 @keyframes ride-in {
   from {
-    transform: translateX(-70vw) rotate(-14deg);
+    transform: translateX(calc(-70vw * var(--along))) rotate(calc(-14deg * var(--along)));
   }
 }
 
@@ -190,10 +190,11 @@ body:has(.long) .top {
 
 .cue {
   position: absolute;
-  right: var(--edge);
+  inset-inline-end: var(--edge);
   bottom: 22px;
   min-height: 44px;
-  padding: 0 34px 0 4px;
+  padding-block: 0;
+  padding-inline: 4px 34px;
   border: 0;
   background: none;
   color: var(--ink);
@@ -205,7 +206,7 @@ body:has(.long) .top {
 .cue::after {
   content: "";
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 14px;
   width: 11px;
   height: 11px;

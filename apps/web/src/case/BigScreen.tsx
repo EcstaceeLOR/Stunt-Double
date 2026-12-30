@@ -66,6 +66,7 @@ export function BigScreen({ frame }: { frame: Frame | undefined }) {
               {typed && (
                 <span
                   className="typed"
+                  translate="no"
                   key={frame.id}
                   style={{ "--letters": typed.length } as CSSProperties}
                 >

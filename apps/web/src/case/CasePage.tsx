@@ -41,7 +41,7 @@ export function CasePage({ id, ...look }: Look & { id: string }) {
       visit={missing ? undefined : view}
       from={`/cases/${id}`}
       address={
-        link ? `${link.host}${practiceSite(link.url) ? ", one of our own traps" : ""}` : null
+        link ? (practiceSite(link.url) ? `${link.host}, one of our own traps` : link.host) : null
       }
       over={over}
       riding={view?.status === "running"}

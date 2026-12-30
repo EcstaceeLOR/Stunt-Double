@@ -32,7 +32,8 @@
 .phones li {
   position: relative;
   min-height: 2.25rem;
-  padding: 3px 0 0 3.25rem;
+  padding-block-start: 3px;
+  padding-inline-start: 3.25rem;
   counter-increment: step;
   font-weight: 500;
 }
@@ -40,7 +41,7 @@
   content: counter(step);
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   color: #d7142a;
-  font: 400 2rem/1 var(--display);
+  font: var(--loud) 2rem/1 var(--display);
 }

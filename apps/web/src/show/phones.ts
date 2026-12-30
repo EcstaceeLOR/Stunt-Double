@@ -1,5 +1,6 @@
 import type { Palette } from "../design/palette.ts";
 import { clamp, mix, scatter, times } from "./maths.ts";
+import { isMirrored, say } from "../words/language.ts";
 
 const DISPLAY = '"Bowlby One", "Arial Black", sans-serif';
 const TEXT = '"Figtree Variable", Figtree, system-ui, sans-serif';
@@ -25,6 +26,29 @@ const box = (
   ctx.roundRect(x, y, w, h, r);
   ctx.fill();
 };
+
+/**
+ * The whole show is mirrored for languages that go from right to left. The words in it are mirrored
+ * once more, inside the space from `left` to `right`, so that they can be read.
+ */
+function write(
+  ctx: CanvasRenderingContext2D,
+  words: string,
+  [left, right]: [number, number],
+  y: number,
+  centred = false,
+): void {
+  ctx.save();
+  if (isMirrored) {
+    ctx.translate(left + right, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.direction = isMirrored ? "rtl" : "ltr";
+  ctx.textAlign = centred ? "center" : "start";
+  const x = centred ? (left + right) / 2 : isMirrored ? right : left;
+  ctx.fillText(words, x, y, right - left);
+  ctx.restore();
+}
 
 /** The row of phones he jumps in the opening. Scams for every age, not only parcels and banks. */
 export const ROW = [
@@ -56,9 +80,9 @@ export function drawRowPhone(
   box(ctx, [11, 25, 82, 58, 11], "#ffffff");
   ctx.fillStyle = colours.ink;
   ctx.font = `800 11.5px ${TEXT}`;
-  ctx.fillText(phone.from, 18, 48, 70);
+  write(ctx, say(phone.from), [18, 88], 48);
   ctx.font = `600 11.5px ${TEXT}`;
-  ctx.fillText(phone.ask, 18, 68, 70);
+  write(ctx, say(phone.ask), [18, 88], 68);
   ctx.restore();
   box(ctx, [14, 97, 58, 21, 10.5], colours.red);
 }
@@ -142,23 +166,21 @@ function paintFace(colours: Palette, screen: Hoop, letters: number, torn: boolea
   ctx.fillRect(0, 0, FACE.w, 118);
   ctx.fillStyle = "#ffffff";
   ctx.font = `400 34px ${DISPLAY}`;
-  ctx.fillText("Parcel Depot", 34, 88, 262);
+  write(ctx, say("Parcel Depot"), [34, 296], 88);
   ctx.fillStyle = colours.ink;
   ctx.font = `800 31px ${TEXT}`;
-  ctx.fillText(screen.title, 34, 186, 262);
+  write(ctx, say(screen.title), [34, 296], 186);
   ctx.font = `600 25px ${TEXT}`;
-  ctx.fillText(screen.label, 34, 262, 262);
+  write(ctx, say(screen.label), [34, 296], 262);
   box(ctx, [32, 280, 266, 78, 16], colours.ink);
   box(ctx, [36, 284, 258, 70, 13], "#ffffff");
   ctx.fillStyle = colours.ink;
   ctx.font = `800 34px ${TEXT}`;
-  ctx.fillText(screen.typed.slice(0, letters), 50, 331, 232);
+  write(ctx, screen.typed.slice(0, letters), [50, 282], 331);
   box(ctx, [32, 392, 266, 74, 18], screen.tint);
   ctx.fillStyle = "#ffffff";
   ctx.font = `800 31px ${TEXT}`;
-  ctx.textAlign = "center";
-  ctx.fillText(screen.button, FACE.w / 2, 440);
-  ctx.textAlign = "left";
+  write(ctx, say(screen.button), [34, 296], 440, true);
   if (torn) {
     // Paper curls back around the hole, then the hole itself is cut out.
     ctx.fillStyle = "rgba(16,35,90,.22)";

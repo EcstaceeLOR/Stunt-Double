@@ -87,6 +87,10 @@ An email that arrives at AgentMail knocks on `POST /api/mail`. The knock says no
 
 When a scam wanted an email address, a second visit can leave one that works (`mail/follow-ups.ts`). The mailbox is made before that visit, because the made-up person is named after it. Every hour, or when an email knocks, Home moves what came into the case and deletes it from the mailbox. It never answers, never opens a link or a file, and shows both as plain words. Whatever Home finds at AgentMail that nobody watches is deleted, so a crash leaves no mailbox behind.
 
+## Languages
+
+The English texts are the keys, and each other language is one file in `packages/shared/texts/`. Pages, films and verdicts are translated when somebody looks at them. [Languages](languages.md) explains how, and how to add one.
+
 ## What is kept
 
 Everything is in one SQLite database and one folder of pictures and videos, both on Home's disk. Files are named after their content, so the same picture is stored once. Everything about a visit is deleted after 30 days, or as soon as its owner wants.

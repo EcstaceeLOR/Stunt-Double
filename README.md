@@ -59,6 +59,7 @@ To check real links, [run your own on Fly.io](docs/self-hosting.md).
 | [Recognising scams](docs/recognising.md)       | Fingerprints of earlier scams, and Pinecone                            |
 | [Taking scams down](docs/takedown.md)          | The report, and who gets it                                            |
 | [On a phone](docs/phone.md)                    | The share menu and notifications                                       |
+| [Languages](docs/languages.md)                 | How to check a translation or add one                                  |
 | [Design](docs/design.md)                       | The stunt show, its colours and its words                              |
 | [Contributing](CONTRIBUTING.md)                | How to help, and how to add a practice trap                            |
 | [Security](SECURITY.md)                        | How to report a problem                                                |

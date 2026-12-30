@@ -23,7 +23,7 @@ export class PretendBox {
     if (what === "files" && id === "content" && init?.body instanceof FormData)
       return this.#upload(init.body);
     if (what !== "folders") return json({ code: "not_found" }, 404);
-    if (method === "POST") return this.#make(JSON.parse(String(init?.body)) as never);
+    if (method === "POST") return this.#make(JSON.parse(init?.body as string) as never);
     const folder = this.folders.get(id);
     if (!folder) return json({ code: "not_found" }, 404);
     if (method === "PUT") {
@@ -47,7 +47,7 @@ export class PretendBox {
 
   async #upload(form: FormData): Promise<Response> {
     const [first] = form.keys();
-    const about = JSON.parse(String(form.get("attributes"))) as {
+    const about = JSON.parse(form.get("attributes") as string) as {
       name: string;
       parent: { id: string };
     };

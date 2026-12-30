@@ -48,7 +48,7 @@ afterEach(() => {
 async function visit(url = "https://parcel-1.top/pay?user=ada", outcome = "scam") {
   const { id } = store.createCase({
     ...{ url, message: "Ada, your parcel is waiting", target: "site", language: "en" },
-    visitor: { id: "ada", address: "1" },
+    visitor: { id: "ada", network: "1" },
   });
   store.moveCase(id, "checking");
   store.moveCase(id, "queued");
@@ -181,13 +181,12 @@ test("the folder is really deleted with the visit, or when the person takes it b
 test("what broke off half-way is not shown to anyone, and is cleared away later", async () => {
   await proofs.tidy();
   const view = await visit();
-  const upload = box.send;
-  Object.assign(box, {
-    send: ((input, init) =>
-      init?.body instanceof FormData
-        ? Promise.resolve(new Response(null, { status: 500 }))
-        : upload(input, init)) as typeof fetch,
-  });
+  const { send } = box;
+  const noUploads: typeof fetch = (input, init) =>
+    init?.body instanceof FormData
+      ? Promise.resolve(new Response(null, { status: 500 }))
+      : send(input, init);
+  Object.assign(box, { send: noUploads });
   await proofs.tidy();
   expect(await proofs.make(view)).toBeNull();
   expect(proofs.linkOf(view.id)).toBeNull();

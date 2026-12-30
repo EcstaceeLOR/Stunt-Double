@@ -39,7 +39,7 @@ const MOVED: Record<string, number> = {
 
 /** The letters of a text as a PDF counts them. It can only show Western ones, so others become ?. */
 const lettersOf = (text: string): number[] =>
-  [...text.normalize("NFC").replace(/\s+/g, " ")].map((letter) => {
+  Array.from(text.normalize("NFC").replace(/\s+/g, " "), (letter) => {
     const code = letter.codePointAt(0) ?? 0;
     if ((code >= 32 && code <= 126) || (code >= 161 && code <= 255)) return code;
     return MOVED[letter] ?? 63;

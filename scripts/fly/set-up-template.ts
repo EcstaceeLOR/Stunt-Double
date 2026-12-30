@@ -86,7 +86,7 @@ async function homeAddresses(api: SpritesApi): Promise<string[]> {
  * Fly enforces these outside the Double, and every copy inherits them. Having any rules at all
  * limits a Sprite to web traffic, so other ports and private addresses are closed too.
  */
-const networkRules = (home: string[]): NetworkRule[] => [
+export const networkRules = (home: string[]): NetworkRule[] => [
   { domain: "*", action: "allow" },
   ...home.map((url) => ({ domain: new URL(url).hostname, action: "deny" as const })),
 ];

@@ -101,11 +101,15 @@ export const Takedown = z.object({
 });
 export type Takedown = z.infer<typeof Takedown>;
 
-/** An evidence file at Box, for a bank or the police. */
+/** An evidence file, for a bank or the police. */
 export const Proof = z.object({
   /** Whether one can be made: Box is connected, and it was a scam for certain. */
   can: z.boolean(),
-  url: z.url({ protocol: /^https$/ }).nullable(),
+  /** What stands in the link to the one there is. */
+  id: z
+    .string()
+    .regex(/^[\w-]{22}$/)
+    .nullable(),
 });
 export type Proof = z.infer<typeof Proof>;
 

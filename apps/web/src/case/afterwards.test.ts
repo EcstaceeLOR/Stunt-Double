@@ -55,7 +55,7 @@ async function open(watching: Watching | null) {
   });
   await page.route("**/api/cases/*/voice", (route) => route.fulfill({ json: {} }));
   await page.route("**/api/cases/*/proof", (route) =>
-    route.fulfill({ json: { can: false, url: null } }),
+    route.fulfill({ json: { can: false, id: null } }),
   );
   await page.route("**/api/mail", (route) => route.fulfill({ json: { address: "sd@mail.test" } }));
   await page.goto(`${site.address}case/${ID}`);

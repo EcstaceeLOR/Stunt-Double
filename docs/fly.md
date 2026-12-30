@@ -38,7 +38,9 @@ When Home starts, it checks its connections and logs what is missing: `fly sprit
 
 ## Give people an evidence file
 
-This is optional. With it, a person whose link was a scam can have a PDF with every step made, for their bank or the police. It goes into a folder at [Box](https://www.box.com) together with the film, and they get a link that opens without an account.
+This is optional. With it, a person whose link was a scam can have a PDF with every step made, for their bank or the police. It is kept at [Box](https://www.box.com) together with the film, and they get a link that opens without an account. Home locks both before they go there, and throws the key away when the visit is deleted.
+
+The connector can't delete anything, so the locked files of deleted visits stay in the folder "Stunt Double evidence". Nobody can open them. Empty the folder at Box when it gets large, but not while people still use their links.
 
 1. Make a [free developer account](https://developer.box.com/platform/free-developer-plan) at Box.
 2. Add the **Box** connector in the Sprites dashboard and approve the access. Turn off "Allow all sprites" and allow the label `stunt-double-home`.

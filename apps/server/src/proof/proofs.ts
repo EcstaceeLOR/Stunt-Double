@@ -6,29 +6,37 @@ import type { CaseStore } from "../store/case-store.ts";
 import type { EvidenceFiles } from "../store/evidence-files.ts";
 import type { Box } from "./box.ts";
 import { evidencePdf } from "./evidence-pdf.ts";
+import { lock, newKey, unlock } from "./lock.ts";
 
 export interface ProofsOptions {
   db: DatabaseSync;
   store: CaseStore;
   files: EvidenceFiles;
   log: Log;
+  /** The address people know the site by, for the way to the film. */
+  site: string;
   /** Null while Box is not connected. */
   findBox: () => Promise<Box | null>;
 }
 
-/** Longer than any upload takes, so what is still without a link by then was broken off. */
-const BROKEN_OFF_MS = 10 * 60_000;
 const HOUR_MS = 60 * 60_000;
-/** Box gives us 10 GB, and nobody should be able to fill it for everyone else. */
-export const MOST = { atOnce: 1000, perHour: 60 };
+/** Nobody should be able to fill Box for everyone else. */
+export const MOST_PER_HOUR = 60;
+/** Fly takes 50 MiB at once. A film that is longer than that is left out. */
+const MOST_BYTES = 45 * 1024 * 1024;
 
-/** Evidence files that people asked for. Each visit has one folder at Box at most. */
+export type ProofPart = "pdf" | "film";
+
+/**
+ * Evidence files that people asked for. Box keeps them, each locked with a key of its own, and the
+ * key is only here. It goes with the visit, and then nobody can open the file again.
+ */
 export class Proofs {
   readonly #options: ProofsOptions;
   readonly #making = new Map<CaseId, Promise<string | null>>();
+  readonly #opening = new Map<string, Promise<Buffer | null>>();
   #made: number[] = [];
   #box: Box | null = null;
-  #tidying: Promise<void> | undefined;
 
   constructor(options: ProofsOptions) {
     this.#options = options;
@@ -38,91 +46,77 @@ export class Proofs {
     return this.#box !== null;
   }
 
-  linkOf(id: CaseId): string | null {
-    const row = this.#options.db
-      .prepare("SELECT url FROM proof_folders WHERE case_id = ? AND url IS NOT NULL")
-      .get(id);
-    return typeof row?.["url"] === "string" ? row["url"] : null;
+  async look(): Promise<void> {
+    this.#box = await this.#options.findBox().catch(() => null);
   }
 
-  /** Null when it can’t be done right now. Asking twice gives the same link. */
+  /** What stands in the link to it, if there is one. */
+  of(caseId: CaseId): string | null {
+    const row = this.#options.db.prepare("SELECT id FROM proofs WHERE case_id = ?").get(caseId);
+    return row ? String(row["id"]) : null;
+  }
+
+  /** Null when it can’t be done right now. Asking twice gives the same one. */
   async make(view: CaseView): Promise<string | null> {
-    const there = this.linkOf(view.id);
+    const there = this.of(view.id);
     if (there) return there;
     const making = this.#making.get(view.id) ?? this.#make(view);
     this.#making.set(view.id, making);
     return making.finally(() => this.#making.delete(view.id));
   }
 
-  /** The link stops working at once, or within ten minutes if Box is away. */
-  async takeBack(id: CaseId): Promise<void> {
-    this.#options.db
-      .prepare("UPDATE proof_folders SET url = NULL, created_at = 0 WHERE case_id = ?")
-      .run(id);
-    // One that is going on may have looked already.
-    await this.#tidying;
-    await this.tidy();
+  /** From here on, nobody can open it any more. */
+  takeBack(caseId: CaseId): void {
+    this.#options.db.prepare("DELETE FROM proofs WHERE case_id = ?").run(caseId);
   }
 
-  /** Looks for Box, and deletes there what has no visit any more. What fails is tried again. */
-  tidy(): Promise<void> {
-    this.#tidying ??= this.#tidy().finally(() => (this.#tidying = undefined));
-    return this.#tidying;
+  /** Null if there is no such link, or no such part. */
+  async open(id: string, part: ProofPart): Promise<Buffer | null> {
+    // Many people opening the same one at once take no more memory than one.
+    const which = `${id} ${part}`;
+    const opening = this.#opening.get(which) ?? this.#open(id, part);
+    this.#opening.set(which, opening);
+    return opening.finally(() => this.#opening.delete(which));
   }
 
-  async #tidy(): Promise<void> {
-    const { db, log, findBox } = this.#options;
-    try {
-      this.#box = await findBox();
-      if (!this.#box) return;
-      const left = db
-        .prepare(
-          `SELECT folder FROM proof_folders WHERE (url IS NULL AND created_at < ?)
-           OR case_id NOT IN (SELECT id FROM cases)`,
-        )
-        .all(Date.now() - BROKEN_OFF_MS);
-      for (const { folder } of left) {
-        await this.#box.remove(String(folder));
-        db.prepare("DELETE FROM proof_folders WHERE folder = ?").run(String(folder));
-      }
-    } catch (error) {
-      log.warn(`Not everything at Box is up to date: ${String(error)}`);
-    }
+  async #open(id: string, part: ProofPart): Promise<Buffer | null> {
+    const row = this.#options.db.prepare("SELECT key, pdf, film FROM proofs WHERE id = ?").get(id);
+    const file = row?.[part];
+    if (!row || typeof file !== "string" || !(row["key"] instanceof Uint8Array)) return null;
+    if (!this.#box) await this.look();
+    if (!this.#box) throw new Error("Box is not connected");
+    return unlock(await this.#box.get(file), row["key"], part);
   }
 
   async #make(view: CaseView): Promise<string | null> {
-    const { db, store, files, log } = this.#options;
+    const { db, store, files, log, site } = this.#options;
     const box = this.#box;
     this.#made = this.#made.filter((at) => at > Date.now() - HOUR_MS);
-    const { folders } = db.prepare("SELECT count(*) AS folders FROM proof_folders").get() ?? {};
-    if (!box || this.#made.length >= MOST.perHour || Number(folders) >= MOST.atOnce) return null;
+    if (!box || this.#made.length >= MOST_PER_HOUR) return null;
     this.#made.push(Date.now());
     try {
       const evidence = view.runs.flatMap((run) => store.evidence(run.id));
-      const read = async (id: string) => {
-        const item = evidence.find((one) => one.id === id);
+      const read = async (wanted: string | undefined) => {
+        const item = evidence.find((one) => one.id === wanted);
         return item ? files.get(item.sha256).catch(() => null) : null;
       };
-      const pdf = await evidencePdf(view, read);
+      const film = await read(view.runs.at(-1)?.media.find(({ kind }) => kind === "video")?.id);
+      const withFilm = film && film.length <= MOST_BYTES ? film : null;
+      const id = randomBytes(16).toString("base64url");
+      const link = withFilm ? `${site}/proof/${id}/film` : null;
+      const pdf = await evidencePdf(view, read, link);
       if (!pdf) return null;
-      const day = new Date(view.createdAt).toISOString().slice(0, 10);
-      // Whoever has the link sees this name, so it says nothing about the visit.
-      const folder = await box.makeFolder(`${day} ${randomBytes(4).toString("hex")}`);
-      // Written down first, so that a folder is never forgotten there.
-      db.prepare("INSERT INTO proof_folders (folder, case_id, created_at) VALUES (?, ?, ?)").run(
-        ...[folder, view.id, Date.now()],
-      );
-      const film = view.runs.at(-1)?.media.find(({ kind }) => kind === "video");
-      const video = film && (await read(film.id));
-      await Promise.all([
-        box.put(folder, "evidence.pdf", "application/pdf", pdf),
-        video && box.put(folder, "film.webm", "video/webm", video),
+      const key = newKey();
+      // What Box sees says nothing about the visit.
+      const name = `${new Date().toISOString().slice(0, 10)} ${randomBytes(6).toString("hex")}`;
+      const [pdfFile, filmFile] = await Promise.all([
+        box.put(`${name}.locked`, lock(pdf, key, "pdf")),
+        withFilm && box.put(`${name} film.locked`, lock(withFilm, key, "film")),
       ]);
-      const url = await box.share(folder);
-      db.prepare("UPDATE proof_folders SET url = ? WHERE folder = ? AND created_at > 0").run(
-        ...[url, folder],
-      );
-      return this.linkOf(view.id);
+      db.prepare(
+        "INSERT INTO proofs (id, case_id, key, pdf, film, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      ).run(id, view.id, key, pdfFile, filmFile, Date.now());
+      return id;
     } catch (error) {
       log.warn(`No evidence file was made: ${String(error)}`);
       return null;

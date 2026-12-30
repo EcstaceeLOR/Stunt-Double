@@ -44,8 +44,8 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
   {
     name: "Box",
     reachedAt: ["Box"],
-    gets: "The evidence file and the film of a scam, if you ask for them. They have the address, the pictures and the made-up details in them, and not your message.",
-    why: "It gives you a link that a bank or the police can open without an account. Deleting the visit deletes them there too.",
+    gets: "The evidence file and the film of a scam, if you ask for them. We lock both before they go there, so Box can’t read them.",
+    why: "It keeps them until you delete the visit. Then we throw away the only key, and nobody can open them again.",
   },
   {
     name: "WorkOS",

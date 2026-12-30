@@ -34,8 +34,9 @@ export const CaseView = Case.omit({ message: true }).extend({
 export type CaseView = z.infer<typeof CaseView>;
 
 export const NewCase = z.strictObject({
-  url: z.string().min(1).max(4096),
-  /** The message the link came in, which says who the sender is pretending to be. */
-  message: z.string().max(10_000).nullish(),
+  /** A link, or the whole message it came in. The message says who the sender pretends to be. */
+  text: z.string().min(1).max(10_000),
+  /** Which link to open, when the message has more than one. */
+  link: z.string().min(1).max(4096).optional(),
 });
 export type NewCase = z.infer<typeof NewCase>;

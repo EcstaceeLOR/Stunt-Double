@@ -4,7 +4,7 @@ import { CaseId, CaseView, EvidenceId, isFinal, NewCase, RunView } from "@stunt-
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
-import { checkLink } from "./links/check-link.ts";
+import { checkLink, findLinks } from "./links/check-link.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
 import type { EvidenceFiles } from "./store/evidence-files.ts";
@@ -62,7 +62,16 @@ export function createApi({ store, files, queue, feed }: ApiOptions): Hono {
   api.post("/cases", async (c) => {
     const input = NewCase.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
-    const { url, message = null } = input.data;
+    const { text, link: chosen } = input.data;
+    const links = findLinks(text);
+    const [first] = links;
+    if (!first)
+      return c.json({ error: "no_link", message: "There’s no link in that. Copy all of it." }, 422);
+    if (chosen !== undefined && !links.includes(chosen))
+      return c.json({ error: "invalid_request" }, 400);
+    if (chosen === undefined && links.length > 1) return c.json({ choose: links });
+    const url = chosen ?? first;
+    const message = text.trim() === url ? null : text;
     const link = checkLink(url);
     if (link.decision === "refuse")
       return c.json({ error: link.reason, message: link.message }, 422);

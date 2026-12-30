@@ -52,7 +52,7 @@ const post = (path: string, body?: object, headers: Record<string, string> = {})
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 const submit = async (url: string) =>
-  CaseView.parse(await (await post("/cases", { url, message: "Pay now" })).json());
+  CaseView.parse(await (await post("/cases", { text: `Pay now: ${url}` })).json());
 
 test("an ordinary link starts at once, and the next one waits its turn", async () => {
   const first = await submit("https://parcel-redelivery.top/pay");
@@ -62,10 +62,21 @@ test("an ordinary link starts at once, and the next one waits its turn", async (
 });
 
 test("something that is not a web link is refused in plain words", async () => {
-  const reply = await post("/cases", { url: "http://192.168.0.1/" });
+  const reply = await post("/cases", { text: "http://192.168.0.1/" });
   expect(reply.status).toBe(422);
   expect(await reply.json()).toMatchObject({ error: "private_address" });
   expect((await post("/cases", { link: "https://a.example" })).status).toBe(400);
+  const none = await post("/cases", { text: "Hi mum, new number" });
+  expect(await none.json()).toMatchObject({ error: "no_link" });
+});
+
+test("a message with two links asks which one, and only takes one of those", async () => {
+  const text = "Pay at https://parcel-redelivery.top/pay or read https://parcel-help.top/faq";
+  const links = ["https://parcel-redelivery.top/pay", "https://parcel-help.top/faq"];
+  expect(await (await post("/cases", { text })).json()).toEqual({ choose: links });
+  const picked = CaseView.parse(await (await post("/cases", { text, link: links[1] })).json());
+  expect(picked.url).toBe(links[1]);
+  expect((await post("/cases", { text, link: "https://elsewhere.top/" })).status).toBe(400);
 });
 
 test("a link that could do something by being opened waits for the person to agree", async () => {

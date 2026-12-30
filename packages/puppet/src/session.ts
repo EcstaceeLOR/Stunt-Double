@@ -336,7 +336,10 @@ export class Session {
       const seen = await this.#capture(page, problem);
       // The page can move on, or open a new tab, while it is being looked at.
       const moved = this.#current !== page || page.url() !== url;
-      if (!moved || look === MAX_LOOKS) return { ...seen, events: this.#newEvents() };
+      // A slow page can still be empty when it stops loading, so an empty one gets another look.
+      const empty = !seen.text.trim() && seen.elements.length === 0;
+      if ((!moved && !empty) || look === MAX_LOOKS) return { ...seen, events: this.#newEvents() };
+      if (empty) await sleep(1000);
     }
   }
 

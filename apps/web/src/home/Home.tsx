@@ -1,4 +1,4 @@
-import { PRODUCT_NAME, TAGLINE } from "@stunt-double/shared/product";
+import { TAGLINE } from "@stunt-double/shared/product";
 import {
   useEffect,
   useRef,
@@ -7,7 +7,10 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
+import { send, type Sent } from "../api.ts";
 import type { ShowTime } from "../design/palette.ts";
+import { Top } from "../design/Top.tsx";
+import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
 import { rideTo, stopRiding } from "./ride-to.ts";
 import { SCENES } from "./story.ts";
@@ -23,7 +26,8 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   const cue = useRef<HTMLButtonElement>(null);
   const running = useRef<Show>(null);
   const firstShow = useRef(show);
-  const [note, setNote] = useState<"empty" | "closed">();
+  const [note, setNote] = useState<Exclude<Sent, { to: "case" }>>();
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const [track, stage, panels] = [ride.current, canvas.current, words.current];
@@ -81,15 +85,26 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
     const to = track.offsetTop + scene * screen;
     if (Math.abs(to - scrollY) > screen / 2) rideTo(to, 1600);
   };
-  const send = (event: SubmitEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (!box.current?.value.trim()) {
-      setNote("empty");
+  const start = async (link?: string): Promise<void> => {
+    const text = box.current?.value.trim();
+    if (!text) {
+      setNote({ to: "problem", message: "Paste the message or link first." });
       box.current?.focus();
       return;
     }
-    setNote("closed");
+    setBusy(true);
     running.current?.flip();
+    const sent = await send(text, link);
+    if (sent.to === "case") {
+      goTo(`/case/${sent.id}`);
+      return;
+    }
+    setBusy(false);
+    setNote(sent);
+  };
+  const submit = (event: SubmitEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (!busy) void start();
   };
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -99,16 +114,7 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
 
   return (
     <>
-      <header className="top">
-        <span className="wordmark">{PRODUCT_NAME}</span>
-        <button
-          type="button"
-          className="switch"
-          onClick={() => onShow(show === "day" ? "night" : "day")}
-        >
-          {show === "day" ? "Night show" : "Day show"}
-        </button>
-      </header>
+      <Top show={show} onShow={onShow} />
       <main>
         <section className="ride" ref={ride} aria-label="What the Double does">
           <div className="stage">
@@ -126,29 +132,39 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                   Paste a message you’re not sure about. Our Double taps the link for you and films
                   what happens.
                 </p>
-                <form onSubmit={send} noValidate>
+                <form onSubmit={submit} noValidate>
                   <textarea
                     id="message"
                     ref={box}
                     rows={1}
                     aria-label="Message or link"
                     aria-describedby="message-note"
-                    aria-invalid={note === "empty"}
+                    aria-invalid={note?.to === "problem"}
                     placeholder="Paste the message or link"
                     onKeyDown={sendOnEnter}
                     onChange={() => setNote(undefined)}
                   />
-                  <button className="go">Send the Double</button>
+                  <button className="go" aria-disabled={busy}>
+                    {busy ? "Sending the Double" : "Send the Double"}
+                  </button>
                 </form>
                 <div id="message-note" className="note" role="status">
-                  {note === "empty" && <p>Paste the message or link first.</p>}
-                  {note === "closed" && (
-                    <p>
-                      The Double can’t take real links yet, so nothing was sent.{" "}
-                      <button type="button" onClick={rideAll}>
-                        See what it will do
-                      </button>
-                    </p>
+                  {note?.to === "problem" && <p>{note.message}</p>}
+                  {note?.to === "choose" && (
+                    <div className="choose">
+                      <p>There’s more than one link in that. Which one should the Double tap?</p>
+                      {note.links.map((link) => (
+                        <button
+                          type="button"
+                          className="plain"
+                          key={link}
+                          disabled={busy}
+                          onClick={() => void start(link)}
+                        >
+                          {link}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

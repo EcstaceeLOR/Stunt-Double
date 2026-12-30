@@ -10,12 +10,19 @@ export interface Palette {
   red: string;
   redDark: string;
   onRed: string;
+  /** The main button, which has to stand out from every sky. */
+  go: string;
+  goDark: string;
+  onGo: string;
   stand: string;
   standRail: string;
   crowd: string[];
   far: string;
   ground: string;
   groundLow: string;
+  /** Where the ground carries on down the page, with text on it. */
+  field: string;
+  onField: string;
   shadow: string;
   white: string;
   shade: string;
@@ -35,12 +42,17 @@ export const palettes: Record<ShowTime, Palette> = {
     red: "#d7142a",
     redDark: "#a00c1d",
     onRed: "#ffffff",
+    go: "#d7142a",
+    goDark: "#a00c1d",
+    onGo: "#ffffff",
     stand: "#4f93d8",
     standRail: "#e9f5fd",
     crowd: ["#2f62ad", "#f08a80", "#ffe19a", "#f4faff", "#2b4a8f"],
     far: "#f7a93b",
     ground: "#ffc72c",
     groundLow: "#f5b01a",
+    field: "#ffc72c",
+    onField: "#10235a",
     shadow: "rgba(138,84,0,0.32)",
     white: "#ffffff",
     shade: "#cbdaf0",
@@ -56,12 +68,17 @@ export const palettes: Record<ShowTime, Palette> = {
     red: "#d7142a",
     redDark: "#8f0a1a",
     onRed: "#ffffff",
+    go: "#d7142a",
+    goDark: "#8f0a1a",
+    onGo: "#ffffff",
     stand: "#1a2263",
     standRail: "#6470c4",
     crowd: ["#39459c", "#a8476a", "#b8964e", "#aab6ee", "#27317c"],
     far: "#a8551f",
     ground: "#d98a1f",
     groundLow: "#bb7112",
+    field: "#6b3c08",
+    onField: "#ffffff",
     shadow: "rgba(40,14,0,0.42)",
     white: "#ffffff",
     shade: "#b9c4ea",
@@ -69,6 +86,35 @@ export const palettes: Record<ShowTime, Palette> = {
     yellow: "#ffc72c",
   },
 };
+
+/** How the sky changes with the verdict. Blue is only the ordinary sky, never a promise. */
+export type Mood = "ordinary" | "scam" | "very_suspicious" | "could_not_tell";
+
+const onRedSky = { onSky: "#ffffff", go: "#ffc72c", goDark: "#c48800", onGo: "#10235a" };
+const moods: Record<Exclude<Mood, "ordinary">, Record<ShowTime, Partial<Palette>>> = {
+  scam: {
+    day: { sky: ["#c9102a", "#d62a30"], ...onRedSky },
+    night: { sky: ["#4d0613", "#a01228"], ...onRedSky },
+  },
+  very_suspicious: {
+    day: { sky: ["#ff9f1c", "#ffd166"], onSky: "#10235a" },
+    night: { sky: ["#4a2206", "#a14a0c"], onSky: "#ffffff" },
+  },
+  could_not_tell: {
+    day: { sky: ["#b3a4e6", "#ded6f7"], onSky: "#10235a" },
+    night: { sky: ["#271a55", "#5b479f"], onSky: "#ffffff" },
+  },
+};
+
+const mixed = new Map<string, Palette>();
+/** The same object every time, so nothing is repainted without a reason. */
+export function inMood(mood: Mood, show: ShowTime): Palette {
+  if (mood === "ordinary") return palettes[show];
+  const key = `${mood} ${show}`;
+  const colours = mixed.get(key) ?? { ...palettes[show], ...moods[mood][show] };
+  mixed.set(key, colours);
+  return colours;
+}
 
 /** WCAG contrast between two #rrggbb colours. */
 export function contrast(a: string, b: string): number {

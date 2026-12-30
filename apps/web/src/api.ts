@@ -1,0 +1,81 @@
+import type { CaseView } from "@stunt-double/shared";
+
+export type Sent =
+  | { to: "case"; id: string }
+  /** The message has more than one link, so someone has to say which. */
+  | { to: "choose"; links: string[] }
+  | { to: "problem"; message: string };
+
+const OFFLINE = "We can’t reach Stunt Double. Check your connection and try again.";
+
+const post = (path: string, body?: object): Promise<Response> =>
+  fetch(`/api${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+export async function send(text: string, link?: string): Promise<Sent> {
+  try {
+    const reply = await post("/cases", { text, ...(link ? { link } : {}) });
+    const said = (await reply.json()) as { id?: string; choose?: string[]; message?: string };
+    if (said.id) return { to: "case", id: said.id };
+    if (said.choose) return { to: "choose", links: said.choose };
+    if (reply.status === 400)
+      return { to: "problem", message: "That’s too long. Paste only the part with the link." };
+    return { to: "problem", message: said.message ?? "That didn’t work. Try again in a minute." };
+  } catch {
+    return { to: "problem", message: OFFLINE };
+  }
+}
+
+export const act = (id: string, what: "confirm" | "cancel"): Promise<unknown> =>
+  post(`/cases/${id}/${what}`).catch(() => undefined);
+
+const RETRY_MS = 3000;
+const FINAL = new Set<CaseView["status"]>(["ready", "failed", "cancelled"]);
+export const isOver = (view: CaseView): boolean => FINAL.has(view.status);
+
+export interface Watcher {
+  onView: (view: CaseView) => void;
+  onMissing: () => void;
+  /** Whether we are still hearing about it. */
+  onLine: (online: boolean) => void;
+}
+
+/** Follows a case until it is over. A lost connection is picked up again where things stand now. */
+export function watchCase(id: string, { onView, onMissing, onLine }: Watcher): () => void {
+  let stopped = false;
+  let source: EventSource | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const listen = (): void => {
+    source = new EventSource(`/api/cases/${id}/live`);
+    source.onmessage = ({ data }: MessageEvent<string>) => {
+      const view = JSON.parse(data) as CaseView;
+      if (isOver(view)) source?.close();
+      onLine(true);
+      onView(view);
+    };
+    source.onerror = () => {
+      if (stopped) return;
+      onLine(false);
+      // The browser reconnects by itself, unless it was given an answer it can’t use.
+      if (source?.readyState !== EventSource.CLOSED) return;
+      fetch(`/api/cases/${id}`)
+        .then(({ status }) => status === 404)
+        .catch(() => false)
+        .then((missing) => {
+          if (stopped) return;
+          if (missing) onMissing();
+          else retry = setTimeout(listen, RETRY_MS);
+        }, onMissing);
+    };
+  };
+  listen();
+  return () => {
+    stopped = true;
+    clearTimeout(retry);
+    source?.close();
+  };
+}

@@ -109,11 +109,7 @@ export function CasePage({ id, show, onShow, onMood }: CasePageProps) {
               {title}
             </h1>
             {text && <p>{text}</p>}
-            {view?.link.decision !== "refuse" && view && (
-              <p className="address">
-                {view.link.decision === "go" || view.link.decision === "ask" ? view.link.host : ""}
-              </p>
-            )}
+            {view && view.link.decision !== "refuse" && <p className="address">{view.link.host}</p>}
             {!online && !over && (
               <p className="offline">The connection dropped. This catches up when it’s back.</p>
             )}

@@ -7,6 +7,19 @@ interface Picture {
   height: number;
 }
 
+type Box = NonNullable<NonNullable<Frame["target"]>["box"]>;
+
+/** Where something is on the screen, as shares of its size, for the stylesheet. */
+const spotOf = (box: Box, { width, height }: Picture) =>
+  ({
+    "--x": (box.x + box.width / 2) / width,
+    "--y": (box.y + box.height / 2) / height,
+    // The fingertip rests low on a button, so that you can still read what it says.
+    "--tip": (box.y + box.height * 0.72) / height,
+    "--w": box.width / width,
+    "--h": box.height / height,
+  }) as CSSProperties;
+
 /** The Double’s phone, hung over the arena. A glove shows what was tapped and types what was typed. */
 export function BigScreen({ frame }: { frame: Frame | undefined }) {
   const [shown, setShown] = useState<Picture>();
@@ -30,16 +43,10 @@ export function BigScreen({ frame }: { frame: Frame | undefined }) {
     };
   }, [wanted]);
 
-  const box = shown && shown.src === wanted ? frame?.target?.box : undefined;
-  const spot = box && {
-    "--x": (box.x + box.width / 2) / shown.width,
-    "--y": (box.y + box.height / 2) / shown.height,
-    // The fingertip rests low on a button, so that you can still read what it says.
-    "--tip": (box.y + box.height * 0.72) / shown.height,
-    "--w": box.width / shown.width,
-    "--h": box.height / shown.height,
-  };
-  const typed = frame?.target?.typed;
+  // Nothing is pointed at until the picture it belongs to is up.
+  const target = shown && shown.src === wanted ? frame?.target : undefined;
+  const spot = shown && target?.box ? spotOf(target.box, shown) : undefined;
+  const typed = target?.typed;
 
   return (
     <div className="hung">
@@ -53,13 +60,13 @@ export function BigScreen({ frame }: { frame: Frame | undefined }) {
           ) : (
             <p>What the Double sees shows up here.</p>
           )}
-          {spot && (
-            <div className="touch" style={spot as CSSProperties} aria-hidden="true">
-              <div className="ring" key={`${frame?.id ?? ""} ring`} />
+          {frame && spot && (
+            <div className="touch" style={spot} aria-hidden="true">
+              <div className="ring" key={`${frame.id} ring`} />
               {typed && (
                 <span
                   className="typed"
-                  key={frame?.id}
+                  key={frame.id}
                   style={{ "--letters": typed.length } as CSSProperties}
                 >
                   {typed}

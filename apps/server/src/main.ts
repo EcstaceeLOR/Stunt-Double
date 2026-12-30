@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { decideWith } from "./agent/decision.ts";
-import { assemble, type StuntDouble } from "./assemble.ts";
+import { assemble } from "./assemble.ts";
 import { loadConfig } from "./config.ts";
 import { findConnection } from "./connectors.ts";
 import { FlyDoubles } from "./doubles/fly-doubles.ts";
@@ -40,7 +40,7 @@ async function findModel(): Promise<ModelClient> {
 }
 
 const webDir = join(import.meta.dirname, "../../web/dist");
-const stuntDouble: StuntDouble = assemble({
+const stuntDouble = assemble({
   dataDir: config.dataDir,
   doubles: new FlyDoubles({ accessFile: config.doubles.accessFile }),
   atOnce: config.doubles.atOnce,

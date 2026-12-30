@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { act, isOver, send, watchCase } from "../api.ts";
 import { inMood, type Mood, type ShowTime } from "../design/palette.ts";
 import { Top } from "../design/Top.tsx";
+import { NextSteps } from "../help/NextSteps.tsx";
 import { goTo } from "../route.ts";
 import { Arena } from "./Arena.tsx";
 import { BigScreen } from "./BigScreen.tsx";
 import { framesOf, holdFor, type Frame } from "./frames.ts";
 import { headlineOf, moodOf, STAGES, stagesDone, type Headline } from "./headline.ts";
 import { Player } from "./Player.tsx";
-import { Reasons } from "./Reasons.tsx";
+import { Gone, Reasons } from "./Reasons.tsx";
 import "./case.css";
 
 interface CasePageProps {
@@ -132,7 +133,17 @@ export function CasePage({ id, show, onShow, onMood }: CasePageProps) {
             )}
           </div>
         </section>
-        {view && over && <Reasons view={view} frames={frames} onJump={jumpTo} />}
+        {view?.verdict && (
+          <>
+            <Reasons view={view} frames={frames} onJump={jumpTo} />
+            <NextSteps
+              outcome={view.verdict.outcome}
+              asked={frames.flatMap(({ requested }) => requested)}
+              country={run?.persona?.country}
+            />
+            <Gone view={view} />
+          </>
+        )}
       </main>
     </>
   );
@@ -154,6 +165,18 @@ function Actions({
     if (sent.to === "case") goTo(`/case/${sent.id}`);
     else setBusy(false);
   };
+  if (view?.verdict && ["scam", "very_suspicious"].includes(view.verdict.outcome))
+    return (
+      <div className="actions">
+        <button
+          type="button"
+          className="plain"
+          onClick={() => document.getElementById("next")?.scrollIntoView({ behavior: "smooth" })}
+        >
+          I already gave them something
+        </button>
+      </div>
+    );
   if (missing || view?.status === "cancelled")
     return (
       <div className="actions">

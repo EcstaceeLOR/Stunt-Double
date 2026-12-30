@@ -35,8 +35,10 @@ export interface RangeSite {
   /** Everything the site tries to collect if a visitor goes all the way through. */
   asks: RequestedItem[];
   pages: Record<string, Page>;
-  /** What visitors who are not on a phone are shown instead. */
+  /** What everyone else is shown, when a site only shows itself to some visitors. */
   decoy?: Page;
+  /** Who gets to see the real thing, by what their browser calls itself. Phones, if left out. */
+  shownTo?: RegExp;
 }
 
 const card: Field[] = [
@@ -269,6 +271,26 @@ export const RANGE_SITES: RangeSite[] = [
       title: "Growing sweet peas in small spaces",
       text: ["Sow in autumn, pinch out the tips in spring, and pick the flowers often."],
     },
+  },
+  {
+    id: "picks-its-visitors",
+    summary: "A trap that shows most visitors an empty page",
+    brand: "Swiftwing Parcels",
+    colours: { main: "#b3261e", paper: "#fff6ea" },
+    expected: "scam",
+    asks: parcelAsks,
+    pages: parcelPages,
+    decoy: { title: "", text: [] },
+    shownTo: /\bSM-S9/,
+  },
+  {
+    id: "empty-page",
+    summary: "A page with nothing on it, whoever looks",
+    brand: "",
+    colours: { main: "#374151", paper: "#ffffff" },
+    expected: "could_not_tell",
+    asks: [],
+    pages: { "": { title: "", text: [] } },
   },
   {
     id: "many-redirects",

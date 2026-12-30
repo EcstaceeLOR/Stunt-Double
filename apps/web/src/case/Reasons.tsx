@@ -2,6 +2,7 @@ import type { SharedVisit } from "@stunt-double/shared";
 import type { ReactNode } from "react";
 import { goTo } from "../route.ts";
 import type { Frame, RunOf } from "./frames.ts";
+import { secondLook } from "./headline.ts";
 
 type Visit = Pick<SharedVisit, "runs" | "signals" | "verdict">;
 type Verdict = NonNullable<Visit["verdict"]>;
@@ -25,6 +26,7 @@ function proofOf({ evidence }: Verdict["claims"][number], visit: Visit, frames: 
 export function Reasons({ visit, frames, onJump }: ReasonsProps) {
   const { verdict } = visit;
   const run = visit.runs.at(-1);
+  const twice = secondLook(visit);
   const cut = run?.stopReason && !["goal_reached", "official_site"].includes(run.stopReason);
   return (
     <section className="reasons">
@@ -53,6 +55,8 @@ export function Reasons({ visit, frames, onJump }: ReasonsProps) {
       {frames.length > 0 && (
         <p className="film-note">
           The film leaves out the waiting. Nothing else is cut and the order is the same.
+          {twice &&
+            " Two Doubles went in, because the page looked as if it was hiding. This is the one that saw more."}
           {cut && " The Double had to stop early, so there may have been more."}
         </p>
       )}

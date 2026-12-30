@@ -44,6 +44,13 @@ type EventDetail = PuppetEvent extends infer E
     : never
   : never;
 
+/** Ordinary devices, each telling the truth about being a Chrome browser. */
+const LOOKS = {
+  phone: "Pixel 7",
+  other_phone: "Galaxy S24",
+  desktop: "Desktop Chrome",
+} as const satisfies Record<VisitRequest["device"], string>;
+
 const MAX_ELEMENTS = 150;
 const MAX_TEXT = 8000;
 const MAX_FRAMES = 8;
@@ -99,7 +106,7 @@ export class Session {
 
   async visit(request: VisitRequest): Promise<Observation> {
     await mkdir(this.#options.dir, { recursive: true });
-    const look = devices[request.device === "phone" ? "Pixel 7" : "Desktop Chrome"];
+    const look = devices[LOOKS[request.device]];
 
     this.#browser = await chromium.launch({
       channel: this.#options.browser ?? "chromium",

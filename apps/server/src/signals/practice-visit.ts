@@ -10,13 +10,13 @@ import type { VisitRecord } from "./visit-record.ts";
 const persona = makePersona({ country: "GB", emailDomain: "example.com" });
 
 /** Walks a practice site and records it the way a real run would. */
-export async function record(id: string): Promise<VisitRecord> {
+export async function record(id: string, { hidden = false } = {}): Promise<VisitRecord> {
   const site = RANGE_SITES.find((one) => one.id === id);
   if (!site) throw new Error(`No practice site called ${id}`);
   const visit: VisitRecord = { reason: null, persona, steps: [], pages: [], events: [] };
   const runId = newRunId();
   const end = await runVisit({
-    double: new PaperDouble(site),
+    double: new PaperDouble(site, { hidden }),
     decide: simpleVisitor(),
     persona,
     request: { url: `https://${id}.example/`, device: "phone", locale: "en-GB", timezone: "UTC" },

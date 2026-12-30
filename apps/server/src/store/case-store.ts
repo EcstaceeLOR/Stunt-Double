@@ -459,12 +459,6 @@ export class CaseStore {
     return row ? toVerdict(row) : null;
   }
 
-  isFileReferenced(sha256: string): boolean {
-    return (
-      this.#db.prepare("SELECT 1 FROM evidence WHERE sha256 = ? LIMIT 1").get(sha256) !== undefined
-    );
-  }
-
   #recordMove(id: CaseId, from: CaseStatus | null, to: CaseStatus, at: number): void {
     this.#db
       .prepare("INSERT INTO case_history (case_id, from_status, to_status, at) VALUES (?, ?, ?, ?)")

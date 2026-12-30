@@ -15,7 +15,10 @@ export function recoverInterrupted(store: CaseStore, log: Log): void {
   for (const run of store.unfinishedRuns()) {
     store.finishRun(run.id, "interrupted");
     if (store.getCase(run.caseId).status !== "running") continue;
-    if (run.attempt < VISITS) store.moveCase(run.caseId, "queued");
+    // Cut off on its second look, so the first one still counts.
+    if (store.runs(run.caseId).some(({ stopReason }) => stopReason !== "interrupted"))
+      store.moveCase(run.caseId, "analysing");
+    else if (run.attempt < VISITS) store.moveCase(run.caseId, "queued");
     else
       store.moveCase(
         run.caseId,

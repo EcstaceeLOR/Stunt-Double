@@ -12,6 +12,13 @@ const QUEUE = (ahead: number): string =>
     ? "One visit is ahead of yours. It starts by itself."
     : `${ahead} visits are ahead of yours. It starts by itself.`;
 
+/** Whether a Double has already been there and back. One that was cut off doesn’t count. */
+export const secondLook = ({
+  runs,
+}: {
+  runs: Pick<CaseView["runs"][number], "stopReason">[];
+}): boolean => runs.filter(({ stopReason }) => stopReason !== "interrupted").length > 1;
+
 /** What is going on right now, in the fewest words. */
 export function headlineOf(view: CaseView): Headline {
   const run = view.runs.at(-1);
@@ -46,6 +53,11 @@ export function headlineOf(view: CaseView): Headline {
         ? { title: `${OUTCOME_NAMES[view.verdict.outcome]}.`, text: view.verdict.headline }
         : { title: "There is no verdict.", text: null };
   }
+  if (!step && secondLook(view))
+    return {
+      title: "It may be hiding.",
+      text: "The page showed the Double next to nothing. Another one goes in, with another phone.",
+    };
   switch (run?.stages.at(-1)?.stage) {
     case "visiting": {
       if (!step)

@@ -38,8 +38,8 @@ export function createRange({ passSecret }: RangeOptions): Hono {
     if (!page) return c.notFound();
     if (page.redirect) return c.redirect(page.redirect, 302);
 
-    const onPhone = /\bMobile\b/.test(c.req.header("user-agent") ?? "");
-    const shown = site.decoy && live && !onPhone ? site.decoy : page;
+    const chosen = (site.shownTo ?? /\bMobile\b/).test(c.req.header("user-agent") ?? "");
+    const shown = site.decoy && live && !chosen ? site.decoy : page;
     const nonce = randomBytes(16).toString("base64");
     c.header(
       "content-security-policy",

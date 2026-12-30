@@ -11,8 +11,9 @@ export class PaperDouble implements Double {
   #filled = new Set<string>();
   #clock = 0;
 
-  constructor(site: RangeSite) {
-    this.#site = site;
+  /** `hidden` is for a visitor the site doesn’t want to show itself to. */
+  constructor(site: RangeSite, { hidden = false } = {}) {
+    this.#site = hidden && site.decoy ? { ...site, pages: { "": site.decoy } } : site;
   }
 
   visit(): Promise<Observation> {

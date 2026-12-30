@@ -5,7 +5,7 @@ import { RANGE_SITES } from "./sites.ts";
 
 const passSecret = "test-secret";
 const range = createRange({ passSecret });
-const PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/140 Mobile Safari/537.36";
+const PHONE = "Mozilla/5.0 (Linux; Android 14; SM-S921U) Chrome/140 Mobile Safari/537.36";
 const cookie = () => `range_pass=${issuePass(passSecret)}`;
 const get = (path: string, headers: Record<string, string> = {}) =>
   range.request(path, { headers: { "user-agent": PHONE, ...headers } });
@@ -83,6 +83,14 @@ test("the hiding site shows its trap only to phones", async () => {
   const headers = { cookie: cookie(), "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/140" };
   expect(await (await get("/hides-from-computers/", headers)).text()).toContain("sweet peas");
   expect(await (await get("/hides-from-computers/", { cookie: cookie() })).text()).toContain(
+    "on hold",
+  );
+});
+
+test("the choosy site is empty for every phone but one", async () => {
+  const other = { cookie: cookie(), "user-agent": PHONE.replace("SM-S921U", "Pixel 7") };
+  expect(await (await get("/picks-its-visitors/", other)).text()).not.toContain("on hold");
+  expect(await (await get("/picks-its-visitors/", { cookie: cookie() })).text()).toContain(
     "on hold",
   );
 });

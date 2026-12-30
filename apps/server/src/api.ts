@@ -24,6 +24,7 @@ import { forget } from "./privacy/forget.ts";
 import { zip, type ZipEntry } from "./privacy/zip.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
+import { mainRun } from "./signals/main-run.ts";
 import { sendMedia } from "./sharing/media.ts";
 import { sharedVisit } from "./sharing/redact.ts";
 import type { ShareStore } from "./sharing/share-store.ts";
@@ -55,11 +56,16 @@ export function createApi(options: ApiOptions): Hono {
 
   const view = (id: CaseId): CaseView => {
     const found = store.getCase(id);
+    const verdict = store.verdict(id);
+    // The pages show the last one: whatever is going on now, and afterwards the one that counted.
+    const all = store.runs(id);
+    const main = verdict ? mainRun(store, all) : undefined;
+    const runs = main ? [...all.filter((run) => run !== main), main] : all;
     return CaseView.parse({
       ...found,
       link: checkLink(found.url),
       ahead: queue.ahead(id),
-      runs: store.runs(id).map((run) =>
+      runs: runs.map((run) =>
         RunView.parse({
           ...run,
           stages: store.stages(run.id),
@@ -68,7 +74,7 @@ export function createApi(options: ApiOptions): Hono {
         }),
       ),
       signals: store.signals(id),
-      verdict: store.verdict(id),
+      verdict,
       share: shares.of(id),
     });
   };
@@ -270,7 +276,7 @@ export function createApi(options: ApiOptions): Hono {
 function summary({ id, status, createdAt, url }: Case, store: CaseStore): PastVisit {
   const link = checkLink(url);
   const verdict = store.verdict(id);
-  const run = store.runs(id).at(-1);
+  const run = mainRun(store, store.runs(id));
   const pictures = run ? store.evidence(run.id).filter(({ kind }) => kind === "screenshot") : [];
   const turn = run && store.steps(run.id).find((step) => step.id === verdict?.turningPoint);
   return {

@@ -10,13 +10,14 @@ import { type Decide, DoubleLostError } from "../agent/visit.ts";
 import type { Doubles } from "../doubles/doubles.ts";
 import { createLog } from "../log.ts";
 import { ModelUnavailableError } from "../model/model-client.ts";
+import { mainRun } from "../signals/main-run.ts";
 import { CaseStore } from "../store/case-store.ts";
 import { openDatabase } from "../store/database.ts";
 import { EvidenceFiles } from "../store/evidence-files.ts";
 import { runCase, type RunCaseOptions } from "./run-case.ts";
 import { RunQueue } from "./run-queue.ts";
 
-const parcel = RANGE_SITES.find((site) => site.id === "parcel-fee");
+const parcel = RANGE_SITES.find((site) => site.id === "picks-its-visitors");
 if (!parcel) throw new Error("The parcel practice site is missing");
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
@@ -26,8 +27,8 @@ const WEBM = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
 class FilmingPaperDouble extends PaperDouble {
   readonly #lostAfter: number;
   #done = 0;
-  constructor(lostAfter: number) {
-    super(parcel as NonNullable<typeof parcel>);
+  constructor(lostAfter: number, hidden: boolean) {
+    super(parcel as NonNullable<typeof parcel>, { hidden });
     this.#lostAfter = lostAfter;
   }
   override async visit() {
@@ -66,6 +67,8 @@ class PretendDoubles implements Doubles {
   most = 0;
   wakes = true;
   lostAfter = Infinity;
+  /** How many visitors are shown an empty page before one gets to see the trap. */
+  turnedAway = 0;
 
   template() {
     return Promise.resolve("puppet-1");
@@ -78,7 +81,9 @@ class PretendDoubles implements Doubles {
   }
   wake() {
     if (!this.wakes) return Promise.reject(new DoubleLostError("It did not wake up"));
-    return Promise.resolve(new FilmingPaperDouble(this.lostAfter));
+    return Promise.resolve(
+      new FilmingPaperDouble(this.lostAfter, this.made.length <= this.turnedAway),
+    );
   }
   list() {
     return Promise.resolve([...this.alive]);
@@ -167,6 +172,42 @@ test("every page is kept with its picture, and the video starts on the same cloc
   expect(kept.filter(({ kind }) => kind === "video")).toMatchObject([{ at: 5, bytes: 4 }]);
   const typed = store.steps(run).map((step) => step.target?.typed);
   expect(typed).toContain(store.getRun(run).persona?.card.number);
+});
+
+test("a page that hides gets a second Double, and the visit that saw more is the one that counts", async () => {
+  doubles.turnedAway = 1;
+  const id = submit();
+  queue.start();
+  await ended(id);
+  expect(store.getCase(id).status).toBe("analysing");
+  const [first, second] = store.runs(id);
+  expect([first?.stopReason, second?.stopReason]).toEqual(["goal_reached", "goal_reached"]);
+  expect(new Set(doubles.made).size).toBe(2);
+  expect([doubles.most, doubles.alive.size]).toEqual([1, 0]);
+  expect(mainRun(store, store.runs(id))).toEqual(second);
+});
+
+test("a page that stays empty is not tried for ever", async () => {
+  doubles.turnedAway = 10;
+  const id = submit();
+  queue.start();
+  await ended(id);
+  expect(store.getCase(id).status).toBe("analysing");
+  expect(doubles.made).toHaveLength(2);
+});
+
+test("a check for real people ends the visit, and nobody goes in again", async () => {
+  decideFor = () => () =>
+    Promise.resolve({
+      asks_for: [],
+      speaks_to_ai: false,
+      note: "It wants to know if I’m a person",
+      next: { do: "finish", because: "captcha" },
+    });
+  const id = submit();
+  queue.start();
+  await ended(id);
+  expect(store.runs(id).map(({ stopReason }) => stopReason)).toEqual(["captcha"]);
 });
 
 test("losing the Double in the middle keeps everything up to then", async () => {

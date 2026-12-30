@@ -1,5 +1,6 @@
 import type { Outcome, RequestedItem, Signal, Step, Verdict } from "@stunt-double/shared";
 import { inWords, thingsIn } from "@stunt-double/shared/words";
+import { mayBeHiding } from "../signals/hiding.ts";
 import { SENSITIVE, type VisitRecord } from "../signals/visit-record.ts";
 
 export type Draft = Omit<Verdict, "caseId" | "createdAt">;
@@ -46,7 +47,7 @@ const MIN_WORDS = 15;
 /** "Nothing bad happened" may only be said after a real look around, with nothing to object to. */
 function sawEnough(facts: Case): boolean {
   const { visit, official } = facts;
-  if (warnings(facts).length > 0) return false;
+  if (warnings(facts).length > 0 || mayBeHiding(facts.signals)) return false;
   if (visit.reason === "official_site" || (official && visit.pages.length > 0)) return true;
   if (visit.reason !== "goal_reached" && visit.reason !== "page_looped") return false;
   const words = [...new Set(visit.pages.map(({ text }) => text))].join(" ");
@@ -91,7 +92,7 @@ export function turningPoint({ steps }: VisitRecord): Step["id"] | null {
 
 /** A verdict from the facts alone, for when the model can’t be asked or its answer can’t be used. */
 export function plainVerdict(facts: Case): Draft {
-  const { visit, official } = facts;
+  const { visit } = facts;
   const warned = warnings(facts);
   const outcome = withinFacts(
     atLeast(facts) ??
@@ -115,14 +116,14 @@ export function plainVerdict(facts: Case): Draft {
   if (!bad)
     claims.push(
       ...facts.signals
-        .filter(({ state }) => state === "clear")
+        .filter((signal) => signal.state === "clear" || mayBeHiding([signal]))
         .slice(0, 3)
         .map(({ id, summary }) => ({ text: summary, evidence: [id] })),
     );
 
   return {
     outcome,
-    headline: headlineFor(outcome, costly, visit, official),
+    headline: headlineFor(outcome, costly, facts),
     claims,
     turningPoint: bad ? turningPoint(visit) : null,
   };
@@ -131,8 +132,7 @@ export function plainVerdict(facts: Case): Draft {
 function headlineFor(
   outcome: Outcome,
   costly: RequestedItem[],
-  { reason, steps }: VisitRecord,
-  official: string | null,
+  { visit: { reason, steps }, signals, official }: Case,
 ): string {
   if (outcome === "scam" || outcome === "very_suspicious") {
     const wanted = thingsIn(costly).slice(0, 2);
@@ -145,6 +145,8 @@ function headlineFor(
     return official
       ? `The address really belongs to ${official}.`
       : "The Double looked around and nobody tried anything.";
+  if (reason === "goal_reached" && mayBeHiding(signals))
+    return "It may be hiding something from us, so be careful with it.";
   return WHY_NOT[reason ?? "internal_error"] ?? "There wasn’t enough to go on. Be careful with it.";
 }
 

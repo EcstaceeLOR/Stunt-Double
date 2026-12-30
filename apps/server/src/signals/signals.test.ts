@@ -1,7 +1,9 @@
 import { RANGE_SITES } from "@stunt-double/range";
 import type { PuppetEvent } from "@stunt-double/shared";
 import { expect, test } from "vitest";
+import { checkLink } from "../links/check-link.ts";
 import { signalsFrom } from "./from-visit.ts";
+import { compare, hiding } from "./hiding.ts";
 import { lookUp } from "./look-up.ts";
 import { record } from "./practice-visit.ts";
 import type { VisitRecord } from "./visit-record.ts";
@@ -135,4 +137,49 @@ test("what cannot be looked up is unknown, never a pass", async () => {
 test("a bare number and a broken certificate are warnings", async () => {
   const found = await lookUp("203.0.113.9", records(null, "SELF_SIGNED"), NOW);
   expect(found.map(({ state }) => state)).toEqual(["warning", "warning"]);
+});
+
+const LINK = checkLink("https://redelivery-fee.top/x");
+const kinds = (visit: VisitRecord, link = LINK) => hiding(visit, link).map(({ kind }) => kind);
+/** A visit that saw one page and left again. */
+async function onePage(text: string, url: string, status = 200): Promise<VisitRecord> {
+  const visit = await record("parked-domain");
+  return {
+    ...visit,
+    pages: [{ at: 1000, url, title: "", text }],
+    steps: visit.steps.map((step) => ({ ...step, pageUrl: url })),
+    events: [{ type: "page", at: 900, url, status }],
+  };
+}
+
+test("each way of hiding is noticed, and an ordinary page is not taken for one", async () => {
+  const url = "https://redelivery-fee.top/x";
+  const words = "Welcome to our little shop. We sell wool, thread and needles all year round.";
+  expect(kinds(await onePage("", url))).toEqual(["shows_nothing"]);
+  expect(kinds(await onePage(words, url, 403))).toEqual(["turned_away"]);
+  expect(kinds(await onePage(`${words} Not available in your country.`, url))).toEqual([
+    "blocks_region",
+  ]);
+  expect(kinds(await onePage(words, "https://www.google.com/"))).toEqual(["sent_to_famous_site"]);
+  expect(kinds({ ...(await onePage(words, url)), reason: "captcha" })).toEqual([
+    "checks_for_people",
+  ]);
+  expect(kinds(await onePage(words, url))).toEqual([]);
+  expect(kinds(await record("parcel-fee"))).toEqual([]);
+  // A real shop may turn a Double away without being up to anything.
+  const real = checkLink("https://www.royalmail.com/track");
+  expect(kinds(await onePage("", "https://www.royalmail.com/track", 403), real)).toEqual([]);
+});
+
+test("a page that changes its face is caught, whichever visit came first", async () => {
+  const empty = await record("picks-its-visitors", { hidden: true });
+  const trap = await record("picks-its-visitors");
+  expect(compare(empty, trap, LINK)).toMatchObject({
+    kind: "changes_its_face",
+    state: "warning",
+    stepId: trap.steps[0]?.id,
+  });
+  expect(compare(trap, empty, LINK)?.kind).toBe("changes_its_face");
+  expect(compare(empty, empty, LINK)).toBeNull();
+  expect(compare(trap, trap, LINK)).toBeNull();
 });

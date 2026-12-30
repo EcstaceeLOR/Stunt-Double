@@ -64,7 +64,8 @@ const FILMED = new Set(["screenshot", "video"]);
 const SHOWN = new Set(["screenshot", "video", "voice"]);
 
 export function createApi(options: ApiOptions): Hono {
-  const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } = options;
+  const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
+    options;
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {

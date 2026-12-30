@@ -60,9 +60,9 @@ test("a message shared from the phone sets off without any typing", async () => 
   expect(await reply.json()).toMatchObject({ url: "https://parcel-fee.example.com/" });
   await page.getByRole("button", { name: "Call it off" }).click();
   // The phone itself never went near the link.
-  expect(opened.filter((url) => !url.startsWith(site.address) && !/^(data|blob):/.test(url))).toEqual(
-    [],
-  );
+  expect(
+    opened.filter((url) => !url.startsWith(site.address) && !/^(data|blob):/.test(url)),
+  ).toEqual([]);
   expect(problems).toEqual([]);
 }, 40_000);
 

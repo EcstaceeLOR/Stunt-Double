@@ -28,6 +28,10 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
   },
+  {
+    files: ["apps/web/public/sw.js"],
+    languageOptions: { globals: globals.serviceworker },
+  },
   { files: ["scripts/**/*.ts"], rules: { "no-console": "off" } },
   {
     files: ["**/*.test.ts", "**/*.test.tsx"],

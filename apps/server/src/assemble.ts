@@ -140,7 +140,18 @@ export function assemble(parts: Parts): StuntDouble {
     );
   let sweeping: NodeJS.Timeout | undefined;
 
-  const api = createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices, notices });
+  const api = createApi({
+    ...parts,
+    store,
+    files,
+    queue,
+    feed,
+    gate,
+    keepDays,
+    shares,
+    voices,
+    notices,
+  });
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
 
   return {

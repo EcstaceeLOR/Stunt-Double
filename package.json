@@ -22,6 +22,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check": "node scripts/check.ts",
+    "eval": "node scripts/eval/eval.ts",
+    "eval:add": "node scripts/eval/add.ts",
     "fly:home": "node scripts/fly/home.ts",
     "fly:owner": "node scripts/fly/owner.ts",
     "fly:template": "node scripts/fly/template.ts",

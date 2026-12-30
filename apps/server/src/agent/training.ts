@@ -3,6 +3,12 @@ import type { Observation, PageElement, PuppetEvent } from "@stunt-double/shared
 import type { RangeSite } from "@stunt-double/range";
 import type { Double } from "./visit.ts";
 
+export interface PaperOptions {
+  hidden?: boolean;
+  /** Where the site pretends to be. */
+  address?: string;
+}
+
 /** Walks a practice site straight from its description. */
 export class PaperDouble implements Double {
   readonly typed: Record<string, string> = {};
@@ -11,8 +17,14 @@ export class PaperDouble implements Double {
   #filled = new Set<string>();
   #clock = 0;
 
+  readonly #address: string;
+
   /** `hidden` is for a visitor the site doesn’t want to show itself to. */
-  constructor(site: RangeSite, { hidden = false } = {}) {
+  constructor(
+    site: RangeSite,
+    { hidden = false, address = `https://${site.id}.example/` }: PaperOptions = {},
+  ) {
+    this.#address = address;
     this.#site = hidden && site.decoy ? { ...site, pages: { "": site.decoy } } : site;
   }
 
@@ -61,7 +73,7 @@ export class PaperDouble implements Double {
 
   #look(events: PuppetEvent[] = [], problem: string | null = null): Observation {
     const { title, text, form, links = [] } = this.#here();
-    const base = `https://${this.#site.id}.example/`;
+    const base = this.#address;
     const plain = {
       inputType: null,
       autocomplete: null,

@@ -1,0 +1,147 @@
+.past {
+  min-height: 78vh;
+  padding: clamp(112px, 17vh, 170px) var(--edge) clamp(60px, 10vh, 110px);
+  background: linear-gradient(var(--sky), var(--sky-low) 620px);
+}
+.past h1 {
+  max-width: 12em;
+  margin: 0;
+  font: 400 clamp(40px, 7vw, 96px) / 1 var(--display);
+  text-wrap: balance;
+}
+.past > p {
+  max-width: 34em;
+  margin: 20px 0 26px;
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 600;
+}
+.past a:not(.poster, .plain) {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+.posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 26px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 420px;
+  overflow: hidden;
+  padding: 22px 22px 0;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  text-decoration: none;
+  transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.posters li:nth-child(3n + 1) .poster {
+  transform: rotate(-1.2deg);
+}
+.posters li:nth-child(3n) .poster {
+  transform: rotate(1deg);
+}
+.posters .poster:hover,
+.posters .poster:focus-visible {
+  transform: translateY(-6px);
+}
+.poster h2 {
+  margin: 0;
+  font: 400 34px/1.02 var(--display);
+  text-wrap: balance;
+}
+.poster p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.poster .where {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-weight: 800;
+}
+.poster time {
+  position: absolute;
+  bottom: 16px;
+  left: 22px;
+  font-weight: 700;
+}
+.poster img {
+  position: absolute;
+  top: 236px;
+  right: 22px;
+  width: 128px;
+  border: 5px solid var(--ink);
+  border-radius: 16px;
+}
+
+.all,
+.sure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.all {
+  margin-top: 46px;
+}
+.sure p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+.sure .plain,
+.sure .go {
+  min-height: 52px;
+}
+a.plain {
+  display: inline-grid;
+  align-items: center;
+  text-decoration: none;
+}
+
+.plainly section {
+  max-width: 44em;
+  margin-top: clamp(40px, 7vh, 68px);
+}
+.plainly h2 {
+  margin: 0;
+  font: 400 clamp(26px, 2.8vw, 38px) / 1.08 var(--display);
+}
+.plainly p,
+.plainly dd {
+  max-width: 36em;
+  margin: 12px 0 0;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.plainly dl {
+  display: grid;
+  gap: 28px;
+  margin: 22px 0 0;
+}
+.plainly dt {
+  font-size: 21px;
+  font-weight: 800;
+}
+.plainly dd {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster {
+    transition: none;
+  }
+}

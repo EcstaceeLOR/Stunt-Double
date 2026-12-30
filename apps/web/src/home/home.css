@@ -180,19 +180,6 @@
   }
 }
 
-.foot {
-  padding: 40px var(--edge) 44px;
-  background: var(--foot);
-  color: #fff;
-}
-.foot p {
-  max-width: 34em;
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
 @media (max-width: 760px) {
   .panel {
     padding-top: 70px;

@@ -222,6 +222,36 @@ export class CaseStore {
   /** Removes a case and everything recorded about it. Files are released by the evidence store. */
   deleteCase(id: CaseId): void {
     this.#db.prepare("DELETE FROM cases WHERE id = ?").run(id);
+    // Otherwise it would live on in SQLite's journal for a while.
+    this.#db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  }
+
+  /** Whether any visit still has this file. */
+  usesFile(sha256: string): boolean {
+    return (
+      this.#db.prepare("SELECT 1 FROM evidence WHERE sha256 = ? LIMIT 1").get(sha256) !== undefined
+    );
+  }
+
+  /** Cases last touched before a moment. */
+  casesBefore(time: number): CaseId[] {
+    return this.#db
+      .prepare("SELECT id FROM cases WHERE updated_at < ?")
+      .all(time)
+      .map((r) => CaseId.parse(r["id"]));
+  }
+
+  /** The cases one browser started, newest first. */
+  casesOf(visitor: string): Case[] {
+    return this.#db
+      .prepare("SELECT * FROM cases WHERE visitor = ? ORDER BY created_at DESC, rowid DESC")
+      .all(visitor)
+      .map(toCase);
+  }
+
+  isBy(id: CaseId, visitor: string | null): boolean {
+    const row = this.#db.prepare("SELECT visitor FROM cases WHERE id = ?").get(id);
+    return visitor !== null && row?.["visitor"] === visitor;
   }
 
   startRun(

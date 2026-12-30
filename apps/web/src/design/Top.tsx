@@ -1,6 +1,5 @@
 import { PRODUCT_NAME } from "@stunt-double/shared/product";
-import type { MouseEvent } from "react";
-import { goTo } from "../route.ts";
+import { Go } from "./Go.tsx";
 import type { ShowTime } from "./palette.ts";
 
 interface TopProps {
@@ -11,17 +10,12 @@ interface TopProps {
 }
 
 export function Top({ show, onShow, home = false }: TopProps) {
-  const goHome = (event: MouseEvent): void => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    goTo("/");
-  };
   return (
     <header className={home ? "top still" : "top"}>
       {home ? (
-        <a className="wordmark" href="/" onClick={goHome}>
+        <Go className="wordmark" to="/">
           {PRODUCT_NAME}
-        </a>
+        </Go>
       ) : (
         <span className="wordmark">{PRODUCT_NAME}</span>
       )}

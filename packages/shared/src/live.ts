@@ -30,8 +30,26 @@ export const CaseView = Case.omit({ message: true }).extend({
   runs: z.array(RunView),
   signals: z.array(Signal.omit({ caseId: true })),
   verdict: Verdict.omit({ caseId: true }).nullable(),
+  /** Whether the browser that asks is the one that started it. */
+  mine: z.boolean(),
 });
 export type CaseView = z.infer<typeof CaseView>;
+
+/** One of a person's own visits, as it hangs on the wall of past ones. */
+export const VisitSummary = Case.pick({ id: true, status: true, createdAt: true }).extend({
+  host: z.string(),
+  outcome: Verdict.shape.outcome.nullable(),
+  headline: z.string().nullable(),
+  /** What the Double saw at the moment that mattered most. */
+  picture: Evidence.shape.id.nullable(),
+});
+export type VisitSummary = z.infer<typeof VisitSummary>;
+
+export const MyVisits = z.object({
+  keepDays: z.number().int().positive(),
+  visits: z.array(VisitSummary),
+});
+export type MyVisits = z.infer<typeof MyVisits>;
 
 export const NewCase = z.strictObject({
   /** A link, or the whole message it came in. The message says who the sender pretends to be. */

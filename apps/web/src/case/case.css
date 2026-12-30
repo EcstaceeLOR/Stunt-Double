@@ -444,8 +444,15 @@
   margin: 24px 0 0;
   font-weight: 600;
 }
-.reasons > .go {
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
   margin-top: 26px;
+}
+.after .plain {
+  min-height: 60px;
 }
 
 @media (max-width: 760px) {

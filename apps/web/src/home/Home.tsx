@@ -10,6 +10,7 @@ import {
 } from "react";
 import { send, type Sent } from "../api.ts";
 import type { ShowTime } from "../design/palette.ts";
+import { Foot } from "../design/Foot.tsx";
 import { Top } from "../design/Top.tsx";
 import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
@@ -275,12 +276,7 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
           </div>
         </section>
       </main>
-      <footer className="foot">
-        <p>
-          If the Double finds nothing bad, it says exactly that. It never promises that a link is
-          safe.
-        </p>
-      </footer>
+      <Foot />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { CaseView } from "@stunt-double/shared";
+import { CaseView, MyVisits } from "@stunt-double/shared";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +58,7 @@ beforeEach(() => {
       dailyBudgetUsd: 4,
       pauseFile: join(dir, "paused"),
     }),
+    keepDays: 30,
     log: createLog("error", () => undefined),
     readPicture: (jpeg) => {
       pictures.push(jpeg);
@@ -248,4 +249,30 @@ test("a new browser is known by a random number and nothing about it is written 
   const kept = JSON.stringify(store.getCase(id));
   expect(kept).not.toContain("203.0.113.9");
   expect(kept).not.toContain(cookie.slice(8, 51));
+});
+
+test("only the browser that started a visit can list, take or delete it", async () => {
+  const { id } = (await (await visit(1)).json()) as CaseView;
+  const ask = (method: string, path: string, n: number) =>
+    api.request(path, { method, headers: browser(n) });
+  const list = async (n: number) =>
+    MyVisits.parse(await (await ask("GET", "/visits", n)).json()).visits;
+
+  expect(await list(1)).toMatchObject([{ id, host: "parcel-1.top", status: "running" }]);
+  expect(await list(2)).toEqual([]);
+  expect(await (await ask("GET", `/cases/${id}`, 2)).json()).toMatchObject({ mine: false });
+  expect((await ask("GET", `/cases/${id}/download`, 2)).status).toBe(404);
+  expect((await ask("DELETE", `/cases/${id}`, 2)).status).toBe(404);
+  // A visit that is going on has a Double that still has to be destroyed.
+  expect((await ask("DELETE", `/cases/${id}`, 1)).status).toBe(409);
+  finishVisit();
+  await expect.poll(() => store.getCase(id).status).toBe("failed");
+
+  const zip = await ask("GET", `/cases/${id}/download`, 1);
+  expect(zip.headers.get("content-type")).toBe("application/zip");
+  expect(await zip.text()).toContain("https://parcel-1.top/pay");
+  expect((await ask("DELETE", "/visits", 2)).status).toBe(204);
+  expect(await list(1)).toHaveLength(1);
+  expect((await ask("DELETE", `/cases/${id}`, 1)).status).toBe(204);
+  expect((await ask("GET", `/cases/${id}`, 1)).status).toBe(404);
 });

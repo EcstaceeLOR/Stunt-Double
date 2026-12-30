@@ -4,6 +4,7 @@ import { ITEM_NAMES } from "@stunt-double/shared/words";
 import { z } from "zod";
 import type { AskContext, ModelClient, Shown } from "../model/model-client.ts";
 import { type Case, type Draft, plainVerdict, turningPoint, withinFacts } from "./rules.ts";
+import { hidePersonal } from "../privacy/hide-personal.ts";
 
 export const Opinion = z.strictObject({
   outcome: Outcome,
@@ -123,7 +124,7 @@ function show({ visit, signals, official, message }: Case & { message: string | 
     {
       text: [
         `<${mark}>`,
-        `The message it came in: ${message?.slice(0, 2000) ?? "not given"}`,
+        `The message it came in: ${message ? hidePersonal(message.slice(0, 2000)) : "not given"}`,
         `Who the address really belongs to: ${official ?? "nobody well known"}`,
         `Why the visit ended: ${visit.reason ?? "unknown"}`,
         "",

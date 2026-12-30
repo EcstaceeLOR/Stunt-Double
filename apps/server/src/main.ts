@@ -50,6 +50,7 @@ const stuntDouble = assemble({
   emailDomain: config.personaEmailDomain,
   runLimits: config.runLimits,
   dailyBudgetUsd: config.dailyBudgetUsd,
+  keepDays: config.keepDays,
   release: config.release,
   log,
   decideFor: (runId, { practice }) => {

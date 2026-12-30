@@ -1,0 +1,214 @@
+import { z } from "zod";
+
+/** The computer that runs the web app, the queue and the agent's brain. */
+export const HOME = { name: "stunt-double", label: "stunt-double-home" } as const;
+/** The clean computer every Double is copied from. A copy keeps its label. */
+export const TEMPLATE = { name: "double-template", label: "double" } as const;
+/** Claude may be given to every name that starts with Home's, so a Double's name never can. */
+export const DOUBLE_NAME_PREFIX = "double-run-";
+export const PUPPET_SERVICE = "puppet";
+
+const Process = z.object({
+  argv: z.array(z.string()).nullish(),
+  shell: z.string().nullish(),
+  cwd: z.string().nullish(),
+  env: z.record(z.string(), z.string()).nullish(),
+});
+export const Service = z.object({
+  description: z.string().nullish(),
+  endpoint: z.object({ port: z.number(), protocol: z.string() }).nullish(),
+  process: Process.nullish(),
+  restart: z.string().nullish(),
+});
+export type Service = z.infer<typeof Service>;
+
+export const Sprite = z.object({
+  name: z.string(),
+  status: z.string(),
+  url: z.string(),
+  labels: z.array(z.string()).nullish(),
+  url_settings: z.object({ auth: z.string() }).nullish(),
+});
+export type Sprite = z.infer<typeof Sprite>;
+
+const Labels = z.object({ labels_all: z.array(z.string()) });
+export const Grant = z.object({ service_name: z.string(), source: Labels, target: Labels });
+export type Grant = z.infer<typeof Grant>;
+
+/** Fly answers "200 OK" as soon as it starts on a change. If the change then fails, the last line says so. */
+const Failed = z.object({
+  type: z.literal("error"),
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+const Finished = z.object({
+  type: z.literal("exec"),
+  exit_status: z.number(),
+  stdout: z.string(),
+  stderr: z.string(),
+});
+
+export class SpritesError extends Error {
+  override name = "SpritesError";
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export interface SpritesApiOptions {
+  token: string;
+  /** Tests answer here. */
+  fetch?: typeof fetch;
+}
+
+/** The parts of Fly's Sprites API this project uses, with every reply checked. */
+export class SpritesApi {
+  readonly #options: SpritesApiOptions;
+
+  constructor(options: SpritesApiOptions) {
+    // Without this, a missing token would only show up as a puzzling refusal later.
+    if (!options.token) throw new Error("The Sprites API needs a token");
+    this.#options = options;
+  }
+
+  async sprite(name: string): Promise<Sprite | null> {
+    return this.#find(`/sprites/${name}`, Sprite);
+  }
+
+  async createSprite(name: string, labels: string[]): Promise<Sprite> {
+    return Sprite.parse(await this.#json("POST", "/sprites", { name, labels }));
+  }
+
+  async addLabels(name: string, labels: string[]): Promise<void> {
+    await this.#send("PUT", `/sprites/${name}`, { add_labels: labels });
+  }
+
+  async openToEveryone(name: string): Promise<void> {
+    await this.#send("PUT", `/sprites/${name}`, { url_settings: { auth: "public" } });
+  }
+
+  async service(sprite: string, name: string): Promise<Service | null> {
+    const found = await this.#find(`/sprites/${sprite}/services/${name}`, wrapped(Service));
+    return found && found.data;
+  }
+
+  async setService(sprite: string, name: string, service: Service): Promise<void> {
+    await this.#send("PUT", `/sprites/${sprite}/services/${name}`, service);
+  }
+
+  async grant(service: string, id: string): Promise<Grant | null> {
+    const found = await this.#find(`/service-grants/${service}/${id}`, wrapped(Grant));
+    return found && found.data;
+  }
+
+  async setGrant(id: string, grant: Grant & { description: string }): Promise<void> {
+    await this.#send("POST", "/service-grants", { id, ...grant });
+  }
+
+  async connectors(): Promise<Connector[]> {
+    const reply = await this.#json("GET", "/oauth/connections");
+    return z.object({ connections: z.array(Connector) }).parse(reply).connections;
+  }
+
+  async writeFile(sprite: string, path: string, contents: Uint8Array): Promise<void> {
+    const query = new URLSearchParams({ path });
+    await this.#send("PUT", `/sprites/${sprite}/fs/write?${query}`, contents);
+  }
+
+  /** Runs a shell command on a Sprite. A command that fails throws, with the end of what it said. */
+  async run(sprite: string, command: string, timeoutMs = 30_000): Promise<string> {
+    const body = { command, timeout_ms: timeoutMs };
+    const text = await this.#send("POST", `/sprites/${sprite}/exec`, body, timeoutMs + 30_000);
+    const last = Finished.safeParse(lastLine(text));
+    if (!last.success) throw new SpritesError(0, `A command on ${sprite} did not finish`);
+    const { exit_status: status, stdout, stderr } = last.data;
+    if (status !== 0) {
+      const said = (stderr || stdout).trim().slice(-1500);
+      throw new SpritesError(0, `A command on ${sprite} failed (${status}):\n${said}`);
+    }
+    return stdout;
+  }
+
+  async #find<Schema extends z.ZodType>(
+    path: string,
+    schema: Schema,
+  ): Promise<z.infer<Schema> | null> {
+    try {
+      return schema.parse(await this.#json("GET", path));
+    } catch (error) {
+      if (error instanceof SpritesError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  async #json(method: string, path: string, body?: object): Promise<unknown> {
+    return JSON.parse(await this.#send(method, path, body)) as unknown;
+  }
+
+  async #send(method: string, path: string, body?: object, patienceMs = 60_000): Promise<string> {
+    const { token, fetch: send = fetch } = this.#options;
+    const raw = body instanceof Uint8Array;
+    const response = await send(`https://api.sprites.dev/v1${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        "sprites-api-version": "2026-12-01",
+        ...(body ? { "content-type": raw ? "application/octet-stream" : "application/json" } : {}),
+      },
+      ...(body ? { body: raw ? Buffer.from(body) : JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(patienceMs),
+    });
+    const text = await response.text();
+    if (!response.ok)
+      throw new SpritesError(
+        response.status,
+        `Fly answered ${response.status} to ${method} ${path}: ${text.slice(0, 300)}`,
+      );
+    const failed = Failed.safeParse(lastLine(text));
+    if (failed.success) {
+      const { code, message } = failed.data.error;
+      throw new SpritesError(
+        code === "not_found" ? 404 : 0,
+        `Fly could not finish ${method} ${path}: ${message} (${code})`,
+      );
+    }
+    return text;
+  }
+}
+
+const wrapped = <Schema extends z.ZodType>(data: Schema) => z.object({ data });
+
+function lastLine(text: string): unknown {
+  try {
+    return JSON.parse(text.slice(text.trimEnd().lastIndexOf("\n") + 1));
+  } catch {
+    return null;
+  }
+}
+
+export const Connector = z.object({
+  provider: z.string(),
+  access_policy: z
+    .object({
+      allow_all: z.boolean().nullish(),
+      name_prefix: z.string().nullish(),
+      sprite_labels: z.array(z.string()).nullish(),
+    })
+    .nullish(),
+});
+export type Connector = z.infer<typeof Connector>;
+
+/** Whether a computer that has been on hostile pages could use this connection. It never should. */
+export function reachesDoubles({ access_policy: policy }: Connector): boolean {
+  if (!policy) return false;
+  if (policy.allow_all) return true;
+  const { name_prefix: prefix, sprite_labels: labels } = policy;
+  if (!prefix && !labels?.length) return false;
+  const nameFits =
+    !prefix ||
+    [TEMPLATE.name, DOUBLE_NAME_PREFIX].some(
+      (name) => name.startsWith(prefix) || prefix.startsWith(name),
+    );
+  return nameFits && (labels ?? []).every((label) => label === TEMPLATE.label);
+}

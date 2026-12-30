@@ -11,6 +11,7 @@ const Env = z.object({
   RUN_BUDGET_USD: z.coerce.number().positive().max(20).default(1),
   RUN_MAX_STEPS: z.coerce.number().int().min(1).max(100).default(25),
   RUN_MAX_SECONDS: z.coerce.number().int().min(10).max(1800).default(180),
+  RELEASE: z.string().min(1).default("dev"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
@@ -23,6 +24,8 @@ export interface Config {
   modelName: string;
   runBudgetUsd: number;
   runLimits: { steps: number; seconds: number };
+  /** Which version of the code is running. */
+  release: string;
   logLevel: "debug" | "info" | "warn" | "error";
 }
 
@@ -48,6 +51,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     modelName: data.MODEL_NAME,
     runBudgetUsd: data.RUN_BUDGET_USD,
     runLimits: { steps: data.RUN_MAX_STEPS, seconds: data.RUN_MAX_SECONDS },
+    release: data.RELEASE,
     logLevel: data.LOG_LEVEL,
   };
 }

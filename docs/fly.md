@@ -1,0 +1,52 @@
+# Running on Fly.io
+
+Stunt Double uses three kinds of Sprite, which are small cloud computers from Fly.io.
+
+| Sprite                   | Label               | What it does                                                    |
+| ------------------------ | ------------------- | --------------------------------------------------------------- |
+| `stunt-double` (Home)    | `stunt-double-home` | Runs the web app, the queue and the agent. Never opens a link.  |
+| `double-template`        | `double`            | The clean computer every Double is copied from. Never used.     |
+| `double-run-…` (Doubles) | `double`            | Opens one link, then is destroyed. Holds no key and no account. |
+
+## Set up Home
+
+1. [Install the Fly tool](https://fly.io/docs/flyctl/install/) and run `fly auth login`.
+2. Run `npm run fly:home`. It creates Home, puts the last commit live and prints the address.
+3. Connect Claude, as described below.
+4. When you want everyone to be able to open the site, run `npm run fly:home -- --open`.
+
+The script only touches what differs, so running it again is safe. A new version is installed beside the running one. If it does not start, the last version goes back.
+
+## Connect Claude
+
+Claude is reached through a Sprites connector, so its key is never on Home's disk or in its settings. In the Sprites dashboard, open **Connectors** and add one of these:
+
+- **Claude (linked billing)**: sign in to Claude and approve. There is no key at all. The Claude Console account needs credit that was bought. The monthly credit that comes with some Claude plans does not work with this option.
+- **Anthropic**: paste an API key into Fly's form. Any credit on the account works.
+
+Either way, turn off **Allow all sprites** and allow only the label `stunt-double-home`, or only names that start with `stunt-double`. Doubles open hostile pages, so they must never reach a connector. The setup script refuses to go on if they could.
+
+Deepgram, for spoken replays, is optional and is set up the same way.
+
+When Home starts, it checks its connections and logs what is missing: `fly sprites services logs -s stunt-double http`.
+
+## How Home manages Doubles
+
+Home has to copy, stop and destroy other Sprites, and that needs permission from Fly. We tried three ways in December 2026:
+
+| Way                                     | Result                                                                                                                                                                                             |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fly's own API behind a custom connector | Not possible. The gateway refuses: `blocked: base URL targets the Sprites API itself`.                                                                                                             |
+| Service grants such as `sprite.fork`    | The grant can be made, but there is no documented way to copy a Sprite from inside another. Creating one is possible, but it can only carry Home's own labels, which would make it look like Home. |
+| Narrow tokens                           | Works. This is what we use.                                                                                                                                                                        |
+
+Home gets two tokens. Each expires, and neither can make further tokens, run commands, or read connectors.
+
+| Token  | Names it may touch | What it may do                            |
+| ------ | ------------------ | ----------------------------------------- |
+| Copy   | `double-…`         | Copy the template, and create a Sprite    |
+| Manage | `double-run-…`     | Look at, start, stop and destroy a Sprite |
+
+We tested both against real Sprites. Neither can destroy the template, or see Home. Neither can create a Sprite whose name starts with `stunt-double`, which matters because Claude is given out by that name. A limit on names also covers the Sprite being copied, which is why the template's name starts with `double-`.
+
+Fly's `max_sprites` limit is not used. It counts Sprites that were already destroyed, so it would run out.

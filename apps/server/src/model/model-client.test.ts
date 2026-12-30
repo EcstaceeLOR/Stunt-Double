@@ -160,6 +160,20 @@ test("a refused connection is reported without repeating what was asked", async 
   expect((error as Error).message).toBe("The Claude connection was refused");
 });
 
+test.each([
+  [403, "user_profile_not_billable", "The linked Claude account has no billing set up"],
+  [402, "linked_organization_spend_limit_reached", "out of credit or has reached its spending cap"],
+])("a linked account that cannot pay is named: %i %s", async (status, error_code, says) => {
+  const refused: Reply = {
+    status,
+    body: {
+      type: "error",
+      error: { type: "billing_error", message: "…", details: { error_code } },
+    },
+  };
+  await expect(clientWith(refused).ask(question, context())).rejects.toThrow(says);
+});
+
 test("a spent budget stops the next question before it is sent", async () => {
   // Enough for the first reply. After it, only a uselessly short one could be paid for.
   const shared = context(0.025);

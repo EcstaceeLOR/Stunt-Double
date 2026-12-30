@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./addresses": "./src/addresses.ts"
+    "./addresses": "./src/addresses.ts",
+    "./product": "./src/product.ts",
+    "./sprites": "./src/sprites.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

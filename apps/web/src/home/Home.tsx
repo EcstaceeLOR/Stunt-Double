@@ -1,4 +1,4 @@
-import { PRODUCT_NAME, TAGLINE } from "@stunt-double/shared";
+import { PRODUCT_NAME, TAGLINE } from "@stunt-double/shared/product";
 import {
   useEffect,
   useRef,

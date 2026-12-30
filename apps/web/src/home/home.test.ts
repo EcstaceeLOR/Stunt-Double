@@ -1,21 +1,28 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { serve, type ServerType } from "@hono/node-server";
+import { createApp } from "@stunt-double/server";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
-import { build, preview, type PreviewServer } from "vite";
+import { build } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { SCENES } from "./story.ts";
 
 const root = join(import.meta.dirname, "../..");
 const outDir = mkdtempSync(join(tmpdir(), "stunt-double-web-"));
-let server: PreviewServer;
+let server: ServerType;
 let browser: Browser;
 let address = "";
 
 beforeAll(async () => {
   await build({ root, logLevel: "error", build: { outDir, emptyOutDir: true } });
-  server = await preview({ root, build: { outDir }, preview: { port: 0, host: "127.0.0.1" } });
-  address = server.resolvedUrls?.local[0] ?? "";
+  // Through the real server, so its rules about what a page may load are tested too.
+  const { fetch } = createApp({ webDir: outDir });
+  address = await new Promise((resolve) => {
+    server = serve({ fetch, hostname: "127.0.0.1", port: 0 }, ({ port }) => {
+      resolve(`http://127.0.0.1:${port}/`);
+    });
+  });
   browser = await chromium.launch({
     channel: process.env["PUPPET_BROWSER"] ?? "chromium",
     // GitHub’s Linux machines do not allow Chromium to build its own sandbox.
@@ -25,7 +32,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await browser.close();
-  await server.close();
+  server.close();
   rmSync(outDir, { recursive: true, force: true });
 }, 20_000);
 

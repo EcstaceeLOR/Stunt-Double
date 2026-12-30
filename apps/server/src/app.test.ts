@@ -18,7 +18,7 @@ afterAll(() => {
 
 test("says it is well, and which version it is", async () => {
   const res = await createApp({ release: "abc123" }).request("/healthz");
-  expect(await res.json()).toEqual({ ok: true, release: "abc123" });
+  expect(await res.json()).toEqual({ ok: true, release: "abc123", active: 0 });
 });
 
 test("answers unknown paths with a plain error", async () => {

@@ -1,5 +1,5 @@
 import type { Overview } from "@stunt-double/shared";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import type { ShowTime } from "../design/palette.ts";
 import { Top } from "../design/Top.tsx";
 import { enter, overview, pauseVisits, type Asked } from "./owner-api.ts";
@@ -133,7 +133,7 @@ function Money({ spent, cap }: { spent: number; cap: number }) {
 
 function Key({ onKey }: { onKey: (key: string) => Promise<void> }) {
   const [wrong, setWrong] = useState(false);
-  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const key = new FormData(event.currentTarget).get("key");
     setWrong(false);

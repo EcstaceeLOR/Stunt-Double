@@ -43,9 +43,10 @@ export class Watch {
   caseOver(id: CaseId): void {
     const { store, log } = this.#options;
     for (const run of store.runs(id)) {
-      const { startedAt: _, failed, costUsd, ...facts } = reportOn(run, this.#options);
+      const { startedAt, failed, costUsd, ...facts } = reportOn(run, this.#options);
       const write = failed ? log.error : log.info;
-      write("Visit over", { ...facts, costUsd: costUsd.toFixed(4) });
+      const started = new Date(startedAt).toISOString();
+      write("Visit over", { ...facts, costUsd: costUsd.toFixed(4), started });
     }
     this.check();
   }

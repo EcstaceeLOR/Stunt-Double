@@ -45,7 +45,7 @@ The connector can't delete anything, so the locked files of deleted visits stay 
 1. Make a [free developer account](https://developer.box.com/platform/free-developer-plan) at Box.
 2. Add the **Box** connector in the Sprites dashboard and approve the access. Turn off "Allow all sprites" and allow the label `stunt-double-home`.
 
-Home finds it within ten minutes and makes a folder called "Stunt Double evidence". Nothing goes there unless somebody asks for it. The folder of a visit is deleted there when the visit is deleted, when its person takes it back, or after 30 days. The PDF is always in English.
+Home finds it within ten minutes and makes a folder called "Stunt Double evidence". Nothing goes there unless somebody asks for it. The link stops working when the visit is deleted, when its person takes it back, or after 30 days. The PDF is always in English.
 
 ## Let people sign in
 

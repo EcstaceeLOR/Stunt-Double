@@ -35,6 +35,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Keep the browser between runs
+        if: startsWith(matrix.task, 'test')
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ hashFiles('package-lock.json') }}
+          restore-keys: chromium-
       - name: Install the browser the Double uses
         if: startsWith(matrix.task, 'test')
         run: npx playwright-core install --with-deps chromium

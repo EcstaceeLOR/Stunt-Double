@@ -342,6 +342,11 @@ export class CaseStore {
     return signal;
   }
 
+  /** Clears the way for judging a case again. */
+  forgetSignals(caseId: CaseId): void {
+    this.#db.prepare("DELETE FROM signals WHERE case_id = ?").run(caseId);
+  }
+
   signals(caseId: CaseId): Signal[] {
     return this.#db
       .prepare("SELECT * FROM signals WHERE case_id = ? ORDER BY rowid")

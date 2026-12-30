@@ -39,6 +39,7 @@ export function createApi({ store, files, queue, feed }: ApiOptions): Hono {
           media: store.evidence(run.id).filter(({ kind }) => SHOWN.has(kind)),
         }),
       ),
+      signals: store.signals(id),
       verdict: store.verdict(id),
     });
   };

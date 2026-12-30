@@ -1,0 +1,59 @@
+import type { CaseId, RunId } from "@stunt-double/shared";
+import { checkLink } from "../links/check-link.ts";
+import type { Log } from "../log.ts";
+import { signalsFrom } from "../signals/from-visit.ts";
+import { lookUp } from "../signals/look-up.ts";
+import { readVisit, SENSITIVE, type VisitRecord } from "../signals/visit-record.ts";
+import type { CaseStore } from "../store/case-store.ts";
+import type { EvidenceFiles } from "../store/evidence-files.ts";
+import { type Case, type Draft, plainVerdict } from "./rules.ts";
+
+export interface AnalyseOptions {
+  store: CaseStore;
+  files: EvidenceFiles;
+  /** Weighs up a visit with the model’s help. */
+  judge: (facts: Case & { message: string | null }, run: RunId) => Promise<Draft>;
+  lookUp?: typeof lookUp;
+  changed: (id: CaseId) => void;
+  log: Log;
+}
+
+/** Turns a recorded visit into a verdict. Works from what was saved, so it can be done again. */
+export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void> {
+  const { store, files, changed, log } = options;
+  const run = store.runs(id).at(-1);
+  if (!run) throw new Error("There is no visit to judge");
+  const { url, message } = store.getCase(id);
+  const visit = await readVisit(store, files, run);
+  const host = hostThatMatters(visit) ?? hostOf(url);
+
+  const found = [...signalsFrom(visit), ...(host ? await (options.lookUp ?? lookUp)(host) : [])];
+  store.forgetSignals(id);
+  const signals = found.map((signal) => store.addSignal({ ...signal, caseId: id }));
+  changed(id);
+
+  const link = checkLink(url);
+  const facts: Case = {
+    visit,
+    signals,
+    official: link.decision === "refuse" || link.anyoneCanPost ? null : link.official,
+  };
+  const draft = await options.judge({ ...facts, message }, run.id).catch((error: unknown) => {
+    log.warn(`${run.id} was judged from the facts alone: ${String(error)}`);
+    return plainVerdict(facts);
+  });
+  store.saveVerdict({ ...draft, caseId: id });
+  store.moveCase(id, "ready");
+  changed(id);
+}
+
+function hostOf(url: string): string | null {
+  const link = checkLink(url);
+  return link.decision === "refuse" ? null : new URL(link.url).hostname;
+}
+
+/** Where private things were asked for, or else where the visit ended. */
+function hostThatMatters({ steps, pages }: VisitRecord): string | null {
+  const asking = steps.find((step) => step.requested.some((item) => SENSITIVE.has(item)));
+  return hostOf(asking?.pageUrl ?? pages.at(-1)?.url ?? "");
+}

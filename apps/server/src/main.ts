@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
+import type { CaseId } from "@stunt-double/shared";
 import { decideWith } from "./agent/decision.ts";
 import { createApi } from "./api.ts";
 import { createApp } from "./app.ts";
@@ -19,6 +20,8 @@ import { CaseStore } from "./store/case-store.ts";
 import { openDatabase } from "./store/database.ts";
 import { EvidenceFiles } from "./store/evidence-files.ts";
 import { ModelCallStore } from "./store/model-calls.ts";
+import { analyse } from "./verdict/analyse.ts";
+import { judge } from "./verdict/judge.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const config = loadConfig(process.env);
@@ -54,13 +57,23 @@ async function findModel(): Promise<ModelClient> {
   return model;
 }
 
+const conclude = (id: CaseId) =>
+  analyse(id, {
+    store,
+    files,
+    judge: async (facts, runId) =>
+      judge(await findModel(), { runId, budget: new Budget(config.runBudgetUsd) }, facts),
+    changed: feed.changed,
+    log,
+  });
+
 const queue = new RunQueue({
   store,
   atOnce: config.doubles.atOnce,
   changed: feed.changed,
   log,
-  run: (id, cancelled) =>
-    runCase(id, cancelled, {
+  run: async (id, cancelled) => {
+    await runCase(id, cancelled, {
       store,
       files,
       doubles,
@@ -72,7 +85,9 @@ const queue = new RunQueue({
       limits: config.runLimits,
       changed: feed.changed,
       log,
-    }),
+    });
+    if (store.getCase(id).status === "analysing") await conclude(id);
+  },
   ...(onSprite
     ? {
         onActive: createKeepAwake((error) => {
@@ -99,6 +114,11 @@ const server = serve({ fetch: app.fetch, hostname: config.host, port: config.por
 });
 await Promise.all([findModel(), sweep()]);
 queue.start();
+// Visits that were over but not yet judged when Home stopped. Everything needed is on disk.
+for (const { id } of store.casesByStatus("analysing"))
+  conclude(id).catch((error: unknown) => {
+    log.error(`${id} could not be judged: ${String(error)}`);
+  });
 setInterval(() => void sweep(), 10 * 60_000).unref();
 
 /** A visit that is cut off here is made again after the restart, so there is nothing to wait for. */

@@ -51,7 +51,8 @@ test("a chat app gets a preview, and search engines are kept out of visits", asy
       createdAt: 1,
     },
   };
-  const api = new Hono().get("/shared/good", (c) => c.json(shared));
+  const api = new Hono();
+  api.get("/shared/good", (c) => c.json(shared));
   const app = createApp({ webDir, api });
   const page = await app.request("https://stunt.example/s/good");
   const html = await page.text();

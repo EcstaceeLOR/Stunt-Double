@@ -59,6 +59,7 @@ export function VisitPage({
   const watching = over && frames.length > 0;
   const turn = frames.findIndex((frame) => frame.id === verdict?.turningPoint);
   const mood = moodOf({ verdict: verdict ?? null });
+  const bad = mood === "scam" || mood === "very_suspicious";
 
   // Until someone moves it, the replay rests on the moment that matters most.
   const [picked, setPicked] = useState<number>();
@@ -110,7 +111,8 @@ export function VisitPage({
           <Arena
             colours={inMood(mood, show)}
             show={show}
-            act={riding || playing ? "riding" : over ? "done" : "waiting"}
+            // Confetti for a trap that was found out. Anywhere else it would look like an all-clear.
+            act={riding || playing ? "riding" : bad ? "done" : "waiting"}
             jumps={over ? (picked ?? 0) : frames.length}
           />
           <div className={over ? "say verdict" : "say"}>
@@ -121,7 +123,7 @@ export function VisitPage({
             {address && <p className="address">{address}</p>}
             {children}
           </div>
-          <Loot frame={frame} bad={mood === "scam" || mood === "very_suspicious"} />
+          <Loot frame={frame} bad={bad} />
           {visit && <BigScreen frame={frame} />}
           <div className="strip">
             {watching ? (

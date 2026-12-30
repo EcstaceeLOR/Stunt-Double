@@ -65,7 +65,7 @@ async function lookAround(screen: string, options: BrowserContextOptions): Promi
   if (problems.length > 0) throw new Error(`${screen}: ${problems.join("; ")}`);
 }
 
-/** The pictures chat apps show under a link, made from the real pages. They live in apps/web/public. */
+/** The pictures chat apps show under a link, made from the real pages. Copied to apps/web/public/share. */
 async function makeCards(): Promise<void> {
   const { page } = await site.open({ viewport: { width: 1200, height: 630 }, bypassCSP: true });
   const card = async (name: string, hide: string): Promise<void> => {

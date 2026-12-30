@@ -15,6 +15,9 @@
   border-top: 6px dashed var(--ink);
   background: #fff;
   color: #10235a;
+  --go: #d7142a;
+  --go-dark: #7d0615;
+  --on-go: #fff;
 }
 .sharing h2 {
   margin: 0;
@@ -54,12 +57,7 @@
   width: 15em;
   text-overflow: ellipsis;
 }
-.controls .go {
-  min-height: 52px;
-  background: #d7142a;
-  box-shadow: 0 6px 0 #7d0615;
-  color: #fff;
-}
+.controls .go,
 .controls .plain {
   min-height: 52px;
 }

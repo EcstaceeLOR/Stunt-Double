@@ -3,11 +3,15 @@ import { practiceSite } from "@stunt-double/shared/practice";
 
 /** Anything that reads as an address, with whatever comes before and after the name of the site. */
 const ADDRESS =
-  /(?:\b[a-z][a-z0-9+.-]*:\/\/)?(?:[\p{L}\d_-]+\.)+(?:[\p{L}]{2,24}|xn--[a-z0-9-]+)\b(?::\d+)?(?:\/[^\s"'<>”’)]*)?/giu;
+  /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[\p{L}\d_-]+\.)+(?:xn--[a-z0-9-]+|\p{L}{2,24})(?![\p{L}\d])(?::\d+)?(?:\/(?:[^\s"'<>”’)]*[^\s"'<>”’).,;:!?])?)?/giu;
 
 /** Enough to recognise the site by, and too little to go there. */
 export function blur(address: string): string {
-  const host = address.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/[/:?#].*$/s, "");
+  const host = address
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .replace(/[/:?#].*$/s, "")
+    .replace(/^www\./i, "")
+    .toLowerCase();
   const labels = host.split(".");
   const end = labels.pop() ?? "";
   return `${labels.join(".").slice(0, 3)}•••.${end}`;

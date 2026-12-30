@@ -1,9 +1,10 @@
 import type { CaseView } from "@stunt-double/shared";
 import { expect, test } from "vitest";
-import { framesOf, type RunOf } from "./frames.ts";
+import { framesOf } from "./frames.ts";
 import { headlineOf, moodOf, stagesDone } from "./headline.ts";
 
-type StepOf = RunOf["steps"][number];
+type Run = CaseView["runs"][number];
+type StepOf = Run["steps"][number];
 
 const step = (index: number, more: Partial<StepOf> = {}): StepOf => ({
   id: `step_${String(index).padStart(22, "0")}`,
@@ -21,7 +22,7 @@ const step = (index: number, more: Partial<StepOf> = {}): StepOf => ({
   ...more,
 });
 const typed = (label: string, answer: string) => ({ label, box: null, typed: answer });
-const run = (steps: StepOf[], pictures: number[]): RunOf => ({
+const run = (steps: StepOf[], pictures: number[]): Run => ({
   id: "run_0000000000000000000000",
   attempt: 1,
   templateVersion: null,

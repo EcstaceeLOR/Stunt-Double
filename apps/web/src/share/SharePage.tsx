@@ -17,6 +17,8 @@ export function SharePage({ id, ...look }: Look & { id: string }) {
   );
 }
 
+/** Phones have a share menu of their own. Many computers don’t. */
+const CAN_SEND: boolean = "share" in navigator;
 const DAYS = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
 
 function Controls({ id }: { id: string }) {
@@ -47,9 +49,9 @@ function Controls({ id }: { id: string }) {
   };
   const send = async (): Promise<void> => {
     try {
-      if ("share" in navigator) await navigator.share({ url: link });
+      if (CAN_SEND) await navigator.share({ url: link });
       else {
-        await (navigator as Navigator).clipboard.writeText(link);
+        await navigator.clipboard.writeText(link);
         setSaid("Copied. Paste it into your chat.");
       }
     } catch {
@@ -78,7 +80,7 @@ function Controls({ id }: { id: string }) {
             onFocus={(e) => e.target.select()}
           />
           <button type="button" className="go" onClick={() => void send()}>
-            {"share" in navigator ? "Send it" : "Copy the link"}
+            {CAN_SEND ? "Send it" : "Copy the link"}
           </button>
           <button type="button" className="plain" onClick={() => void stop()}>
             Switch it off

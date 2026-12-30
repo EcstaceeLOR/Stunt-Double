@@ -34,6 +34,9 @@ class PretendDoubles implements Doubles {
     if (!this.wakes) return Promise.reject(new DoubleLostError("It did not wake up"));
     return Promise.resolve(new PaperDouble(parcel as NonNullable<typeof parcel>));
   }
+  list() {
+    return Promise.resolve([...this.alive]);
+  }
   destroy(name: string) {
     this.alive.delete(name);
     return Promise.resolve();

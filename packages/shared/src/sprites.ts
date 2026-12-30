@@ -96,6 +96,17 @@ export class SpritesApi {
     return this.#find(`/sprites/${name}`, Sprite);
   }
 
+  /** Sprites whose name starts like this, without the ones already on their way out. */
+  async spritesNamed(prefix: string): Promise<string[]> {
+    const query = new URLSearchParams({ prefix, max_results: "500" });
+    const reply = await this.#json("GET", `/sprites?${query}`);
+    return z
+      .object({ sprites: z.array(z.object({ name: z.string(), status: z.string() })) })
+      .parse(reply)
+      .sprites.filter(({ status }) => status !== "deleting")
+      .map(({ name }) => name);
+  }
+
   async createSprite(name: string, labels: string[]): Promise<Sprite> {
     return Sprite.parse(await this.#json("POST", "/sprites", { name, labels }));
   }

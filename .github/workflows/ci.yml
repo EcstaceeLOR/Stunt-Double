@@ -20,7 +20,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [typecheck, lint, "format:check", test, build]
+        task:
+          - typecheck
+          - lint
+          - format:check
+          - build
+          - test -- --shard=1/3
+          - test -- --shard=2/3
+          - test -- --shard=3/3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +36,6 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: Install the browser the Double uses
-        if: matrix.task == 'test'
+        if: startsWith(matrix.task, 'test')
         run: npx playwright-core install --with-deps chromium
       - run: npm run ${{ matrix.task }}

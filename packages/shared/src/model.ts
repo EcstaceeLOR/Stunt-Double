@@ -69,6 +69,7 @@ export const StopReason = z.enum([
   "official_site",
   "site_unreachable",
   "cancelled",
+  "interrupted",
   "double_lost",
   "could_not_decide",
   "internal_error",

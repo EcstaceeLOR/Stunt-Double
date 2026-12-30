@@ -57,6 +57,8 @@ For every link, Home copies the template, waits for the browser service to answe
 
 Fly's Free plan has room for three Sprites, so one Double runs at a time and other links wait in a queue. With a larger plan, raise `DOUBLES_AT_ONCE`.
 
+If Home stops in the middle of a visit, the visit is made again when Home is back, once. When Home starts, and every ten minutes after that, a sweep destroys any Double whose visit is over. It only touches Sprites that have a Double's name and are in Home's database, and logs anything else.
+
 A Sprite falls asleep 30 seconds after the last person leaves, even in the middle of a visit. Home keeps itself awake while there is work.
 
 ## How Home manages Doubles

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+  DOUBLE_NAME_PREFIX,
   DoublesAccess,
   PUPPET_SERVICE,
   SpritesApi,
@@ -63,6 +64,10 @@ export class FlyDoubles implements Doubles {
     });
     await double.claim();
     return double;
+  }
+
+  async list(): Promise<string[]> {
+    return this.#api((await this.#access()).manageToken).spritesNamed(DOUBLE_NAME_PREFIX);
   }
 
   async destroy(name: string): Promise<void> {

@@ -228,6 +228,12 @@ export class CaseStore {
     return toRun(row);
   }
 
+  /** The run that made a Double of this name. */
+  runOn(doubleName: string): Run | null {
+    const row = this.#db.prepare("SELECT * FROM runs WHERE double_name = ?").get(doubleName);
+    return row ? toRun(row) : null;
+  }
+
   runs(caseId: CaseId): Run[] {
     return this.#db
       .prepare("SELECT * FROM runs WHERE case_id = ? ORDER BY attempt")

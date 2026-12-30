@@ -36,6 +36,18 @@ A film gets its voice the first time someone opens it with the sound on. The cli
 
 When Home starts, it checks its connections and logs what is missing: `fly sprites services logs -s stunt-double http`.
 
+## Let people sign in
+
+This is optional. Without it, visits belong to the browser that made them, and nobody misses anything else. With it, people find their visits on every device, and a guest gets 10 visits a day instead of 25.
+
+People sign in on a page of [WorkOS](https://workos.com), with an emailed code, a passkey or Google. It is free for up to a million active people a month.
+
+1. Create an account at WorkOS and open the **AuthKit** settings of its production environment.
+2. Under **Redirects**, set the redirect URI to `https://<your address>/signed-in` and the sign-out URI to `https://<your address>/visits`.
+3. Put `WORKOS_CLIENT_ID=<the client ID>` in `.env` and run `npm run fly:home`.
+
+The client ID is not a secret. Home needs none, because every sign-in carries a proof of its own (PKCE).
+
 ## Update it, and go back
 
 ```sh

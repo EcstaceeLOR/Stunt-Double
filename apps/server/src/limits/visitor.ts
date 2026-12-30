@@ -1,12 +1,14 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
 /** Someone using the site. Neither code can be turned back into who or where they are. */
 export interface Visitor {
-  /** One browser. Its cases belong to it. */
+  /** One browser or one account. Its cases belong to it. */
   id: string;
+  /** They could do more by signing in. */
+  guest?: boolean;
   /** Everyone behind the same internet address, today. Changes every day. */
   network: string;
 }
@@ -23,6 +25,9 @@ export function knownVisitor(c: Context): string | null {
   const cookie = getCookie(c, COOKIE);
   return cookie ? codeOf(cookie) : null;
 }
+
+/** The next time this browser asks, it is a new one. */
+export const forgetBrowser = (c: Context): void => void deleteCookie(c, COOKIE, { path: "/" });
 
 /** The browser that is asking. A new one is given a random number to be known by, and nothing else. */
 export function visitorOf(c: Context): Visitor {

@@ -5,6 +5,7 @@ import { decideWith } from "./agent/decision.ts";
 import { simpleVisitor, withBackUp } from "./agent/habits.ts";
 import type { Decide } from "./agent/visit.ts";
 import { assemble } from "./assemble.ts";
+import { signInWithWorkOs } from "./accounts/workos.ts";
 import { restoreIfAsked } from "./backup/archive.ts";
 import { loadConfig } from "./config.ts";
 import { findConnection } from "./connectors.ts";
@@ -83,6 +84,14 @@ const stuntDouble = assemble({
   keepDays: config.keepDays,
   release: config.release,
   site: config.publicUrl.origin,
+  ...(config.workosClientId
+    ? {
+        signIn: signInWithWorkOs({
+          clientId: config.workosClientId,
+          site: config.publicUrl.origin,
+        }),
+      }
+    : {}),
   log,
   decideFor: (runId, { practice }) => {
     const context = { runId, budget: new Budget(config.runBudgetUsd) };

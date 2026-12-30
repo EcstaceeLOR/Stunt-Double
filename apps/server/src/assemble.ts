@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { type CaseId, isFinal } from "@stunt-double/shared";
 import { KEEP_DAYS } from "@stunt-double/shared/outside";
 import type { Hono } from "hono";
+import { Accounts } from "./accounts/accounts.ts";
+import { signInPages } from "./accounts/pages.ts";
+import type { SignIn } from "./accounts/workos.ts";
 import { dropReplaced } from "./backup/archive.ts";
 import { lastBackup } from "./backup/last.ts";
 import { type ApiOptions, createApi } from "./api.ts";
@@ -46,6 +49,8 @@ export interface Parts
   release?: string;
   /** The address people know the site by. Push services want to know who is calling. */
   site?: string;
+  /** Who checks that people are who they say. Without it, nobody can sign in, and nobody has to. */
+  signIn?: SignIn | undefined;
   /** Tests put something else in the place of the push services. */
   push?: SendPush;
   webDir?: string;
@@ -143,8 +148,10 @@ export function assemble(parts: Parts): StuntDouble {
       .then(() => prints.sync());
   let sweeping: NodeJS.Timeout | undefined;
 
+  const signingIn = parts.signIn && { accounts: new Accounts(db), signIn: parts.signIn };
   const api = createApi({
     ...parts,
+    ...(signingIn ? { signingIn } : {}),
     store,
     files,
     queue,
@@ -158,7 +165,12 @@ export function assemble(parts: Parts): StuntDouble {
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
 
   return {
-    app: createApp({ ...parts, api, active: () => queue.active }),
+    app: createApp({
+      ...parts,
+      api,
+      active: () => queue.active,
+      ...(signingIn ? { signInPages: signInPages({ ...signingIn, log }) } : {}),
+    }),
     modelCalls,
     gate,
     async start() {

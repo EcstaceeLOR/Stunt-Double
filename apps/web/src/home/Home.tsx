@@ -18,6 +18,7 @@ import { Top } from "../design/Top.tsx";
 import { type SharedIn, takeShared } from "../phone/worker.ts";
 import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
+import { signInAt } from "../visits/AccountBox.tsx";
 import { readPicture } from "./picture.ts";
 import { rideTo, stopRiding } from "./ride-to.ts";
 import { SCENES } from "./story.ts";
@@ -251,6 +252,11 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                         >
                           Go to that visit
                         </button>
+                      )}
+                      {note.signIn && (
+                        <a className="plain" href={signInAt("/")}>
+                          Sign in
+                        </a>
                       )}
                     </div>
                   )}

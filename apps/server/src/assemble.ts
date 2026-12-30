@@ -17,12 +17,14 @@ import { openDatabase } from "./store/database.ts";
 import { EvidenceFiles } from "./store/evidence-files.ts";
 import { ModelCallStore } from "./store/model-calls.ts";
 import { analyse, type AnalyseOptions } from "./verdict/analyse.ts";
+import { Voices, type VoicesOptions } from "./voice/voices.ts";
 
 export interface Parts
   extends
     Pick<RunCaseOptions, "decideFor" | "emailDomain" | "log">,
     Pick<RunQueueOptions, "atOnce" | "onActive">,
     Pick<AnalyseOptions, "judge" | "lookUp">,
+    Pick<VoicesOptions, "speak">,
     Pick<ApiOptions, "readPicture"> {
   dataDir: string;
   /** The most the model may cost in a day, in US dollars. */
@@ -59,6 +61,7 @@ export function assemble(parts: Parts): StuntDouble {
   const { changed } = feed;
 
   const shares = new ShareStore(db);
+  const voices = new Voices({ ...parts, store, files });
   const modelCalls = new ModelCallStore(db);
   const gate = new Gate({
     store,
@@ -98,7 +101,7 @@ export function assemble(parts: Parts): StuntDouble {
   return {
     app: createApp({
       ...parts,
-      api: createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares }),
+      api: createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices }),
     }),
     modelCalls,
     gate,

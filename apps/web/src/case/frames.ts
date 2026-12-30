@@ -1,4 +1,5 @@
 import type { RequestedItem, SharedVisit, Step } from "@stunt-double/shared";
+import { narrate } from "@stunt-double/shared/narration";
 import { SHORT_NAMES } from "@stunt-double/shared/words";
 
 export type RunOf = SharedVisit["runs"][number];
@@ -15,26 +16,30 @@ export interface Frame {
   id: Step["id"];
   /** Seconds since the Double set off. */
   second: number;
-  note: string;
+  /** What is said about it, out loud and as a caption. */
+  line: string;
   requested: RequestedItem[];
   picture: string | null;
   target: Step["target"];
-  /** Set when the Double refused to go further. */
-  refused: boolean;
   /** Everything handed over up to and including this moment. */
   taken: Taken[];
 }
 
-/** `media` is where the pictures of this visit are. */
-export function framesOf(media: string, run: RunOf | undefined): Frame[] {
+/** `from` is where this visit is on the server. */
+export function framesOf(
+  from: string,
+  run: RunOf | undefined,
+  verdict: SharedVisit["verdict"] = null,
+): Frame[] {
   if (!run) return [];
+  const lines = narrate({ run, verdict });
   const pictures = run.media.filter(({ kind }) => kind === "screenshot");
   let picture: string | null = null;
   let taken: Taken[] = [];
-  return run.steps.map((step) => {
+  return run.steps.map((step, n) => {
     const own = pictures.find(({ at }) => at === step.at);
     // A picture that could not be saved is stood in for by the one before it.
-    if (own) picture = `${media}/${own.id}`;
+    if (own) picture = `/api${from}/media/${own.id}`;
     const known = new Set(taken.map(({ item }) => item));
     const added = step.handedOver
       .filter((item) => item !== "other" && !known.has(item))
@@ -43,15 +48,11 @@ export function framesOf(media: string, run: RunOf | undefined): Frame[] {
     return {
       id: step.id,
       second: Math.round(step.at / 1000),
-      note: step.note,
+      line: lines[n] ?? step.note,
       requested: step.requested,
       picture,
       target: step.target,
-      refused: step.blockedBy !== null,
       taken,
     };
   });
 }
-
-/** Long enough to read what was typed. Waiting for the page to load is left out altogether. */
-export const holdFor = ({ target }: Frame): number => (target?.typed ? 2300 : 1700);

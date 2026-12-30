@@ -26,7 +26,13 @@ Claude is reached through a Sprites connector, so its key is never on Home's dis
 
 Either way, turn off **Allow all sprites** and allow only the label `stunt-double-home`, or only names that start with `stunt-double`. Doubles open hostile pages, so they must never reach a connector. The setup script refuses to go on if they could.
 
-Deepgram, for spoken replays, is optional and is set up the same way.
+## Give the films a voice
+
+This is optional. Without it, films are read out by the voice of the visitor’s own device, if it has one.
+
+Open **Connectors** in the Sprites dashboard, add **Deepgram** and paste a key from [console.deepgram.com](https://console.deepgram.com). Allow only the label `stunt-double-home`, as for Claude. Home finds it by itself.
+
+A film gets its voice the first time someone opens it with the sound on. The clips are kept with the visit and deleted with it, so each film is paid for once. Deepgram gets the lines that are read out and nothing else.
 
 When Home starts, it checks its connections and logs what is missing: `fly sprites services logs -s stunt-double http`.
 

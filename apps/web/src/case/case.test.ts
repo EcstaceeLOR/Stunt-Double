@@ -2,8 +2,16 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { openSite, type Site } from "../testing.ts";
 
 let site: Site;
+/** About a quarter of a second of nothing. Every frame starts with the same four bytes. */
+const SILENCE = new Uint8Array(417 * 10).map((_, n) => [0xff, 0xfb, 0x90, 0][n % 417] ?? 0);
+const spoken: string[] = [];
 beforeAll(async () => {
-  site = await openSite();
+  site = await openSite({
+    speak: (line) => {
+      spoken.push(line);
+      return Promise.resolve(SILENCE);
+    },
+  });
 }, 60_000);
 afterAll(() => site.close(), 30_000);
 
@@ -33,9 +41,19 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
 
   // Playing starts at the beginning, once something has been picked it goes on from there.
   await film.fill("0");
+  const clip = page.waitForResponse((r) => r.headers()["content-type"] === "audio/mpeg");
   await page.getByRole("button", { name: "Play the film" }).click();
+  expect((await clip).ok()).toBe(true);
   await expect.poll(() => film.inputValue(), { timeout: 5000 }).toBe("1");
+  await page.getByRole("button", { name: "Sound" }).click();
+  await expect.poll(() => film.inputValue(), { timeout: 8000 }).toBe("2");
   await page.getByRole("button", { name: "Pause" }).click();
+
+  // What is written is what was said, and nothing was said twice.
+  await page.getByText("Read the film instead").click();
+  expect(await page.locator(".script li").allTextContents()).toEqual(spoken);
+  await page.locator(".script li button").last().click();
+  await expect.poll(() => film.inputValue()).toBe(String(spoken.length - 1));
 
   // The address is there to read, never to click.
   await page.getByText("parcel-fee.example.com, one of our own traps").waitFor();
@@ -67,7 +85,10 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   const stranger = await site.open();
   await stranger.page.goto(link);
   await stranger.page.getByRole("heading", { name: "This is a scam." }).waitFor();
-  await stranger.page.getByRole("button", { name: "Play the film" }).waitFor();
+  const reused = stranger.page.waitForResponse((r) => r.headers()["content-type"] === "audio/mpeg");
+  await stranger.page.getByRole("button", { name: "Play the film" }).click();
+  expect((await reused).ok()).toBe(true);
+  expect(new Set(spoken).size).toBe(spoken.length);
   expect(await stranger.page.getByRole("button", { name: "Delete this visit" }).count()).toBe(0);
   await page.getByRole("button", { name: "Switch it off" }).click();
   await page.getByText("It stopped working for everyone.").waitFor();

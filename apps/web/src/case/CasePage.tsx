@@ -37,7 +37,7 @@ export function CasePage({ id, ...look }: Look & { id: string }) {
       {...look}
       headline={missing ? MISSING : view ? headlineOf(view) : LOADING}
       visit={missing ? undefined : view}
-      media={`/api/cases/${id}/media`}
+      from={`/cases/${id}`}
       address={
         link ? `${link.host}${practiceSite(link.url) ? ", one of our own traps" : ""}` : null
       }

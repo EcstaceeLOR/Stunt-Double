@@ -56,7 +56,7 @@ const view = (more: Partial<CaseView>): CaseView => ({
 
 test("what was handed over grows with the film, each thing once", () => {
   const frames = framesOf(
-    "case_1",
+    "/cases/1",
     run(
       [
         step(0, { handedOver: ["full_name"], target: typed("Name", "June Marlow") }),
@@ -75,9 +75,10 @@ test("what was handed over grows with the film, each thing once", () => {
 });
 
 test("a picture that was not saved is stood in for by the one before", () => {
-  const frames = framesOf("case_1", run([step(0), step(1), step(2)], [1000, 3000]));
+  const frames = framesOf("/cases/1", run([step(0), step(1), step(2)], [1000, 3000]));
   expect(frames.map(({ picture }) => picture?.at(-1))).toEqual(["0", "0", "1"]);
-  expect(framesOf("case_1", undefined)).toEqual([]);
+  expect(frames[2]?.picture).toMatch(/^\/api\/cases\/1\/media\/ev_/);
+  expect(framesOf("/cases/1", undefined)).toEqual([]);
 });
 
 test("the headline says what the page wants right now", () => {

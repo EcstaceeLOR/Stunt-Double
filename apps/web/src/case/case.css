@@ -331,6 +331,33 @@
   box-shadow: 0 6px 0 #7d0615;
   color: #fff;
 }
+/* Bare, so there is only one big thing to press. The waves come and go with the sound. */
+.sound {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+.sound svg {
+  width: 34px;
+  height: 34px;
+  fill: currentColor;
+}
+.sound .waves {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
 .track {
   position: relative;
   flex: 1;
@@ -346,9 +373,6 @@
   color: #fff;
   font-weight: 600;
   line-height: 1.25;
-}
-.moment em {
-  font-style: normal;
 }
 .track input {
   display: block;
@@ -408,7 +432,7 @@
   font: 400 clamp(28px, 3.6vw, 48px) / 1.06 var(--display);
   text-wrap: balance;
 }
-.reasons ol {
+.reasons > ol {
   display: grid;
   gap: 22px;
   max-width: 900px;
@@ -416,7 +440,7 @@
   padding: 0;
   list-style: none;
 }
-.reasons li {
+.reasons > ol li {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -442,6 +466,45 @@
   max-width: 36em;
   margin: 24px 0 0;
   font-weight: 600;
+}
+/* The film on paper. Each line leads to its own moment. */
+.script {
+  max-width: 760px;
+  margin-top: 26px;
+}
+.script summary {
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 800;
+  line-height: 44px;
+  cursor: pointer;
+}
+.script ol {
+  margin: 10px 0 0;
+  padding: 18px 14px 18px 54px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+}
+.script button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+.script button:hover {
+  background: #e9f1ff;
+}
+.script button[aria-current] {
+  background: var(--ink);
+  color: #fff;
 }
 .after {
   display: flex;
@@ -530,14 +593,17 @@
     gap: 6px;
   }
   .player .go {
-    flex: 1 1 100%;
+    flex: 1;
     order: 2;
     min-height: 50px;
+  }
+  .sound {
+    order: 3;
   }
   .track {
     flex: 1 1 100%;
   }
-  .reasons li {
+  .reasons > ol li {
     flex-direction: column;
     align-items: start;
   }

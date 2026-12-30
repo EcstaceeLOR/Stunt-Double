@@ -1,16 +1,19 @@
 import type { SharedVisit } from "@stunt-double/shared";
 import { PRODUCT_NAME } from "@stunt-double/shared/product";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { voiceOf } from "../api.ts";
 import { Foot } from "../design/Foot.tsx";
 import { inMood, type Mood, type ShowTime } from "../design/palette.ts";
 import { Top } from "../design/Top.tsx";
 import { NextSteps } from "../help/NextSteps.tsx";
 import { Arena } from "./Arena.tsx";
 import { BigScreen } from "./BigScreen.tsx";
-import { framesOf, holdFor, type Frame } from "./frames.ts";
+import { framesOf, type Frame } from "./frames.ts";
 import { moodOf, type Headline } from "./headline.ts";
+import { Narrator } from "./narrator.ts";
 import { Player } from "./Player.tsx";
 import { Gone, Reasons } from "./Reasons.tsx";
+import { useSound } from "./sound.ts";
 import "./case.css";
 
 export interface Look {
@@ -23,8 +26,8 @@ interface VisitPageProps extends Look {
   headline: Headline;
   /** What there is of the visit so far. */
   visit: Pick<SharedVisit, "runs" | "signals" | "verdict"> | undefined;
-  /** Where its pictures are. */
-  media: string;
+  /** Where it is on the server, with its pictures and its voice. */
+  from: string;
   /** Where the Double went, to read and never to click. */
   address: string | null;
   over: boolean;
@@ -41,7 +44,7 @@ interface VisitPageProps extends Look {
 export function VisitPage({
   headline: { title, text },
   visit,
-  media,
+  from,
   address,
   over,
   riding = false,
@@ -55,7 +58,7 @@ export function VisitPage({
   const stage = useRef<HTMLElement>(null);
   const run = visit?.runs.at(-1);
   const verdict = visit?.verdict;
-  const frames = useMemo(() => framesOf(media, run), [media, run]);
+  const frames = useMemo(() => framesOf(from, run, verdict), [from, run, verdict]);
   const watching = over && frames.length > 0;
   const turn = frames.findIndex((frame) => frame.id === verdict?.turningPoint);
   const mood = moodOf({ verdict: verdict ?? null });
@@ -68,14 +71,33 @@ export function VisitPage({
   const at = over ? Math.min(picked ?? rest, frames.length - 1) : frames.length - 1;
   const frame = frames[at];
 
+  const [narrator] = useState(() => new Narrator());
+  const [sound, turnSound] = useSound();
+  const voice = useRef<ReturnType<typeof voiceOf>>(undefined);
+  const getVoice = useCallback(() => (voice.current ??= voiceOf(from)), [from]);
+  const judged = watching && Boolean(verdict);
+  // Asked for early, so that the film can start the moment someone wants to see it.
+  useEffect(() => {
+    if (judged && sound) void getVoice();
+  }, [judged, sound, getVoice]);
+
   useEffect(() => {
     if (!playing || !frame) return;
-    const timer = setTimeout(() => {
+    const stop = new AbortController();
+    const { signal } = stop;
+    const tell = async (): Promise<void> => {
+      const clips = sound ? await getVoice() : [];
+      // Only ever the voice that says exactly what the caption says.
+      const clip = clips.find(({ stepId, said }) => stepId === frame.id && said === frame.line);
+      const url = clip && `/api${from}/media/${clip.id}`;
+      await narrator.say(frame.line, { sound, clip: url, signal });
+      if (signal.aborted) return;
       if (at + 1 < frames.length) setPicked(at + 1);
       else setPlaying(false);
-    }, holdFor(frame));
-    return () => clearTimeout(timer);
-  }, [playing, at, frame, frames.length]);
+    };
+    void tell();
+    return () => stop.abort();
+  }, [playing, at, frame, frames.length, sound, from, getVoice, narrator]);
 
   useEffect(() => onMood(mood), [mood, onMood]);
   useEffect(() => () => onMood("ordinary"), [onMood]);
@@ -95,6 +117,7 @@ export function VisitPage({
       setPlaying(false);
       return;
     }
+    narrator.unlock();
     if (picked === undefined || at === frames.length - 1) setPicked(0);
     setPlaying(true);
   };
@@ -133,6 +156,8 @@ export function VisitPage({
                 turn={turn}
                 playing={playing}
                 onPlay={play}
+                sound={sound}
+                onSound={turnSound}
                 onPick={pick}
               />
             ) : (
@@ -142,7 +167,7 @@ export function VisitPage({
         </section>
         {verdict && (
           <>
-            <Reasons visit={visit} frames={frames} onJump={jumpTo} />
+            <Reasons visit={visit} frames={frames} at={at} onJump={jumpTo} />
             <NextSteps
               outcome={verdict.outcome}
               asked={frames.flatMap(({ requested }) => requested)}

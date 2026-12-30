@@ -24,6 +24,12 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "Claude plays the part of the target, explains the verdict and reads screenshots. Anthropic may keep what it gets for 30 days.",
   },
   {
+    name: "Deepgram",
+    reachedAt: ["Deepgram"],
+    gets: "The lines that are read out in the film. They say what the Double did and what it was asked for, with addresses left out.",
+    why: "It turns them into a voice. This only happens when a film is opened with its sound on.",
+  },
+  {
     name: "The site behind the link",
     reachedAt: [],
     gets: "The link and the made-up details of the Double. If the link has your name, email address or phone number in it, we swap those for made-up ones. Your internet address never gets there.",

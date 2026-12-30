@@ -1,9 +1,10 @@
-import { CaseView, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
+import { CaseView, Clip, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { z } from "zod";
 import { createApi } from "./api.ts";
 import { Gate, LIMITS } from "./limits/gate.ts";
 import { createLog } from "./log.ts";
@@ -14,6 +15,7 @@ import { CaseStore } from "./store/case-store.ts";
 import { EvidenceFiles } from "./store/evidence-files.ts";
 import { newCaseId } from "./store/ids.ts";
 import { openDatabase } from "./store/database.ts";
+import { Voices } from "./voice/voices.ts";
 
 let api: Hono;
 let store: CaseStore;
@@ -23,6 +25,7 @@ let finishVisit: () => void;
 let dir: string;
 let files: EvidenceFiles;
 let pictures: Uint8Array[];
+let spoken: string[];
 let spent: number;
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -32,6 +35,7 @@ beforeEach(() => {
   const db = openDatabase(":memory:");
   store = new CaseStore(db);
   pictures = [];
+  spoken = [];
   spent = 0;
   feed = new CaseFeed();
   dir = mkdtempSync(join(tmpdir(), "stunt-double-api-"));
@@ -62,6 +66,15 @@ beforeEach(() => {
     }),
     keepDays: 30,
     shares: new ShareStore(db),
+    voices: new Voices({
+      store,
+      files,
+      speak: (line) => {
+        spoken.push(line);
+        return Promise.resolve(new Uint8Array([0xff, 0xfb]));
+      },
+      log: createLog("error", () => undefined),
+    }),
     log: createLog("error", () => undefined),
     readPicture: (jpeg) => {
       pictures.push(jpeg);
@@ -330,6 +343,17 @@ test("a share link shows the film without the way there, until it is switched of
     "a picture",
     "no-store",
   ]);
+
+  // The voice says nothing the page doesn’t show, and only for those who may see it.
+  const clips = z.array(Clip).parse(await (await get(`/shared/${made.id}/voice`, stranger)).json());
+  expect(clips.map(({ said }) => said)).toEqual(spoken);
+  expect(spoken.join()).toContain("that site was after your card");
+  expect(spoken.join()).not.toMatch(/parcel-1/i);
+  const clip = await get(`/shared/${made.id}/media/${clips[0]?.id ?? ""}`, stranger);
+  expect(clip.headers.get("content-type")).toBe("audio/mpeg");
+  expect((await get(`/cases/${id}/voice`, stranger)).status).toBe(404);
+  expect(await (await get(`/cases/${id}/voice`)).json()).toEqual(clips);
+  expect(spoken).toHaveLength(1);
 
   // A new link replaces the old one, and switching it off stops the pictures too.
   const next = Share.parse(await (await share(1)).json());

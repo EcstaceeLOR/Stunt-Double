@@ -55,7 +55,7 @@ export function BigScreen({ frame }: { frame: Frame | undefined }) {
           {shown ? (
             <img
               src={shown.src}
-              alt={frame ? `The Double’s screen. ${frame.note}.` : "The Double’s screen"}
+              alt={frame ? `The Double’s screen. ${frame.line}` : "The Double’s screen"}
             />
           ) : (
             <p>What the Double sees shows up here.</p>

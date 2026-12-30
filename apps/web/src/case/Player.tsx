@@ -8,18 +8,30 @@ interface PlayerProps {
   turn: number;
   playing: boolean;
   onPlay: () => void;
+  sound: boolean;
+  onSound: () => void;
   onPick: (to: number) => void;
 }
 
-export function Player({ frames, at, turn, playing, onPlay, onPick }: PlayerProps) {
+export function Player({ frames, at, turn, playing, onPlay, sound, onSound, onPick }: PlayerProps) {
   const last = frames.length - 1;
   const frame = frames[at];
   if (!frame) return null;
-  const said = `${frame.note}, ${frame.second} seconds in`;
   return (
     <div className="player">
       <button type="button" className="go" onClick={onPlay}>
         {playing ? "Pause" : "Play the film"}
+      </button>
+      <button type="button" className="sound" aria-pressed={sound} onClick={onSound}>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 12h5l8-7v22l-8-7H4z" />
+          {sound ? (
+            <path className="waves" d="M21 11q4 5 0 10M25 7q7 9 0 18" />
+          ) : (
+            <path className="waves" d="M21 12l8 8M29 12l-8 8" />
+          )}
+        </svg>
+        Sound
       </button>
       <div
         className="track"
@@ -30,11 +42,7 @@ export function Player({ frames, at, turn, playing, onPlay, onPick }: PlayerProp
           } as CSSProperties
         }
       >
-        <p className="moment">
-          <b>{frame.note}</b>
-          {frame.refused && " The Double refused."}
-          {at === turn && <em> This is where it would have cost you.</em>}
-        </p>
+        <p className="moment">{frame.line}</p>
         {turn > 0 && <i className="flag" title="Where a real person would have lost out" />}
         <input
           type="range"
@@ -43,7 +51,7 @@ export function Player({ frames, at, turn, playing, onPlay, onPick }: PlayerProp
           step={1}
           value={at}
           aria-label="Moment in the film"
-          aria-valuetext={said}
+          aria-valuetext={`${frame.line} ${frame.second} seconds in.`}
           onChange={(event) => onPick(event.currentTarget.valueAsNumber)}
         />
       </div>

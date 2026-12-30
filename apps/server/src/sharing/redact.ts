@@ -1,9 +1,6 @@
 import { type CaseView, SharedVisit } from "@stunt-double/shared";
 import { practiceSite } from "@stunt-double/shared/practice";
-
-/** Anything that reads as an address, with whatever comes before and after the name of the site. */
-const ADDRESS =
-  /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[\p{L}\d_-]+\.)+(?:xn--[a-z0-9-]+|\p{L}{2,24})(?![\p{L}\d])(?::\d+)?(?:\/(?:[^\s"'<>”’)]*[^\s"'<>”’).,;:!?])?)?/giu;
+import { SITE_ADDRESS } from "@stunt-double/shared/site-address";
 
 /** Enough to recognise the site by, and too little to go there. */
 export function blur(address: string): string {
@@ -18,7 +15,7 @@ export function blur(address: string): string {
 }
 
 /** Blurs every address in a text. */
-export const blurAll = (text: string): string => text.replace(ADDRESS, blur);
+export const blurAll = (text: string): string => text.replace(SITE_ADDRESS, blur);
 
 /**
  * What others get to see of a visit: the film and the verdict. The message it came in, the address

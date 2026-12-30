@@ -14,6 +14,7 @@ import { ModelClient } from "./model/model-client.ts";
 import { readPicture } from "./pictures/read-picture.ts";
 import { createKeepAwake } from "./runs/keep-awake.ts";
 import { judge } from "./verdict/judge.ts";
+import { type Speak, speakWith } from "./voice/deepgram.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const config = loadConfig(process.env);
@@ -40,6 +41,16 @@ async function findModel(): Promise<ModelClient> {
     connected = model;
   }
   return model;
+}
+
+let voice: Speak | undefined;
+/** The same for the voice of the films, which is optional. */
+async function findVoice(): Promise<Speak> {
+  if (voice) return voice;
+  const found = await findConnection("Deepgram");
+  if ("missing" in found) throw new Error(found.missing);
+  voice = speakWith(found.address);
+  return voice;
 }
 
 const webDir = join(import.meta.dirname, "../../web/dist");
@@ -70,6 +81,7 @@ const stuntDouble = assemble({
   ...(existsSync(webDir) ? { webDir } : {}),
   ...(onSprite
     ? {
+        speak: async (line) => (await findVoice())(line),
         onActive: createKeepAwake((error) => {
           log.warn(`Could not change how long this Sprite stays awake: ${String(error)}`);
         }),

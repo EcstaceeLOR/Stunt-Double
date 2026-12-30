@@ -10,6 +10,8 @@ type Verdict = NonNullable<Visit["verdict"]>;
 interface ReasonsProps {
   visit: Visit;
   frames: Frame[];
+  /** The moment that is on the screen. */
+  at: number;
   onJump: (to: number) => void;
 }
 
@@ -23,7 +25,7 @@ function proofOf({ evidence }: Verdict["claims"][number], visit: Visit, frames: 
   };
 }
 
-export function Reasons({ visit, frames, onJump }: ReasonsProps) {
+export function Reasons({ visit, frames, at, onJump }: ReasonsProps) {
   const { verdict } = visit;
   const run = visit.runs.at(-1);
   const twice = secondLook(visit);
@@ -59,6 +61,24 @@ export function Reasons({ visit, frames, onJump }: ReasonsProps) {
             " Two Doubles went in, because the page looked as if it was hiding. This is the one that saw more."}
           {cut && " The Double had to stop early, so there may have been more."}
         </p>
+      )}
+      {frames.length > 0 && (
+        <details className="script">
+          <summary>Read the film instead</summary>
+          <ol>
+            {frames.map(({ id, line }, n) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  {...(n === at ? { "aria-current": "true" as const } : {})}
+                  onClick={() => onJump(n)}
+                >
+                  {line}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
     </section>
   );

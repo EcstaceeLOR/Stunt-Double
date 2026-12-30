@@ -30,6 +30,12 @@ Deepgram, for spoken replays, is optional and is set up the same way.
 
 When Home starts, it checks its connections and logs what is missing: `fly sprites services logs -s stunt-double http`.
 
+## Build the template
+
+Run `npm run fly:template`. It installs Chromium, fonts for common languages and the browser service on `double-template`, and saves its state as a checkpoint named after its version. Run it again after a change to `packages/puppet` or `packages/shared`. If nothing changed, it does nothing.
+
+The new state is only kept after a copy of it has worked: the script copies it, lets Home open a harmless page on the copy, looks for keys and browsing history that should not be there, and destroys the copy. The template itself never opens a page.
+
 ## How Home manages Doubles
 
 Home has to copy, stop and destroy other Sprites, and that needs permission from Fly. We tried three ways in December 2026:

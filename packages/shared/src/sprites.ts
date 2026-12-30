@@ -31,6 +31,8 @@ export const Sprite = z.object({
 });
 export type Sprite = z.infer<typeof Sprite>;
 
+const Checkpoint = z.object({ id: z.string(), create_time: z.iso.datetime() });
+
 const Labels = z.object({ labels_all: z.array(z.string()) });
 export const Grant = z.object({ service_name: z.string(), source: Labels, target: Labels });
 export type Grant = z.infer<typeof Grant>;
@@ -95,6 +97,32 @@ export class SpritesApi {
 
   async setService(sprite: string, name: string, service: Service): Promise<void> {
     await this.#send("PUT", `/sprites/${sprite}/services/${name}`, service);
+  }
+
+  /** The newest saved state whose name starts like this. */
+  async checkpoint(sprite: string, prefix: string): Promise<string | null> {
+    const reply = await this.#json("GET", `/sprites/${sprite}/checkpoints`);
+    const fitting = z.array(Checkpoint).parse(reply).filter(({ id }) => id.startsWith(prefix));
+    fitting.sort((a, b) => Date.parse(b.create_time) - Date.parse(a.create_time));
+    return fitting[0]?.id ?? null;
+  }
+
+  async saveCheckpoint(sprite: string, id: string, comment: string): Promise<void> {
+    await this.#send("POST", `/sprites/${sprite}/checkpoint`, { id, comment });
+  }
+
+  async deleteCheckpoint(sprite: string, id: string): Promise<void> {
+    await this.#send("DELETE", `/sprites/${sprite}/checkpoints/${id}`);
+  }
+
+  /** Makes a new Sprite from a saved state. It wakes on its first use. */
+  async copy(source: string, checkpoint: string, name: string): Promise<void> {
+    const body = { id: checkpoint, new_sprite_name: name };
+    await this.#send("POST", `/sprites/${source}/fork`, body);
+  }
+
+  async destroy(name: string): Promise<void> {
+    await this.#send("DELETE", `/sprites/${name}`);
   }
 
   async grant(service: string, id: string): Promise<Grant | null> {

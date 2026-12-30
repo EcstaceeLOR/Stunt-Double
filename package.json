@@ -22,7 +22,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check": "node scripts/check.ts",
-    "fly:home": "node scripts/fly/home.ts"
+    "fly:home": "node scripts/fly/home.ts",
+    "fly:template": "node scripts/fly/template.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

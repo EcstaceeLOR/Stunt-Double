@@ -1,0 +1,27 @@
+// Builds the clean computer that every Double is copied from. Does nothing if it is up to date.
+//   npm run fly:template
+import { createHash } from "node:crypto";
+import { SpritesApi } from "@stunt-double/shared/sprites";
+import { git, noteUnsaved } from "./git.ts";
+import { borrowPass } from "./pass.ts";
+import { setUpTemplate } from "./set-up-template.ts";
+
+/** All a Double gets of this project. */
+const CONTENTS = ["package.json", "package-lock.json", "packages/puppet", "packages/shared"];
+/** A change to any of these calls for a new template. */
+const MATTERS = [...CONTENTS, "scripts/fly/set-up-template.ts"];
+
+const [fingerprints, pass] = await Promise.all([
+  git("rev-parse", ...MATTERS.map((path) => `HEAD:${path}`)),
+  borrowPass(),
+  noteUnsaved(),
+]);
+
+await setUpTemplate({
+  api: new SpritesApi({ token: pass }),
+  version: createHash("sha256").update(fingerprints).digest("hex").slice(0, 12),
+  pack: () => git("archive", "--format=tar.gz", "HEAD", ...CONTENTS),
+  say: (line) => {
+    console.log(line);
+  },
+});

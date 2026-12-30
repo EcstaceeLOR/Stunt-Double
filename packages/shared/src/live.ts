@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CaseStatus } from "./lifecycle.ts";
 import { LinkCheck } from "./link.ts";
-import { Case, Evidence, Run, Step, Verdict } from "./model.ts";
+import { Case, Evidence, Run, Signal, Step, Verdict } from "./model.ts";
 
 /** The short life of a Double, in order. */
 export const Stage = z.enum(["copying", "waking", "visiting", "saving", "destroying", "destroyed"]);
@@ -28,7 +28,8 @@ export const CaseView = Case.omit({ message: true }).extend({
   /** While waiting: how many visits have to end before this one starts. */
   ahead: z.number().int().nonnegative().nullable(),
   runs: z.array(RunView),
-  verdict: Verdict.nullable(),
+  signals: z.array(Signal.omit({ caseId: true })),
+  verdict: Verdict.omit({ caseId: true }).nullable(),
 });
 export type CaseView = z.infer<typeof CaseView>;
 

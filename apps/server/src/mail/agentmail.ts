@@ -37,8 +37,11 @@ export interface OutgoingMail {
 
 export interface Mailbox {
   address: string;
-  /** Oldest first. The ones we sent are in here too. */
-  list: () => Promise<{ id: string; at: number; sent: boolean }[]>;
+  /**
+   * Oldest first. The ones we sent are in here too. Only `everything` has the ones whose sender
+   * can’t be who they say.
+   */
+  list: (more?: { everything: boolean }) => Promise<{ id: string; at: number; sent: boolean }[]>;
   read: (id: string) => Promise<Letter | null>;
   file: (letter: string, file: string) => Promise<Uint8Array>;
   /** Gives back what the answer is called, or null if this one was answered before. */
@@ -50,13 +53,24 @@ export interface Mailbox {
 export interface PostOffice {
   /** The mailbox that people forward emails to. It’s made the first time. */
   front: () => Promise<Mailbox>;
+  /** A mailbox of its own for one visit. */
+  lend: (id: string, username: string) => Promise<Mailbox>;
+  open: (address: string) => Pick<Mailbox, "list" | "read" | "remove">;
+  /** The addresses of all mailboxes that were lent and not taken back. */
+  lent: () => Promise<string[]>;
+  /** Deletes a mailbox with everything in it. */
+  takeBack: (address: string) => Promise<void>;
 }
 
 const PATIENCE_MS = 15_000;
 /** What fits into one question to the model, and far more than a screenshot needs. */
 export const MOST_BYTES = 3_500_000;
 
-const Inbox = z.object({ inbox_id: z.string(), email: z.email() });
+const Inbox = z.object({
+  inbox_id: z.string(),
+  email: z.email(),
+  client_id: z.string().nullish(),
+});
 const When = z.iso.datetime({ offset: true }).transform((text) => Date.parse(text));
 const Listed = z.object({
   messages: z.array(
@@ -130,14 +144,19 @@ export function openAgentMail(
   /** The same every time for the same site, so asking twice never makes a second one. */
   const mark = createHash("sha256").update(site).digest("hex").slice(0, 6);
 
-  const mailbox = ({ inbox_id: id, email }: z.infer<typeof Inbox>): Mailbox => {
-    const base = `inboxes/${encodeURIComponent(id)}/messages`;
+  const lentMark = `stunt-double-watch-${mark}-`;
+  const make = async (what: object) => Inbox.parse(await must("POST", "inboxes", what));
+
+  const mailbox = (email: string): Mailbox => {
+    const base = `inboxes/${encodeURIComponent(email)}/messages`;
     const at = (letter: string) => `${base}/${encodeURIComponent(letter)}`;
     return {
       address: email,
-      async list() {
+      async list({ everything } = { everything: false }) {
         // Forwarded scams look like spam, because they are.
-        const found = await must("GET", `${base}?limit=50&ascending=true&include_spam=true`);
+        const more = everything ? "&include_unauthenticated=true&include_blocked=true" : "";
+        const query = `limit=50&ascending=true&include_spam=true${more}`;
+        const found = await must("GET", `${base}?${query}`);
         return Listed.parse(found).messages.map((message) => ({
           id: message.message_id,
           at: message.created_at,
@@ -180,13 +199,11 @@ export function openAgentMail(
 
   return {
     async front() {
-      const inbox = Inbox.parse(
-        await must("POST", "inboxes", {
-          client_id: `stunt-double-front-${mark}`,
-          username: `stunt-double-${mark}`,
-          display_name: PRODUCT_NAME,
-        }),
-      );
+      const inbox = await make({
+        client_id: `stunt-double-front-${mark}`,
+        username: `stunt-double-${mark}`,
+        display_name: PRODUCT_NAME,
+      });
       // It only says that something has come. What it is, we go and read ourselves.
       if (site.startsWith("https:"))
         await must("POST", "webhooks", {
@@ -195,7 +212,26 @@ export function openAgentMail(
           event_types: ["message.received", "message.received.spam"],
           inbox_ids: [inbox.inbox_id],
         });
-      return mailbox(inbox);
+      return mailbox(inbox.email);
+    },
+    async lend(id, username) {
+      // The scammer gets to see this address, so nothing in it says who we are.
+      return mailbox((await make({ client_id: `${lentMark}${id}`, username })).email);
+    },
+    open: mailbox,
+    async lent() {
+      const { inboxes } = z
+        .object({ inboxes: z.array(Inbox) })
+        .parse(await must("GET", "inboxes?limit=100"));
+      return inboxes
+        .filter(({ client_id: client }) => client?.startsWith(lentMark))
+        .map(({ email }) => email);
+    },
+    async takeBack(email) {
+      const reply = await ask("DELETE", `inboxes/${encodeURIComponent(email)}`);
+      // 404: it’s gone. 409: it’s on its way.
+      if (!reply.ok && reply.status !== 404 && reply.status !== 409)
+        throw new Error(`AgentMail answered ${reply.status} instead of deleting a mailbox`);
     },
   };
 }

@@ -16,9 +16,15 @@ const post = (path: string, body?: object): Promise<Response> =>
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 
-export async function send(text: string, link?: string): Promise<Sent> {
+export const send = (text: string, link?: string): Promise<Sent> =>
+  start("/cases", { text, ...(link ? { link } : {}) });
+/** Another Double goes, with a mailbox that works. */
+export const keepWatching = (id: string): Promise<Sent> => start(`/cases/${id}/watch`);
+export const stopWatching = (id: string): Promise<boolean> => remove(`/cases/${id}/watch`);
+
+async function start(path: string, what?: object): Promise<Sent> {
   try {
-    const reply = await post("/cases", { text, ...(link ? { link } : {}) });
+    const reply = await post(path, what);
     const said = (await reply.json()) as {
       id?: string;
       choose?: string[];

@@ -51,6 +51,7 @@ const view = (more: Partial<CaseView>): CaseView => ({
   signals: [],
   verdict: null,
   share: null,
+  watching: null,
   ...more,
 });
 

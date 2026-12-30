@@ -8,10 +8,13 @@ import type { CaseStore } from "../store/case-store.ts";
 const VISITS = 2;
 
 /**
- * Runs once, before anything else, when Home starts. Any visit still marked as going on was cut off,
+ * Runs once, before anything else, when Home starts. A visit that was only being prepared never
+ * began, and whoever started it was told so. Any visit still marked as going on was cut off,
  * so its case goes back to the front of the queue, once. Its Double is left for the sweep.
  */
 export function recoverInterrupted(store: CaseStore, log: Log): void {
+  for (const { id } of store.casesByStatus("checking"))
+    store.moveCase(id, "failed", "It was cut off before the Double could leave. Try again.");
   for (const run of store.unfinishedRuns()) {
     store.finishRun(run.id, "interrupted");
     if (store.getCase(run.caseId).status !== "running") continue;

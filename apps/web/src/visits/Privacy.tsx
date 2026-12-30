@@ -1,4 +1,4 @@
-import { KEEP_DAYS, OUTSIDE_SERVICES } from "@stunt-double/shared/outside";
+import { KEEP_DAYS, OUTSIDE_SERVICES, WATCH_DAYS } from "@stunt-double/shared/outside";
 import { Foot } from "../design/Foot.tsx";
 import { Go } from "../design/Go.tsx";
 import type { ShowTime } from "../design/palette.ts";
@@ -57,6 +57,14 @@ export function Privacy({ show, onShow }: PageProps) {
             We keep the forwarded words like a message you paste, and delete them the same way. The
             email itself is deleted from our mailbox once we’ve answered. We don’t write down your
             address. We only keep a code made from it, so that you alone can have the visit deleted.
+          </p>
+        </section>
+        <section>
+          <h2>When you keep watching a scammer</h2>
+          <p>
+            The mailbox belongs to the made-up person, so nothing in it is about you. What arrives
+            is part of your visit and is deleted with it. The mailbox goes after {WATCH_DAYS} days,
+            or as soon as you stop.
           </p>
         </section>
         <section>

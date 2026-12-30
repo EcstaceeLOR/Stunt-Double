@@ -6,6 +6,7 @@ import { Go } from "../design/Go.tsx";
 import { canTell, tellMe } from "../phone/worker.ts";
 import { goTo } from "../route.ts";
 import { Delete } from "../visits/Delete.tsx";
+import { Afterwards } from "./Afterwards.tsx";
 import { headlineOf, STAGES, stagesDone, type Headline } from "./headline.ts";
 import { AlreadyGave, VisitPage, type Look } from "./VisitPage.tsx";
 
@@ -46,20 +47,23 @@ export function CasePage({ id, ...look }: Look & { id: string }) {
       riding={view?.status === "running"}
       progress={waiting && <Stages view={view} />}
       others={
-        view?.verdict?.outcome === "scam" && (
-          <section className="reasons">
-            <h2>Stop it for everyone else.</h2>
-            <p className="film-note">
-              The companies behind this page can switch it off. We’ve written the report for them,
-              and you decide whether to send it.
-            </p>
-            <div className="after">
-              <Go className="plain" to={`/case/${id}/report`}>
-                Read the report
-              </Go>
-            </div>
-          </section>
-        )
+        <>
+          {view && over && <Afterwards view={view} />}
+          {view?.verdict?.outcome === "scam" && (
+            <section className="reasons">
+              <h2>Stop it for everyone else.</h2>
+              <p className="film-note">
+                The companies behind this page can switch it off. We’ve written the report for them,
+                and you decide whether to send it.
+              </p>
+              <div className="after">
+                <Go className="plain" to={`/case/${id}/report`}>
+                  Read the report
+                </Go>
+              </div>
+            </section>
+          )}
+        </>
       }
       end={
         <>

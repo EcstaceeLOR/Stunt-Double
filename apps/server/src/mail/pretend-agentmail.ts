@@ -72,12 +72,13 @@ export class PretendAgentMail {
       return method === "DELETE" ? new Response(null, { status: 202 }) : json(inbox);
     }
     if (!mailId) {
+      const all = url.searchParams.get("include_unauthenticated") === "true";
       const spam = url.searchParams.get("include_spam") === "true";
       const messages = [...this.mails.values()]
         .filter(
           ({ to, from }) => to.some((name) => name.includes(inbox.email)) || from === inbox.email,
         )
-        .filter(({ labels }) => !labels.includes("unauthenticated"))
+        .filter(({ labels }) => all || !labels.includes("unauthenticated"))
         .filter(({ labels }) => spam || !labels.includes("spam"));
       return json({ count: messages.length, messages });
     }

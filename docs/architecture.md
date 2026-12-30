@@ -83,6 +83,10 @@ Accounts also make circles possible (`circles/`): a few people who show each oth
 
 An email that arrives at AgentMail knocks on `POST /api/mail`. The knock says nothing and is not believed: the mailroom (`mail/`) goes and reads the mailbox itself. `reading.ts` decides who may get an answer and finds the likeliest trap among the links. The visit is an ordinary one that belongs to a code made from the sender's address, or to their account. The email stays in the mailbox until it is answered, so a restart loses nothing, and is deleted right after.
 
+## Watching a scammer
+
+When a scam wanted an email address, a second visit can leave one that works (`mail/follow-ups.ts`). The mailbox is made before that visit, because the made-up person is named after it. Every hour, or when an email knocks, Home moves what came into the case and deletes it from the mailbox. It never answers, never opens a link or a file, and shows both as plain words. Whatever Home finds at AgentMail that nobody watches is deleted, so a crash leaves no mailbox behind.
+
 ## What is kept
 
 Everything is in one SQLite database and one folder of pictures and videos, both on Home's disk. Files are named after their content, so the same picture is stored once. Everything about a visit is deleted after 30 days, or as soon as its owner wants.

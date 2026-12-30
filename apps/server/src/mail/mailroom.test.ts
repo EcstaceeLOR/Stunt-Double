@@ -1,75 +1,19 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { type CaseId, SharedVisit } from "@stunt-double/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Accounts } from "../accounts/accounts.ts";
-import { assemble, type StuntDouble } from "../assemble.ts";
-import { CaseStore } from "../store/case-store.ts";
-import { DATABASE, openDatabase } from "../store/database.ts";
-import { openAgentMail } from "./agentmail.ts";
-import { PretendAgentMail, type PretendMail } from "./pretend-agentmail.ts";
+import type { PretendMail } from "./pretend-agentmail.ts";
+import { comesBack, openPostedSite, type PostedSite, settled } from "./testing.ts";
 
-const quiet = () => undefined;
-const never = () => Promise.reject(new Error("Nobody asks"));
-const SITE = "https://stunt.example.net";
-
-let dir: string;
-let site: StuntDouble;
-let db: ReturnType<typeof openDatabase>;
-let store: CaseStore;
-let post: PretendAgentMail;
-let us: string;
-let read: Uint8Array[];
-
+let site: PostedSite;
+let { db, store, post, us, read } = {} as PostedSite;
 const knock = async () => site.app.request("/api/mail", { method: "POST" });
-/** Until every email has been looked at. */
-const settled = (check: () => void) => vi.waitFor(check, { timeout: 5000, interval: 20 });
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), "stunt-double-mail-"));
-  post = new PretendAgentMail();
-  read = [];
-  site = assemble({
-    dataDir: dir,
-    site: SITE,
-    // No Double can be made here, so visits wait in line until a test ends them.
-    doubles: {
-      template: () => new Promise(quiet),
-      copy: never,
-      wake: never,
-      list: () => Promise.resolve([]),
-      destroy: () => Promise.resolve(),
-    },
-    atOnce: 0,
-    emailDomain: "example.com",
-    dailyBudgetUsd: 1,
-    runLimits: { steps: 5, seconds: 10 },
-    log: { debug: quiet, info: quiet, warn: quiet, error: quiet },
-    push: () => Promise.resolve("sent"),
-    decideFor: () => never,
-    judge: never,
-    lookUp: () => Promise.resolve([]),
-    signIn: { start: () => "", finish: never, leave: () => "" },
-    readPicture: (picture) => {
-      read.push(picture);
-      return Promise.resolve("Royal Mail: pay at https://bad-post.top/fee");
-    },
-    findPost: () =>
-      Promise.resolve(openAgentMail("https://mail.internal/", { site: SITE, send: post.send })),
-  });
-  await site.start();
-  await settled(() => {
-    expect(post.inboxes.size).toBe(1);
-  });
-  us = [...post.inboxes.keys()][0] ?? "";
-  db = openDatabase(join(dir, DATABASE));
-  store = new CaseStore(db);
+  site = await openPostedSite();
+  ({ db, store, post, us, read } = site);
 });
 afterEach(() => {
-  db.close();
   site.close();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 const FORWARDED: Partial<PretendMail> = {
@@ -96,17 +40,7 @@ async function visitOf(mail: Partial<PretendMail>): Promise<CaseId> {
 
 /** Ends a visit as if its Double had come back, and has everyone told. */
 async function over(id: CaseId): Promise<void> {
-  store.moveCase(id, "running");
-  store.moveCase(id, "analysing");
-  const summary = "It asked for a card at bad-post.top.";
-  const seen = { kind: "wants_card", state: "warning", source: "the film", stepId: null } as const;
-  const signal = store.addSignal({ ...seen, caseId: id, summary });
-  const claims = [{ text: summary, evidence: [signal.id] }];
-  store.saveVerdict({
-    ...{ caseId: id, outcome: "scam", headline: "It wanted your card.", claims },
-    turningPoint: null,
-  });
-  store.moveCase(id, "ready");
+  comesBack(store, id);
   await knock();
 }
 
@@ -249,5 +183,7 @@ test("the address is on the site, and a new email knocks on our door", async () 
   await vi.waitFor(async () => {
     expect(await (await site.app.request("/api/mail")).json()).toEqual({ address: us });
   });
-  expect(post.webhooks).toMatchObject([{ url: `${SITE}/api/mail`, inbox_ids: [us] }]);
+  expect(post.webhooks).toMatchObject([
+    { url: "https://stunt.example.net/api/mail", inbox_ids: [us] },
+  ]);
 });

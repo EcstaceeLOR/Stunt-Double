@@ -50,8 +50,8 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
   {
     name: "AgentMail",
     reachedAt: ["AgentMail"],
-    gets: "Any email you forward to us, and our answer. Both are deleted there once you have your answer.",
-    why: "It runs our mailbox. If you don’t forward emails, it gets nothing.",
+    gets: "Any email you forward to us, and our answer. Both are deleted there once you have your answer. Also what scammers write to a made-up person, if you ask us to keep watching.",
+    why: "It runs our mailboxes. If you do neither, it gets nothing.",
   },
   {
     name: "The maker of your browser",
@@ -80,6 +80,9 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
 
 /** How long a visit is kept, unless whoever runs the server chose otherwise. */
 export const KEEP_DAYS = 30;
+
+/** How long a scammer’s next emails are collected, if somebody asks for that. */
+export const WATCH_DAYS = 7;
 
 /** How many days a share link can work for. */
 export const SHARE_DAYS = [1, 7, 30] as const;

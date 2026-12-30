@@ -58,6 +58,8 @@ This is optional too. With it, people forward a suspicious email and get the ver
 
 Home makes its mailbox by itself, and the address shows up under "On your phone". A new email wakes Home right away once the site is open to everyone. Until then, Home looks for emails every hour.
 
+The same connector lets people keep watching a scammer. A second Double leaves the address of a new mailbox behind, and what the scammer writes to it shows up with the visit for 7 days. That takes one mailbox for each, so on the free plan two people can do it at a time.
+
 Only people whose mail service proves who they are get an answer. Emails that a machine sent or passed on are thrown away.
 
 ## Update it, and go back

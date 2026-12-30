@@ -1,4 +1,5 @@
 import { type CaseId, CaseView, RunView } from "@stunt-double/shared";
+import type { FollowUps } from "../mail/follow-ups.ts";
 import { checkLink } from "../links/check-link.ts";
 import type { ShareStore } from "../sharing/share-store.ts";
 import { mainRun } from "../signals/main-run.ts";
@@ -8,9 +9,16 @@ import type { RunQueue } from "./run-queue.ts";
 /** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
 const FILMED = new Set(["screenshot", "video"]);
 
+interface Known {
+  store: CaseStore;
+  queue: RunQueue;
+  shares: ShareStore;
+  followUps?: FollowUps;
+}
+
 /** Everything there is to know about a visit, for whoever it belongs to. */
 export const viewOf =
-  ({ store, queue, shares }: { store: CaseStore; queue: RunQueue; shares: ShareStore }) =>
+  ({ store, queue, shares, followUps }: Known) =>
   (id: CaseId): CaseView => {
     const found = store.getCase(id);
     const verdict = store.verdict(id);
@@ -33,5 +41,6 @@ export const viewOf =
       signals: store.signals(id),
       verdict,
       share: shares.of(id),
+      watching: followUps?.of(id) ?? null,
     });
   };

@@ -67,16 +67,32 @@ function forwardedIn({ text, html }: Letter): { words: string; links: string[] }
   return { words: text.trim() ? text.slice(start(text)) : layout.words, links: layout.links };
 }
 
-/** The forwarded words, without anything that an email can hide in its layout. */
-export const messageIn = (letter: Letter): string =>
-  forwardedIn(letter)
-    .words.slice(0, 4 * LONGEST_MESSAGE)
+/** Without what nobody can see, and without the holes that a layout leaves behind. */
+const tidy = (words: string): string =>
+  words
+    .slice(0, 4 * LONGEST_MESSAGE)
+    .replace(/\p{Cf}/gu, "")
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, LONGEST_MESSAGE);
+
+/** The forwarded words, without anything that an email can hide in its layout. */
+export const messageIn = (letter: Letter): string => tidy(forwardedIn(letter).words);
+
+/** All words of an email that was written to somebody here. */
+export const wordsIn = ({ text, html }: Letter): string =>
+  tidy(text.trim() ? text : readLayout(html.slice(0, LONGEST_LAYOUT)).words);
+
+/** Everywhere that an email wants somebody to go. */
+export const linksBehind = (letter: Letter): string[] => [
+  ...new Set([
+    ...readLayout(letter.html.slice(0, LONGEST_LAYOUT)).links,
+    ...findLinks(wordsIn(letter)),
+  ]),
+];
 
 /**
  * Every link in the forwarded part, the likeliest trap first. In an email the button shows words

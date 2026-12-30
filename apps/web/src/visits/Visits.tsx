@@ -133,7 +133,7 @@ export function Visits({ show, onShow }: PageProps) {
 const DAY = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long" });
 
 function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
-  const { id, host, outcome, headline, picture, createdAt } = visit;
+  const { id, host, outcome, headline, picture, createdAt, emails } = visit;
   const { sky, onSky } = inMood(moodOf({ verdict: outcome && { outcome } }), show);
   return (
     <li>
@@ -145,6 +145,9 @@ function Poster({ visit, show }: { visit: PastVisit; show: ShowTime }) {
         <h2>{titleOf(visit)}</h2>
         <p className="where">{host}</p>
         {headline && <p>{headline}</p>}
+        {emails > 0 && (
+          <p>{emails === 1 ? "Then they wrote." : `Then they wrote ${emails} times.`}</p>
+        )}
         <time dateTime={new Date(createdAt).toISOString()}>{DAY.format(createdAt)}</time>
         {picture && <img src={`/api/cases/${id}/media/${picture}`} alt="" loading="lazy" />}
       </Go>

@@ -263,7 +263,9 @@ function pressure(visit: VisitRecord): FoundSignal[] {
 const MANY_HOPS = 3;
 
 function route(visit: VisitRecord): FoundSignal[] {
-  const hops = visit.events.filter((event) => event.type === "redirect");
+  // Only the way in counts. Sending a form often ends in a redirect, on honest sites as well.
+  const arrived = visit.pages[0]?.at ?? 0;
+  const hops = visit.events.filter((event) => event.type === "redirect" && event.at <= arrived);
   const sites = new Set(hops.flatMap(({ from, to }) => [siteOf(from), siteOf(to)]));
   if (hops.length < MANY_HOPS) return [];
   return [

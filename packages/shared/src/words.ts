@@ -22,6 +22,28 @@ export const ITEM_NAMES: Record<RequestedItem, string> = {
   other: "something else",
 };
 
+/** The same things as labels. */
+export const SHORT_NAMES: Record<RequestedItem, string> = {
+  full_name: "Name",
+  email: "Email",
+  phone: "Phone number",
+  address: "Address",
+  date_of_birth: "Date of birth",
+  username: "Username",
+  password: "Password",
+  card_number: "Card number",
+  card_expiry: "Card expiry",
+  card_security_code: "Security code",
+  bank_account: "Bank account",
+  one_time_code: "One-time code",
+  national_id: "National ID",
+  id_photo: "Photo of ID",
+  crypto_phrase: "Recovery words",
+  remote_access: "Control of the device",
+  money_transfer: "Money",
+  other: "Something else",
+};
+
 export const OUTCOME_NAMES: Record<Outcome, string> = {
   scam: "This is a scam",
   very_suspicious: "Very suspicious",

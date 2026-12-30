@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
@@ -32,6 +34,12 @@ export function createApp({ api, release = "dev", webDir }: AppOptions = {}): Ho
   app.get("/healthz", (c) => c.json({ ok: true, release }));
   if (api) app.route("/api", api);
 
+  // A case has an address of its own, so that people can come back to it. The page reads the rest.
+  if (webDir)
+    app.get("/case/:id", async (c) => {
+      c.header("cache-control", "no-cache");
+      return c.html(await readFile(join(webDir, "index.html"), "utf8"));
+    });
   if (webDir)
     app.get(
       "*",

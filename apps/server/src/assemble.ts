@@ -1,0 +1,82 @@
+import { join } from "node:path";
+import type { CaseId } from "@stunt-double/shared";
+import type { Hono } from "hono";
+import { createApi } from "./api.ts";
+import { createApp } from "./app.ts";
+import type { Doubles } from "./doubles/doubles.ts";
+import { CaseFeed } from "./runs/case-feed.ts";
+import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
+import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
+import { recoverInterrupted, sweepStrays } from "./runs/strays.ts";
+import { CaseStore } from "./store/case-store.ts";
+import { openDatabase } from "./store/database.ts";
+import { EvidenceFiles } from "./store/evidence-files.ts";
+import { ModelCallStore } from "./store/model-calls.ts";
+import { analyse, type AnalyseOptions } from "./verdict/analyse.ts";
+
+export interface Parts
+  extends
+    Pick<RunCaseOptions, "decideFor" | "emailDomain" | "limits" | "log">,
+    Pick<RunQueueOptions, "atOnce" | "onActive">,
+    Pick<AnalyseOptions, "judge" | "lookUp"> {
+  dataDir: string;
+  doubles: Doubles;
+  release?: string;
+  webDir?: string;
+}
+
+export interface StuntDouble {
+  app: Hono;
+  modelCalls: ModelCallStore;
+  /** Picks up whatever was going on before a restart, then starts taking visits. */
+  start: () => Promise<void>;
+  close: () => void;
+}
+
+const SWEEP_MS = 10 * 60_000;
+
+/** Puts the whole server together. What it can’t make itself, such as Doubles, is passed in. */
+export function assemble(parts: Parts): StuntDouble {
+  const { dataDir, doubles, log } = parts;
+  const db = openDatabase(join(dataDir, "stunt-double.db"));
+  const store = new CaseStore(db);
+  const files = new EvidenceFiles(join(dataDir, "evidence"));
+  const feed = new CaseFeed();
+  const { changed } = feed;
+
+  const conclude = (id: CaseId) => analyse(id, { ...parts, store, files, changed });
+  const queue = new RunQueue({
+    ...parts,
+    store,
+    changed,
+    run: async (id, cancelled) => {
+      await runCase(id, cancelled, { ...parts, store, files, changed });
+      if (store.getCase(id).status === "analysing") await conclude(id);
+    },
+  });
+  recoverInterrupted(store, log);
+  const sweep = () =>
+    sweepStrays({ store, doubles, isActive: queue.isActive, log }).catch((error: unknown) => {
+      log.warn(`Could not look for left-over Doubles: ${String(error)}`);
+    });
+  let sweeping: NodeJS.Timeout | undefined;
+
+  return {
+    app: createApp({ ...parts, api: createApi({ store, files, queue, feed }) }),
+    modelCalls: new ModelCallStore(db),
+    async start() {
+      await sweep();
+      queue.start();
+      sweeping = setInterval(() => void sweep(), SWEEP_MS).unref();
+      // Visits that were over but not yet judged. Everything needed for that is on disk.
+      for (const { id } of store.casesByStatus("analysing"))
+        conclude(id).catch((error: unknown) => {
+          log.error(`${id} could not be judged: ${String(error)}`);
+        });
+    },
+    close() {
+      clearInterval(sweeping);
+      db.close();
+    },
+  };
+}

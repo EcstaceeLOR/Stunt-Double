@@ -23,7 +23,8 @@
     "test": "vitest run",
     "check": "node scripts/check.ts",
     "fly:home": "node scripts/fly/home.ts",
-    "fly:template": "node scripts/fly/template.ts"
+    "fly:template": "node scripts/fly/template.ts",
+    "practice": "node scripts/practice/practice.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

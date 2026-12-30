@@ -2,6 +2,7 @@ import { practiceAddress, PRACTICE_MESSAGES } from "@stunt-double/shared/practic
 import { TAGLINE } from "@stunt-double/shared/product";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import type { ShowTime } from "../design/palette.ts";
 import { Foot } from "../design/Foot.tsx";
 import { useCalm } from "../design/settings.ts";
 import { Top } from "../design/Top.tsx";
+import { type SharedIn, takeShared } from "../phone/worker.ts";
 import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
 import { readPicture } from "./picture.ts";
@@ -126,6 +128,19 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
     box.current.focus();
     setNote({ to: "read" });
   };
+  /** From the phone's share menu. A message sets off at once, and a picture is looked at first. */
+  const takeIn = useEffectEvent(async (shared: SharedIn): Promise<void> => {
+    if (!box.current) return;
+    if (shared.picture && !/\w\.\w/.test(shared.text)) {
+      await read(shared.picture);
+      return;
+    }
+    box.current.value = shared.text;
+    await start();
+  });
+  useEffect(() => {
+    void takeShared().then((shared) => (shared ? takeIn(shared) : undefined));
+  }, []);
   const tryOne = (text: string): void => {
     if (!box.current) return;
     box.current.value = text;

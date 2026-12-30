@@ -1,13 +1,10 @@
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { openSite, type Site } from "../testing.ts";
+import { openSite, QR_CODE, type Site } from "../testing.ts";
 import { SCENES } from "./story.ts";
 
 let site: Site;
 const pictures: Uint8Array[] = [];
-/** A QR code for https://parcel-fee.example.com/ */
-const QR_CODE =
-  "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAYAAABxyNlsAAAAAklEQVR4AewaftIAAALhSURBVO3BQY4kNxIAQXei/v9lX13ixkZONoqaFUAz+wfXEYvrmMV1zOI6ZnEds7iO+fADlW+rGCqjYkdlVLyhMiqGyrdV7CyuYxbXMR/+QMVvqexU7KjsqIyKb6j4LZUni+uYxXXMh5dUnlQ8URkVo2Ko7KjsVIyKN1SeVLyxuI5ZXMd8+I+rGCqj4m9bXMcsrmM+/B9QGRWjYqjsqOyojIq/YXEds7iO+fBSxTdUDJU3KobKqBgqb1R82+I6ZnEd8+EPqHybyqgYKqPiJJWTFtcxi+uYDz+oOKnijYonKk8q/i2L65jFdcyHH6i8UbGjMiqGyqj4hoqhMlRGxY7Kk4qhMip2Ftcxi+uYDy9VvFHxRsVQGRU7FU8qdlRGxROVUfFkcR2zuI758AcqdlRGxY7KqNhROUllVIyKoTIqdireWFzHLK5j7B88UBkVv6UyKobKN1TsqIyKoTIqhspOxRuL65jFdcyHl1RGxROVUTFU/gaVHZVRMVSGyk7FzuI6ZnEd8+GwiicVb6iMiqEyKkbFUHmjYkflyeI6ZnEd8+Glih2V31LZqRgqTyqGyqgYFTsqOyo7FU8W1zGL65gPP1AZFTsqOxU7KqNiR2Wn4onKGypPKnZURsXO4jpmcR3z4QcVOyqjYkflDZVRMVRGxVAZFU9U3lD5hsV1zOI65sNLFU8qnqiMiicqTyqGyqh4ojIqhsqoGCpPFtcxi+uYDz9Q+baKUTFUdiqGyqj4LZVR8YbKG4vrmMV1zIc/UPFbKk8qdlTeUHlS8UbFjsqTxXXM4jrmw0sqTyp+S2WnYkdlVAyVofKGyqgYKm8srmMW1zEf/hKV31IZFTsVQ2WnYqjsqPzW4jpmcR3z4T+oYkdlVPxWxVDZqXiyuI5ZXMd8eKnipIonKjsVOxXfUPHG4jpmcR3z4Q+onFRxksqoGCo7KjsqOxU7i+uYxXWM/YPriMV1zOI6ZnEds7iOWVzH/A9eJXfKKDkdzwAAAABJRU5ErkJggg==";
 
 beforeAll(async () => {
   site = await openSite({

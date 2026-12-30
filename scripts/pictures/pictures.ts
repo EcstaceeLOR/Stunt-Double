@@ -70,7 +70,7 @@ async function lookAround(screen: string, options: BrowserContextOptions): Promi
       await take(page, "shared", screen, false);
     }
   }
-  for (const path of ["visits", "settings", "privacy"]) {
+  for (const path of ["visits", "phone", "settings", "privacy"]) {
     await page.goto(site.address + path);
     await take(page, path, screen);
   }

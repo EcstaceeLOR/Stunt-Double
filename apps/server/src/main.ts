@@ -75,6 +75,7 @@ const stuntDouble = assemble({
   dailyBudgetUsd: config.dailyBudgetUsd,
   keepDays: config.keepDays,
   release: config.release,
+  site: config.publicUrl.origin,
   log,
   decideFor: (runId, { practice }) => {
     const context = { runId, budget: new Budget(config.runBudgetUsd) };

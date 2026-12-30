@@ -36,6 +36,17 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "So that your visits survive if our computer breaks. Each copy is written over after a week.",
   },
   {
+    name: "The maker of your browser",
+    reachedAt: [
+      "fcm.googleapis.com",
+      "push.services.mozilla.com",
+      "push.apple.com",
+      "notify.windows.com",
+    ],
+    gets: "An empty message when your visit is over. It doesn’t say what happened, or where.",
+    why: "It’s the only way to a notification. This only happens if you ask for one.",
+  },
+  {
     name: "The site behind the link",
     reachedAt: [],
     gets: "The link and the made-up details of the Double. If the link has your name, email address or phone number in it, we swap those for made-up ones. Your internet address never gets there.",

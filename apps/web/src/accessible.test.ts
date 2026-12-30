@@ -65,7 +65,7 @@ test.each(["light", "dark"] as const)(
     await page.goto(await page.getByLabel("Link to share").inputValue());
     await page.getByRole("heading", { name: "How we know" }).waitFor();
     await check();
-    for (const path of ["visits", "settings", "privacy", "case/case_0000000000000000000000"]) {
+    for (const path of ["visits", "phone", "settings", "privacy", "case/case_0000000000000000000000"]) {
       await page.goto(site.address + path);
       await page.waitForTimeout(300);
       await check();
@@ -185,7 +185,7 @@ test.each([
       await sendTo(page, "parcel-fee");
       await verdict(page);
       await look("verdict");
-      for (const path of ["visits", "settings", "privacy"]) {
+      for (const path of ["visits", "phone", "settings", "privacy"]) {
         await page.goto(site.address + path);
         await look(path);
       }

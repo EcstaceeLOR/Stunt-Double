@@ -50,7 +50,7 @@ export function createApp({ api, release = "dev", active, webDir }: AppOptions =
       c.header("x-robots-tag", "noindex, nofollow, noarchive");
     };
     // Pages with an address of their own, so that people can come back to them.
-    app.on("GET", ["/", "/privacy", "/settings"], (c) => page(c, HOME_PREVIEW));
+    app.on("GET", ["/", "/privacy", "/settings", "/phone"], (c) => page(c, HOME_PREVIEW));
     app.on("GET", ["/case/:id", "/case/:id/share", "/visits", "/owner"], (c) => {
       hidden(c);
       return page(c, HOME_PREVIEW);
@@ -61,6 +61,8 @@ export function createApp({ api, release = "dev", active, webDir }: AppOptions =
       return page(c, found?.ok ? previewOf(SharedVisit.parse(await found.json())) : HOME_PREVIEW);
     });
   }
+  // The page's own worker takes this in on the phone. This is only for when it isn't there yet.
+  app.post("/share", (c) => c.redirect("/", 303));
   if (webDir)
     app.get(
       "*",

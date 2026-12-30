@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "Stunt Double",
+  "short_name": "Stunt Double",
+  "description": "Not sure about a message? Our Double taps the link for you, on a computer we throw away, and films what happens.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#58bcf0",
+  "theme_color": "#58bcf0",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/icon-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Your visits", "url": "/visits" }],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "picture", "accept": ["image/png", "image/jpeg", "image/webp"] }]
+    }
+  }
+}

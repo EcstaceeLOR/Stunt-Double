@@ -13,12 +13,15 @@ import {
   type PastVisit,
 } from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
+import { z } from "zod";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink, findLinks } from "./links/check-link.ts";
 import { type Gate, targetOf } from "./limits/gate.ts";
 import { knownVisitor, visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
+import type { Notices } from "./notices/notices.ts";
+import { isPushService } from "./notices/push.ts";
 import { onlyThePicture } from "./pictures/read-picture.ts";
 import { forget } from "./privacy/forget.ts";
 import { zip, type ZipEntry } from "./privacy/zip.ts";
@@ -42,9 +45,16 @@ export interface ApiOptions {
   shares: ShareStore;
   log: Log;
   voices: Voices;
+  /** Tells people that their visit is over. Left out where nothing can be sent. */
+  notices?: Notices;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
+
+/** Only the makers of browsers, so nobody can have us call something of their own. */
+const AskForNotice = z.strictObject({
+  endpoint: z.url().max(1000).refine(isPushService),
+});
 
 const DAY_MS = 24 * 60 * 60_000;
 /** Often enough that no proxy on the way thinks the connection has died. */
@@ -54,7 +64,7 @@ const FILMED = new Set(["screenshot", "video"]);
 const SHOWN = new Set(["screenshot", "video", "voice"]);
 
 export function createApi(options: ApiOptions): Hono {
-  const { store, files, queue, feed, gate, keepDays, shares, log, readPicture, voices } = options;
+  const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } = options;
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {
@@ -172,6 +182,20 @@ export function createApi(options: ApiOptions): Hono {
     for (const { id } of mine(c)) await forget({ store, files }, id);
     return c.body(null, 204);
   });
+
+  api.get("/notices/key", (c) =>
+    notices ? c.text(notices.publicKey) : c.json({ error: "not_found" }, 404),
+  );
+  api.post("/cases/:id/notice", async (c) => {
+    const id = idIn(c);
+    const input = AskForNotice.safeParse(await c.req.json().catch(() => null));
+    if (!notices || !input.success) return c.json({ error: "invalid_request" }, 400);
+    if (isFinal(store.getCase(id).status)) return c.json({ error: "too_late" }, 409);
+    notices.ask(id, input.data.endpoint);
+    return c.body(null, 204);
+  });
+  /** Asked by a browser that was just woken up. */
+  api.post("/notices", (c) => c.json(notices?.newest(mine(c).map(({ id }) => id)) ?? null));
 
   const mediaIn = (c: Context, caseId: CaseId): Evidence => {
     const id = EvidenceId.safeParse(c.req.param("media"));

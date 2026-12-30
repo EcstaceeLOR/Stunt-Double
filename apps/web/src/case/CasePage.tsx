@@ -3,6 +3,7 @@ import { practiceSite } from "@stunt-double/shared/practice";
 import { useEffect, useState } from "react";
 import { act, deleteVisit, isOver, send, watchCase } from "../api.ts";
 import { Go } from "../design/Go.tsx";
+import { canTell, tellMe } from "../phone/worker.ts";
 import { goTo } from "../route.ts";
 import { Delete } from "../visits/Delete.tsx";
 import { headlineOf, STAGES, stagesDone, type Headline } from "./headline.ts";
@@ -154,6 +155,34 @@ function Stages({ view }: { view: CaseView }) {
           {stopping ? "Calling it off" : "Call it off"}
         </button>
       )}
+      {canTell() && <TellMe id={view.id} />}
+    </>
+  );
+}
+
+/** For people who put the phone away while the Double is out. */
+function TellMe({ id }: { id: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "on" | "off">("idle");
+  const ask = async (): Promise<void> => {
+    setState("busy");
+    setState((await tellMe(id)) ? "on" : "off");
+  };
+  return (
+    <>
+      {(state === "idle" || state === "busy") && (
+        <button
+          type="button"
+          className="plain"
+          disabled={state === "busy"}
+          onClick={() => void ask()}
+        >
+          Tell me when it’s back
+        </button>
+      )}
+      <p className="told" role="status">
+        {state === "on" && "You’ll get a notification."}
+        {state === "off" && "Your browser said no, so keep this page open."}
+      </p>
     </>
   );
 }

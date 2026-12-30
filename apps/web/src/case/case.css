@@ -320,6 +320,13 @@
     transform: scale(1.35);
   }
 }
+.told {
+  margin: 0;
+  font-weight: 700;
+}
+.told:empty {
+  display: none;
+}
 .player {
   display: flex;
   flex: 1;

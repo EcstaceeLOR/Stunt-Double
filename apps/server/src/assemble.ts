@@ -1,6 +1,6 @@
 import { rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { CaseId } from "@stunt-double/shared";
+import { type CaseId, isFinal } from "@stunt-double/shared";
 import { KEEP_DAYS } from "@stunt-double/shared/outside";
 import type { Hono } from "hono";
 import { dropReplaced } from "./backup/archive.ts";
@@ -9,6 +9,8 @@ import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
 import { Gate, type Limits } from "./limits/gate.ts";
+import { Notices } from "./notices/notices.ts";
+import { publicPushKey, pushKey, pushWith, type SendPush } from "./notices/push.ts";
 import { forgetOld } from "./privacy/forget.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
@@ -40,6 +42,10 @@ export interface Parts
   keepDays?: number;
   doubles: Doubles;
   release?: string;
+  /** The address people know the site by. Push services want to know who is calling. */
+  site?: string;
+  /** Tests put something else in the place of the push services. */
+  push?: SendPush;
   webDir?: string;
   /** How far one visit may go. */
   runLimits: RunCaseOptions["limits"];
@@ -69,7 +75,13 @@ export function assemble(parts: Parts): StuntDouble {
   const store = new CaseStore(db);
   const files = new EvidenceFiles(join(dataDir, "evidence"));
   const feed = new CaseFeed();
-  const { changed } = feed;
+  const vapid = pushKey(join(dataDir, "push-key.pem"));
+  const { site = "https://localhost", push = pushWith(vapid, site) } = parts;
+  const notices = new Notices({ db, store, push, publicKey: publicPushKey(vapid), log });
+  const changed = (id: CaseId): void => {
+    feed.changed(id);
+    if (isFinal(store.getCase(id).status)) void notices.tell(id);
+  };
 
   const shares = new ShareStore(db);
   const voices = new Voices({ ...parts, store, files });
@@ -128,7 +140,7 @@ export function assemble(parts: Parts): StuntDouble {
     );
   let sweeping: NodeJS.Timeout | undefined;
 
-  const api = createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices });
+  const api = createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices, notices });
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
 
   return {

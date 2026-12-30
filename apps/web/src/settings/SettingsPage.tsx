@@ -23,6 +23,15 @@ export function SettingsPage({ show, onShow }: PageProps) {
         <h1>Settings</h1>
         <p>They change right away, and only in this browser.</p>
         <Pick
+          name="view"
+          title="How much there is"
+          text="Big and simple has large letters, and a first page with nothing on it but the question."
+          options={[
+            [undefined, "Everything"],
+            ["simple", "Big and simple"],
+          ]}
+        />
+        <Pick
           name="show-time"
           title="Time of day"
           options={[

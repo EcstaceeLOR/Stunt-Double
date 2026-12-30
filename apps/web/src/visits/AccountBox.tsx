@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { deleteAccount, signOut, type Me } from "../api.ts";
+import { Go } from "../design/Go.tsx";
 import { Delete } from "./Delete.tsx";
 
 /** Leaves for the sign-in page of WorkOS, and comes back to where it says. */
@@ -36,6 +37,9 @@ export function AccountBox({ me }: { me: Me }) {
       <p>
         You’re signed in as <strong>{me.email}</strong>.
       </p>
+      <Go className="plain" to="/circles">
+        Your circles
+      </Go>
       <button type="button" className="plain" onClick={() => void leave()}>
         Sign out
       </button>

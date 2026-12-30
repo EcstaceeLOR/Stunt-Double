@@ -7,6 +7,7 @@ export interface Settings {
   "show-time": ShowTime;
   motion: "less";
   "film-sound": "off";
+  view: "simple";
   home: Country | "other";
 }
 
@@ -14,6 +15,7 @@ const ALLOWED: { [Name in keyof Settings]: readonly Settings[Name][] } = {
   "show-time": ["day", "night"],
   motion: ["less"],
   "film-sound": ["off"],
+  view: ["simple"],
   home: [...(Object.keys(HELP) as Country[]), "other"],
 };
 const NAMES = Object.keys(ALLOWED) as (keyof Settings)[];

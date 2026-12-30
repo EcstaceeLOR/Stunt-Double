@@ -77,6 +77,8 @@ sequenceDiagram
 
 A visit belongs to a browser, known by a random number in its cookie, or to an account. When somebody signs in (`accounts/`), whatever their browser did before moves into the account. WorkOS checks who they are, and Home keeps its own session, so that signing out counts at once.
 
+Accounts also make circles possible (`circles/`): a few people who show each other visits, and ask for a second opinion. A circle only ever holds a pointer to a visit. What the others get is made fresh each time by the same code that blurs share links, so deleting a visit or leaving takes it away at once.
+
 ## What is kept
 
 Everything is in one SQLite database and one folder of pictures and videos, both on Home's disk. Files are named after their content, so the same picture is stored once. Everything about a visit is deleted after 30 days, or as soon as its owner wants.

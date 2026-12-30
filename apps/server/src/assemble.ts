@@ -2,10 +2,12 @@ import { rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type CaseId, isFinal } from "@stunt-double/shared";
 import { KEEP_DAYS } from "@stunt-double/shared/outside";
+import { practiceSite } from "@stunt-double/shared/practice";
 import type { Hono } from "hono";
 import { Accounts } from "./accounts/accounts.ts";
 import { signInPages } from "./accounts/pages.ts";
 import type { SignIn } from "./accounts/workos.ts";
+import { Circles } from "./circles/circles.ts";
 import { dropReplaced } from "./backup/archive.ts";
 import { lastBackup } from "./backup/last.ts";
 import { type ApiOptions, createApi } from "./api.ts";
@@ -85,9 +87,13 @@ export function assemble(parts: Parts): StuntDouble {
   const vapid = pushKey(join(dataDir, "push-key.pem"));
   const { site = "https://localhost", push = pushWith(vapid, site) } = parts;
   const notices = new Notices({ db, store, push, publicKey: publicPushKey(vapid), log });
+  const circles = parts.signIn && new Circles({ db, push, log });
   const changed = (id: CaseId): void => {
     feed.changed(id);
-    if (isFinal(store.getCase(id).status)) void notices.tell(id);
+    const found = store.getCase(id);
+    if (!isFinal(found.status)) return;
+    void notices.tell(id);
+    if (store.verdict(id)?.outcome === "scam" && !practiceSite(found.url)) circles?.scamFound(id);
   };
 
   const shares = new ShareStore(db);
@@ -151,7 +157,7 @@ export function assemble(parts: Parts): StuntDouble {
   const signingIn = parts.signIn && { accounts: new Accounts(db), signIn: parts.signIn };
   const api = createApi({
     ...parts,
-    ...(signingIn ? { signingIn } : {}),
+    ...(signingIn && circles ? { signingIn, circles } : {}),
     store,
     files,
     queue,

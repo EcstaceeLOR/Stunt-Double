@@ -32,10 +32,10 @@ const CAN_TELL = "Notification" in window && "PushManager" in window;
 /** Whether there is any point in offering it. */
 export const canTell = (): boolean => CAN_TELL && Notification.permission !== "denied";
 
-/** Asks the browser, then us, for a notification when this visit is over. */
-export async function tellMe(id: string): Promise<boolean> {
+/** Asks the browser for an address that notifications can be sent to. */
+export async function subscribeHere(): Promise<string | null> {
   try {
-    if ((await Notification.requestPermission()) !== "granted") return false;
+    if ((await Notification.requestPermission()) !== "granted") return null;
     const worker = await navigator.serviceWorker.ready;
     const key = await fetch("/api/notices/key").then((reply) => reply.text());
     const subscribe = () =>
@@ -45,6 +45,17 @@ export async function tellMe(id: string): Promise<boolean> {
       await (await worker.pushManager.getSubscription())?.unsubscribe();
       return subscribe();
     });
+    return endpoint;
+  } catch {
+    return null;
+  }
+}
+
+/** Has us tell this browser when the visit is over. */
+export async function tellMe(id: string): Promise<boolean> {
+  const endpoint = await subscribeHere();
+  if (!endpoint) return false;
+  try {
     const reply = await fetch(`/api/cases/${id}/notice`, {
       method: "POST",
       headers: { "content-type": "application/json" },

@@ -1,0 +1,19 @@
+/* For people who want everything large and nothing to look for. */
+[data-view="simple"] {
+  font-size: 137.5%;
+}
+/* The first page is only the question and the button. */
+[data-view="simple"] .ride {
+  height: auto;
+  min-height: 100svh;
+}
+[data-view="simple"] :is(.panel:not(:first-child), .cue) {
+  display: none;
+}
+[data-view="simple"] .panel :is(h1, form, textarea, .others, .note) {
+  max-width: 100%;
+}
+/* Next to the film there is no room for it in large letters. The film says it as well. */
+[data-view="simple"] .loot {
+  display: none;
+}

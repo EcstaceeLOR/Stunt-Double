@@ -1,7 +1,7 @@
 import type { CaseView } from "@stunt-double/shared";
 import { practiceSite } from "@stunt-double/shared/practice";
 import { useEffect, useState } from "react";
-import { act, deleteVisit, isOver, send, watchCase } from "../api.ts";
+import { act, deleteVisit, isOver, send, watchCase, whoAmI } from "../api.ts";
 import { Go } from "../design/Go.tsx";
 import { canTell, tellMe } from "../phone/worker.ts";
 import { goTo } from "../route.ts";
@@ -96,6 +96,11 @@ function Actions({
   missing: boolean;
 }) {
   const [busy, setBusy] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const judged = Boolean(view?.verdict);
+  useEffect(() => {
+    if (judged) void whoAmI().then((me) => setSignedIn(Boolean(me?.email)));
+  }, [judged]);
   const again = async (url: string): Promise<void> => {
     setBusy(true);
     const sent = await send(url);
@@ -109,6 +114,11 @@ function Actions({
         <Go className="plain" to={`/case/${id}/share`}>
           {view.share ? "Sharing is on" : "Warn others"}
         </Go>
+        {signedIn && (
+          <Go className="plain" to={`/case/${id}/circle`}>
+            Ask your circle
+          </Go>
+        )}
       </div>
     );
   if (missing || view?.status === "cancelled")

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./addresses": "./src/addresses.ts",
+    "./circle": "./src/circle.ts",
     "./narration": "./src/narration.ts",
     "./outside": "./src/outside.ts",
     "./practice": "./src/practice.ts",

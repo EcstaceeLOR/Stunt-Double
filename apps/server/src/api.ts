@@ -21,6 +21,8 @@ import { checkLink, findLinks } from "./links/check-link.ts";
 import { type Gate, targetOf } from "./limits/gate.ts";
 import { type Account } from "./accounts/accounts.ts";
 import { accountApi, type AccountApiOptions, accountOf } from "./accounts/pages.ts";
+import { circleApi } from "./circles/api.ts";
+import { CircleError, type Circles } from "./circles/circles.ts";
 import { knownVisitor, type Visitor, visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
 import type { Notices } from "./notices/notices.ts";
@@ -56,6 +58,8 @@ export interface ApiOptions {
   contactsOf?: FindContacts;
   /** Lets people sign in. Left out where nobody has set that up. */
   signingIn?: Omit<AccountApiOptions, "forgetAll">;
+  /** People who show each other their visits. That takes accounts. */
+  circles?: Circles;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
@@ -75,7 +79,7 @@ const SHOWN = new Set(["screenshot", "video", "voice"]);
 export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
-  const { contactsOf = findContacts(), signingIn } = options;
+  const { contactsOf = findContacts(), signingIn, circles } = options;
   const api = new Hono();
 
   const account = (c: Context): Account | null =>
@@ -114,8 +118,8 @@ export function createApi(options: ApiOptions): Hono {
     });
   };
   /** A visit belongs to the browser or account that started it. To any other, it does not exist. */
-  const idIn = (c: Context): CaseId => {
-    const id = CaseId.safeParse(c.req.param("id"));
+  const idIn = (c: Context, wanted = c.req.param("id")): CaseId => {
+    const id = CaseId.safeParse(wanted);
     if (!id.success || !store.isBy(id.data, owner(c))) throw new NotFoundError("No such case");
     return id.data;
   };
@@ -212,6 +216,7 @@ export function createApi(options: ApiOptions): Hono {
           forgetAll: async ({ id }) => {
             if (store.unfinishedFor(id)) return false;
             for (const found of store.casesOf(id)) await forget({ store, files }, found.id);
+            circles?.leaveAll(id);
             return true;
           },
         })
@@ -230,7 +235,11 @@ export function createApi(options: ApiOptions): Hono {
     return c.body(null, 204);
   });
   /** Asked by a browser that was just woken up. */
-  api.post("/notices", (c) => c.json(notices?.newest(mine(c).map(({ id }) => id)) ?? null));
+  api.post("/notices", (c) => {
+    const signedIn = account(c);
+    const news = notices?.newest(mine(c).map(({ id }) => id));
+    return c.json(news ?? (signedIn && circles?.news(signedIn.id)) ?? null);
+  });
 
   const mediaIn = (c: Context, caseId: CaseId): Evidence => {
     const id = EvidenceId.safeParse(c.req.param("media"));
@@ -278,6 +287,20 @@ export function createApi(options: ApiOptions): Hono {
   api.get("/shared/:share/media/:media", (c) =>
     sendMedia(c, files, mediaIn(c, sharedIn(c)), "no-store"),
   );
+
+  if (circles)
+    api.route(
+      "/circles",
+      circleApi({
+        circles,
+        store,
+        account,
+        own: idIn,
+        shared: (id) => sharedVisit(view(id)),
+        media: (c, id) => sendMedia(c, files, mediaIn(c, id), "no-store"),
+        voice: (id) => voices.of(id),
+      }),
+    );
 
   /** Made the first time someone asks. An empty list means that there is no voice to be had. */
   api.get("/cases/:id/voice", async (c) => c.json(await voices.of(idIn(c))));
@@ -342,6 +365,8 @@ export function createApi(options: ApiOptions): Hono {
   api.onError((error, c) => {
     if (error instanceof NotFoundError) return c.json({ error: "not_found" }, 404);
     if (error instanceof IllegalMoveError) return c.json({ error: "too_late" }, 409);
+    if (error instanceof CircleError)
+      return c.json({ error: "not_possible", message: error.message }, 409);
     throw error;
   });
   return api;

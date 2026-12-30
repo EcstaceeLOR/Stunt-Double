@@ -58,6 +58,8 @@ The page's words reach Claude, so they are treated as something to look at and n
 - A link can say who it was sent to. We find the usual signs and offer a link without them: [personal details in a link are found and can be swapped out](../apps/server/src/links/check-link.test.ts).
 
 - With an account, visits belong to the account. Nobody else can open them, signed in or not: [nobody opens a visit of another account, or of a browser that isn’t signed in](../apps/server/src/accounts/accounts.test.ts).
+- People in a circle see what somebody chose to show, blurred like a share link, and nothing else: [a member sees only what others chose to share](../apps/server/src/circles/circles.test.ts), [nothing in a circle exists for somebody who isn’t in it](../apps/server/src/circles/circles.test.ts).
+- Showing scams to a circle by itself is off until the person whose visits they are switches it on: [alerts are off until the person being protected agrees, and nobody else can agree for them](../apps/server/src/circles/circles.test.ts).
 - Signing out ends the session on Home, so a stolen cookie stops working too: [signing out ends the session on the server, also for a copy of the cookie](../apps/server/src/accounts/accounts.test.ts).
 - Nobody can sign you in to an account of theirs by sending you a link: [a sign-in that this browser didn’t start, or that went wrong, signs nobody in](../apps/server/src/accounts/accounts.test.ts).
 - We never see a password, and need no secret for signing people in: [WorkOS is asked with a proof instead of a secret](../apps/server/src/accounts/accounts.test.ts).
@@ -88,6 +90,7 @@ Somebody who takes over Home gets all of it: the visits that are kept, and the u
 - **A screenshot goes to Claude whole**, unless there is a QR code in it that we can read on the device.
 - **Fly runs everything.** Whoever controls the Fly account controls Home and every visit on it.
 - **The shared computer.** Anyone who uses the same browser sees the visits made in it, unless you sign out.
+- **People you trust.** Somebody in your circle can take a picture of what you show them. Whoever gets an invitation link can join until it is switched off, so everybody in the circle sees who is there.
 - **WorkOS.** Whoever controls the WorkOS account of this site could sign in as anybody.
 - **One maintainer.** Nobody outside has tested this yet.
 

@@ -1,8 +1,10 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
+import type { AxeResults, RunOptions } from "axe-core";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { build } from "vite";
 import { LocalDoubles } from "../../../scripts/practice/local-doubles.ts";
@@ -13,6 +15,24 @@ import { plainVerdict } from "../../server/src/verdict/rules.ts";
 /** A QR code for https://parcel-fee.example.com/ */
 export const QR_CODE =
   "iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAYAAABxyNlsAAAAAklEQVR4AewaftIAAALhSURBVO3BQY4kNxIAQXei/v9lX13ixkZONoqaFUAz+wfXEYvrmMV1zOI6ZnEds7iO+fADlW+rGCqjYkdlVLyhMiqGyrdV7CyuYxbXMR/+QMVvqexU7KjsqIyKb6j4LZUni+uYxXXMh5dUnlQ8URkVo2Ko7KjsVIyKN1SeVLyxuI5ZXMd8+I+rGCqj4m9bXMcsrmM+/B9QGRWjYqjsqOyojIq/YXEds7iO+fBSxTdUDJU3KobKqBgqb1R82+I6ZnEd8+EPqHybyqgYKqPiJJWTFtcxi+uYDz+oOKnijYonKk8q/i2L65jFdcyHH6i8UbGjMiqGyqj4hoqhMlRGxY7Kk4qhMip2Ftcxi+uYDy9VvFHxRsVQGRU7FU8qdlRGxROVUfFkcR2zuI758AcqdlRGxY7KqNhROUllVIyKoTIqdireWFzHLK5j7B88UBkVv6UyKobKN1TsqIyKoTIqhspOxRuL65jFdcyHl1RGxROVUTFU/gaVHZVRMVSGyk7FzuI6ZnEd8+GwiicVb6iMiqEyKkbFUHmjYkflyeI6ZnEd8+Glih2V31LZqRgqTyqGyqgYFTsqOyo7FU8W1zGL65gPP1AZFTsqOxU7KqNiR2Wn4onKGypPKnZURsXO4jpmcR3z4QcVOyqjYkflDZVRMVRGxVAZFU9U3lD5hsV1zOI65sNLFU8qnqiMiicqTyqGyqh4ojIqhsqoGCpPFtcxi+uYDz9Q+baKUTFUdiqGyqj4LZVR8YbKG4vrmMV1zIc/UPFbKk8qdlTeUHlS8UbFjsqTxXXM4jrmw0sqTyp+S2WnYkdlVAyVofKGyqgYKm8srmMW1zEf/hKV31IZFTsVQ2WnYqjsqPzW4jpmcR3z4T+oYkdlVPxWxVDZqXiyuI5ZXMd8eKnipIonKjsVOxXfUPHG4jpmcR3z4Q+onFRxksqoGCo7KjsqOxU7i+uYxXWM/YPriMV1zOI6ZnEds7iOWVzH/A9eJXfKKDkdzwAAAABJRU5ErkJggg==";
+
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+/** What the automatic checks object to, with the place it was found. */
+export async function objections(page: Page): Promise<string[]> {
+  await page.evaluate(axe);
+  const { violations } = await page.evaluate(
+    (options: RunOptions) =>
+      (globalThis as unknown as { axe: { run: (o: RunOptions) => Promise<AxeResults> } }).axe.run(
+        options,
+      ),
+    { runOnly: { type: "tag", values: RULES }, resultTypes: ["violations"] } satisfies RunOptions,
+  );
+  return violations.flatMap(({ id, help, nodes }) =>
+    nodes.map(({ target }) => `${page.url()} ${id}: ${help} (${target.join(" ")})`),
+  );
+}
 
 export interface Site {
   address: string;

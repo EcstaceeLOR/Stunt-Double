@@ -19,9 +19,12 @@ export interface Question<Schema extends z.ZodType> {
   instructions: string;
   shown: Shown[];
   answer: Schema;
-  effort?: "low" | "medium" | "high";
+  effort?: Effort;
   maxTokens?: number;
+  /** For small questions that are asked often. The small model goes first, with this effort. */
+  smallFirst?: Effort;
 }
+type Effort = "low" | "medium" | "high";
 
 export interface AskContext {
   budget: Budget;
@@ -54,6 +57,8 @@ export class ModelUnavailableError extends Error {
 
 export interface ModelClientOptions {
   model: string;
+  /** Costs a fraction, and gets the questions that are marked for it. Left out, `model` gets all. */
+  smallModel?: string;
   /** Called once for every request, whatever came of it. */
   onCall: (call: ModelCall) => void;
   /** Tests pass recorded replies here. */
@@ -95,19 +100,39 @@ export class ModelClient {
     question: Question<Schema>,
     context: AskContext,
   ): Promise<z.infer<Schema>> {
-    const first = await this.#attempt(question, context, null);
+    const { model, smallModel } = this.#options;
+    const small = question.smallFirst && smallModel !== model ? smallModel : undefined;
+    const first = small
+      ? await this.#trySmall(small, question, context)
+      : await this.#attempt(model, question, context, null);
     if ("answer" in first) return first.answer;
-    const second = await this.#attempt(question, context, first.problem);
+    const second = await this.#attempt(model, question, context, first.problem);
     if ("answer" in second) return second.answer;
     throw new UnusableAnswerError(`${question.purpose}: ${second.problem}`);
   }
 
+  /** Whatever keeps the small model from answering, the large one is still there to be asked. */
+  async #trySmall<Schema extends z.ZodType>(
+    small: string,
+    question: Question<Schema>,
+    context: AskContext,
+  ): Promise<{ answer: z.infer<Schema> } | { problem: string | null }> {
+    try {
+      const effort = question.smallFirst ?? "medium";
+      return await this.#attempt(small, { ...question, effort }, context, null);
+    } catch (error) {
+      if (error instanceof ModelRefusedError || error instanceof ModelUnavailableError)
+        return { problem: null };
+      throw error;
+    }
+  }
+
   async #attempt<Schema extends z.ZodType>(
+    model: string,
     question: Question<Schema>,
     { budget, runId, signal }: AskContext,
     previousProblem: string | null,
   ): Promise<{ answer: z.infer<Schema> } | { problem: string }> {
-    const { model } = this.#options;
     const format = betaZodOutputFormat(question.answer);
     const maxTokens = budget.replyLimit(model, question.maxTokens ?? 4000);
     const started = performance.now();
@@ -155,9 +180,11 @@ export class ModelClient {
             format: { type: format.type, schema: format.schema },
           },
           // Scam pages can look like something the model should not help with. If it declines, the
-          // API passes the same question to another Claude model within the same call.
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
+          // API passes the same question to another Claude model within the same call. It doesn’t
+          // do that for Haiku, so there `ask` does it.
+          ...(model.includes("haiku")
+            ? {}
+            : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
         },
         signal ? { signal } : {},
       );

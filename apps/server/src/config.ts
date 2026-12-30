@@ -9,6 +9,7 @@ const Env = z.object({
   DATA_DIR: z.string().min(1).default("./data"),
   PERSONA_EMAIL_DOMAIN: z.hostname().default("example.com"),
   MODEL_NAME: z.string().min(1).default("claude-opus-5-6"),
+  SMALL_MODEL_NAME: z.string().min(1).default("claude-haiku-5-5"),
   RUN_BUDGET_USD: z.coerce.number().positive().max(20).default(1),
   DAILY_BUDGET_USD: z.coerce.number().min(0).max(1000).default(4),
   KEEP_DAYS: z.coerce.number().int().min(1).max(3650).default(KEEP_DAYS),
@@ -36,7 +37,10 @@ export interface Config {
   publicUrl: URL;
   dataDir: string;
   personaEmailDomain: string;
+  /** Writes the verdict, reads screenshots, and helps out when the small one can’t answer. */
   modelName: string;
+  /** Decides every step of a visit. */
+  smallModelName: string;
   runBudgetUsd: number;
   /** Once a day has cost this much, only practice visits go on. */
   dailyBudgetUsd: number;
@@ -76,6 +80,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     dataDir: resolve(data.DATA_DIR),
     personaEmailDomain: data.PERSONA_EMAIL_DOMAIN,
     modelName: data.MODEL_NAME,
+    smallModelName: data.SMALL_MODEL_NAME,
     runBudgetUsd: data.RUN_BUDGET_USD,
     dailyBudgetUsd: data.DAILY_BUDGET_USD,
     keepDays: data.KEEP_DAYS,

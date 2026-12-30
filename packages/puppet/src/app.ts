@@ -13,6 +13,8 @@ import {
   VisitRequest,
   VisitSummary,
 } from "@stunt-double/shared";
+import { practiceSite } from "@stunt-double/shared/practice";
+import { openPractice, type Practice } from "./practice.ts";
 import { Session, type SessionOptions } from "./session.ts";
 
 const Claim = z.strictObject({ secret: z.string().min(32).max(200) });
@@ -31,8 +33,11 @@ export function createPuppet(
   const app = new Hono();
   let secret: Buffer | undefined;
   let session: Session | undefined;
+  let practice: Practice | undefined;
   let summary: VisitSummary | undefined;
   let busy = false;
+  const seenBy = (seen: Observation) =>
+    Observation.parse(practice ? practice.disguise(seen) : seen);
 
   // Home is not a browser. Anything that looks like one is a web page trying its luck.
   app.use(async (c, next) => {
@@ -76,9 +81,16 @@ export function createPuppet(
     const request = VisitRequest.safeParse(await c.req.json().catch(() => null));
     if (!request.success) return c.json({ error: "invalid_request" }, 400);
     if (session) return c.json({ error: "already_visiting" }, 409);
-    const started = (session = new Session(options));
-    const seen = await exclusively(() => started.visit(request.data));
-    return seen ? c.json(Observation.parse(seen)) : c.json({ error: "busy" }, 409);
+    let { url } = request.data;
+    const seen = await exclusively(async () => {
+      if (practiceSite(url)) {
+        practice = await openPractice();
+        url = practice.inside(url);
+      }
+      session = new Session({ ...options, ...(practice ? { only: practice.only } : {}) });
+      return session.visit({ ...request.data, url });
+    });
+    return seen ? c.json(seenBy(seen)) : c.json({ error: "busy" }, 409);
   });
 
   app.post("/act", async (c) => {
@@ -87,14 +99,15 @@ export function createPuppet(
     const current = session;
     if (!current || summary) return c.json({ error: "not_visiting" }, 409);
     const seen = await exclusively(() => current.act(action.data));
-    return seen ? c.json(Observation.parse(seen)) : c.json({ error: "busy" }, 409);
+    return seen ? c.json(seenBy(seen)) : c.json({ error: "busy" }, 409);
   });
 
   app.post("/finish", async (c) => {
     if (summary) return c.json(summary);
     const current = session;
     if (!current) return c.json({ error: "not_visiting" }, 409);
-    summary = VisitSummary.parse(await current.finish());
+    const ended = await current.finish();
+    summary = VisitSummary.parse(practice ? practice.disguise(ended) : ended);
     return c.json(summary);
   });
 

@@ -6,7 +6,7 @@ import { serve } from "@hono/node-server";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { build } from "vite";
 import { LocalDoubles } from "../../../scripts/practice/local-doubles.ts";
-import { simpleVisitor } from "../../server/src/agent/training.ts";
+import { simpleVisitor } from "../../server/src/agent/habits.ts";
 import { assemble, type Parts } from "../../server/src/assemble.ts";
 import { plainVerdict } from "../../server/src/verdict/rules.ts";
 
@@ -71,7 +71,6 @@ export async function openSite(parts: Partial<Parts> = {}): Promise<Site> {
     async close() {
       await browser.close();
       server.close();
-      doubles.close();
       stuntDouble.close();
       rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
     },

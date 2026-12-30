@@ -34,6 +34,8 @@ export interface SessionOptions {
   sandbox?: boolean;
   /** Tests visit pages on this computer. Never set on a real Double. */
   allowPrivate?: boolean;
+  /** The one address that may be reached, for practice sites. */
+  only?: string;
 }
 
 type EventDetail = PuppetEvent extends infer E
@@ -89,6 +91,7 @@ export class Session {
     this.#options = options;
     this.#proxy = new GuardProxy({
       ...(options.allowPrivate ? { allowPrivate: true } : {}),
+      ...(options.only ? { only: options.only } : {}),
       onRefused: (host, why) =>
         this.#record({ type: "refused_connection", host: clip(host, 260), why }),
     });

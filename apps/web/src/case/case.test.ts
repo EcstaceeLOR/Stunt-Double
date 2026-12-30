@@ -12,7 +12,9 @@ const desk = { viewport: { width: 1280, height: 800 } };
 test("a pasted message becomes a visit, a verdict and a film", async () => {
   const { page, problems } = await site.open(desk);
   const box = page.getByLabel("Message or link");
-  await box.fill("Swiftwing: your parcel is held. Pay £1.99 at https://parcel-fee.example.com/");
+  await page.getByRole("button", { name: "Try one of our traps" }).click();
+  await page.getByRole("button", { name: "A parcel fee" }).click();
+  expect(await box.inputValue()).toMatch(/^Swiftwing: .* https:\/\/parcel-fee\.example\.com\/$/);
   await box.press("Enter");
 
   // Leaving and coming back in the middle changes nothing.
@@ -36,7 +38,7 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   await page.getByRole("button", { name: "Pause" }).click();
 
   // The address is there to read, never to click.
-  await page.getByText("parcel-fee.example.com", { exact: true }).waitFor();
+  await page.getByText("parcel-fee.example.com, one of our own traps").waitFor();
   const links = await page
     .locator("a")
     .evaluateAll((all) => all.map((a) => a.getAttribute("href") ?? ""));

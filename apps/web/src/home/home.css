@@ -106,6 +106,41 @@
   gap: 8px;
   max-width: 500px;
 }
+.choose > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 10px;
+}
+.others > * {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+/* The words around it are the button. */
+.others input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.others label:focus-within {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
 .choose .plain {
   max-width: 100%;
   overflow: hidden;
@@ -182,6 +217,13 @@
   }
   .panel form {
     order: 2;
+  }
+  .panel .others {
+    order: 3;
+    margin-top: 6px;
+  }
+  .choose .plain {
+    padding: 0 12px;
   }
   .panel:has(.note p) .intro {
     display: none;

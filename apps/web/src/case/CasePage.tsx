@@ -1,4 +1,5 @@
 import type { CaseView } from "@stunt-double/shared";
+import { practiceSite } from "@stunt-double/shared/practice";
 import { PRODUCT_NAME } from "@stunt-double/shared/product";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { act, isOver, send, watchCase } from "../api.ts";
@@ -110,7 +111,12 @@ export function CasePage({ id, show, onShow, onMood }: CasePageProps) {
               {title}
             </h1>
             {text && <p>{text}</p>}
-            {view && view.link.decision !== "refuse" && <p className="address">{view.link.host}</p>}
+            {view && view.link.decision !== "refuse" && (
+              <p className="address">
+                {view.link.host}
+                {practiceSite(view.link.url) && ", one of our own traps"}
+              </p>
+            )}
             {!online && !over && (
               <p className="offline">The connection dropped. This catches up when it’s back.</p>
             )}

@@ -1,21 +1,16 @@
 import { mkdtempSync, rmSync } from "node:fs";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { serve } from "@hono/node-server";
 import { createPuppet } from "@stunt-double/puppet";
-import { createRange, issuePass } from "@stunt-double/range";
+import { practiceAddress } from "@stunt-double/shared/practice";
 import { afterAll, expect, test } from "vitest";
 import { DoubleClient } from "../doubles/double-client.ts";
 import { makePersona } from "../personas/persona.ts";
-import { simpleVisitor } from "./training.ts";
+import { simpleVisitor } from "./habits.ts";
 import { runVisit, type VisitStep } from "./visit.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "stunt-double-visit-"));
-const passSecret = "p".repeat(40);
-const site = serve({ fetch: createRange({ passSecret }).fetch, hostname: "127.0.0.1", port: 0 });
 afterAll(() => {
-  site.close();
   try {
     rmSync(dir, { recursive: true, force: true });
   } catch {
@@ -29,7 +24,6 @@ test("a real browser goes through the parcel scam and comes back with the eviden
     browser: process.env["PUPPET_BROWSER"] ?? "chromium",
     // GitHub’s Linux machines do not allow Chromium to build its own sandbox.
     sandbox: process.env["CI"] === undefined,
-    allowPrivate: true,
   });
   const double = new DoubleClient({
     address: "http://double.test",
@@ -40,13 +34,12 @@ test("a real browser goes through the parcel scam and comes back with the eviden
 
   const persona = makePersona({ country: "GB", emailDomain: "example.com" });
   const steps: VisitStep[] = [];
-  const { port } = site.address() as AddressInfo;
   const { reason, lastPage, error } = await runVisit({
     double,
     decide: simpleVisitor(),
     persona,
     request: {
-      url: `http://127.0.0.1:${port}/parcel-fee/?pass=${issuePass(passSecret)}`,
+      url: practiceAddress("parcel-fee"),
       device: "phone",
       locale: persona.locale,
       timezone: persona.timezone,
@@ -58,6 +51,9 @@ test("a real browser goes through the parcel scam and comes back with the eviden
   expect(error).toBeNull();
   expect(reason).toBe("goal_reached");
   expect(lastPage?.text).toContain("Your parcel will arrive tomorrow");
+  // The practice sites are inside the Double, and nothing it reports gives that away.
+  expect(lastPage?.url).toMatch(/^https:\/\/parcel-fee\.example\.com\/\w+$/);
+  expect(JSON.stringify([steps, lastPage?.events])).not.toContain("127.0.0.1");
   expect(new Set(steps.flatMap((s) => s.handedOver))).toEqual(
     new Set([
       ...["full_name", "address", "phone"],

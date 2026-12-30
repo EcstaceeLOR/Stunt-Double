@@ -5,7 +5,8 @@ import { BudgetSpentError } from "../model/budget.ts";
 import { ModelUnavailableError } from "../model/model-client.ts";
 import { makePersona } from "../personas/persona.ts";
 import type { Decision } from "./decision.ts";
-import { PaperDouble, simpleVisitor } from "./training.ts";
+import { simpleVisitor, withBackUp } from "./habits.ts";
+import { PaperDouble } from "./training.ts";
 import {
   type Decide,
   DoubleLostError,
@@ -197,4 +198,22 @@ test("a Double lost in the middle of a step still leaves that step behind", asyn
   });
   expect(reason).toBe("double_lost");
   expect(steps).toMatchObject([{ action: "click", handedOver: [] }]);
+});
+
+test("a practice visit carries on by simple habits when the model stops answering", async () => {
+  const model = simpleVisitor();
+  const switched: unknown[] = [];
+  let answers = 0;
+  const { reason } = await go("parcel-fee", {
+    decide: withBackUp(
+      (look, signal) =>
+        ++answers > 2
+          ? Promise.reject(new ModelUnavailableError("No credit"))
+          : model(look, signal),
+      simpleVisitor(),
+      (why) => switched.push(why),
+    ),
+  });
+  expect(reason).toBe("goal_reached");
+  expect(switched).toHaveLength(1);
 });

@@ -1,6 +1,7 @@
 /** Test helper: a recorded visit to a practice site, without a browser or a model. */
 import { RANGE_SITES } from "@stunt-double/range";
-import { PaperDouble, simpleVisitor } from "../agent/training.ts";
+import { simpleVisitor } from "../agent/habits.ts";
+import { PaperDouble } from "../agent/training.ts";
 import { runVisit } from "../agent/visit.ts";
 import { makePersona } from "../personas/persona.ts";
 import { newRunId, newStepId } from "../store/ids.ts";

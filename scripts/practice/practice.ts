@@ -5,11 +5,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { RANGE_SITES } from "@stunt-double/range";
-import { simpleVisitor } from "../../apps/server/src/agent/training.ts";
+import { practiceAddress } from "@stunt-double/shared/practice";
+import { simpleVisitor } from "../../apps/server/src/agent/habits.ts";
 import { assemble } from "../../apps/server/src/assemble.ts";
 import { createLog } from "../../apps/server/src/log.ts";
 import { plainVerdict } from "../../apps/server/src/verdict/rules.ts";
-import { LocalDoubles, practiceAddress } from "./local-doubles.ts";
+import { LocalDoubles } from "./local-doubles.ts";
 
 const port = Number(process.env["PORT"] ?? 8080);
 const stuntDouble = assemble({
@@ -29,8 +30,6 @@ const stuntDouble = assemble({
     };
   },
   judge: (facts) => Promise.resolve(plainVerdict(facts)),
-  // Practice addresses are in no register, so there is nothing to look up.
-  lookUp: () => Promise.resolve([]),
 });
 serve({ fetch: stuntDouble.app.fetch, hostname: "127.0.0.1", port }, () => {
   console.log(`Open http://127.0.0.1:${port} and try one of these:`);

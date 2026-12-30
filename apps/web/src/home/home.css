@@ -248,7 +248,7 @@ body:has(.long) .top {
   }
   .panel .others {
     order: 3;
-    margin-top: 6px;
+    margin-top: 16px;
   }
   .choose .plain {
     padding: 0 12px;

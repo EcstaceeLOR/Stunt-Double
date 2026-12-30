@@ -21,6 +21,7 @@ import {
   type VisitSummary,
 } from "@stunt-double/shared";
 import { collectElements } from "./collect.ts";
+import { trustEgressProxy } from "./egress.ts";
 import { GuardProxy } from "./guard-proxy.ts";
 import { sentFields } from "./sent-fields.ts";
 
@@ -105,6 +106,7 @@ export class Session {
         // Without this, WebRTC could open connections that skip the proxy.
         "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
         "--disable-quic",
+        ...(await trustEgressProxy()),
       ],
     });
     this.#context = await this.#browser.newContext({

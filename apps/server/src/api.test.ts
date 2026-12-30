@@ -20,12 +20,14 @@ let feed: CaseFeed;
 let finishVisit: () => void;
 let dir: string;
 let files: EvidenceFiles;
+let pictures: Uint8Array[];
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
 beforeEach(() => {
   store = new CaseStore(openDatabase(":memory:"));
+  pictures = [];
   feed = new CaseFeed();
   dir = mkdtempSync(join(tmpdir(), "stunt-double-api-"));
   files = new EvidenceFiles(dir);
@@ -42,7 +44,17 @@ beforeEach(() => {
       feed.changed(id);
     },
   });
-  api = createApi({ store, files, queue, feed });
+  api = createApi({
+    store,
+    files,
+    queue,
+    feed,
+    log: createLog("error", () => undefined),
+    readPicture: (jpeg) => {
+      pictures.push(jpeg);
+      return Promise.resolve("Pay at parcel-fee.top");
+    },
+  });
 });
 
 const post = (path: string, body?: object, headers: Record<string, string> = {}) =>
@@ -142,4 +154,20 @@ test("pictures and videos can be fetched in parts, but only as part of their own
   const other = await submit("https://parcel-redelivery.top/pay");
   expect((await get(`/cases/${other.id}/media/${video.id}`)).status).toBe(404);
   expect((await get(`/cases/${id}/media/${words.id}`)).status).toBe(404);
+});
+
+test("a picture is passed on without the notes a camera puts in it", async () => {
+  const part = (marker: number, text: string) =>
+    Buffer.concat([Buffer.from([0xff, marker, 0, text.length + 2]), Buffer.from(text)]);
+  const start = Buffer.from([0xff, 0xd8]);
+  const rest = Buffer.concat([part(0xdb, "table"), Buffer.from([0xff, 0xda, 0, 2, 1, 2, 3])]);
+  const read = (body: Uint8Array) =>
+    api.request("/pictures/read", { method: "POST", body: new Uint8Array(body) });
+
+  const reply = await read(Buffer.concat([start, part(0xe1, "Exif: 51.5N 0.1W"), rest]));
+  expect(await reply.json()).toEqual({ text: "Pay at parcel-fee.top" });
+  expect(Buffer.from(pictures[0] ?? [])).toEqual(Buffer.concat([start, rest]));
+  expect((await read(Buffer.from("<svg onload=alert(1)>"))).status).toBe(415);
+  expect((await read(Buffer.concat([start, Buffer.alloc(3072 * 1024)]))).status).toBe(413);
+  expect(pictures).toHaveLength(1);
 });

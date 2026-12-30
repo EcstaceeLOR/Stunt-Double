@@ -1,4 +1,5 @@
 import type { CaseId, CaseStatus, RunId, Stage } from "@stunt-double/shared";
+import { practiceSite } from "@stunt-double/shared/practice";
 import { Recorder } from "../evidence/recorder.ts";
 import { type Decide, runVisit, type VisitEnd, type VisitOptions } from "../agent/visit.ts";
 import { type Doubles, newDoubleName } from "../doubles/doubles.ts";
@@ -13,7 +14,7 @@ export interface RunCaseOptions {
   store: CaseStore;
   files: EvidenceFiles;
   doubles: Doubles;
-  decideFor: (run: RunId) => Decide;
+  decideFor: (run: RunId, visit: { practice: boolean }) => Decide;
   emailDomain: string;
   limits: VisitOptions["limits"];
   /** Called whenever there is something new to show about a case. */
@@ -75,7 +76,7 @@ export async function runCase(
       enter("visiting");
       const end = await runVisit({
         double,
-        decide: options.decideFor(run.id),
+        decide: options.decideFor(run.id, { practice: practiceSite(link.url) !== null }),
         persona,
         request: {
           url: link.withoutPersonalDetails ?? link.url,

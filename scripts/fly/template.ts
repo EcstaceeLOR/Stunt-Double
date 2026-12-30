@@ -9,7 +9,13 @@ import { borrowPass, mintToken } from "./pass.ts";
 import { setUpTemplate } from "./set-up-template.ts";
 
 /** All a Double gets of this project. */
-const CONTENTS = ["package.json", "package-lock.json", "packages/puppet", "packages/shared"];
+const CONTENTS = [
+  "package.json",
+  "package-lock.json",
+  "packages/puppet",
+  "packages/range",
+  "packages/shared",
+];
 /** A change to any of these calls for a new template. */
 const MATTERS = [...CONTENTS, "scripts/fly/set-up-template.ts"];
 

@@ -5,6 +5,8 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { checkLink, findLinks } from "./links/check-link.ts";
+import type { Log } from "./log.ts";
+import { onlyThePicture } from "./pictures/read-picture.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
 import type { EvidenceFiles } from "./store/evidence-files.ts";
@@ -15,6 +17,9 @@ export interface ApiOptions {
   files: EvidenceFiles;
   queue: RunQueue;
   feed: CaseFeed;
+  log: Log;
+  /** Copies the message out of a screenshot. Left out where there is no model to do it. */
+  readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
 
 /** Often enough that no proxy on the way thinks the connection has died. */
@@ -22,7 +27,7 @@ const HEARTBEAT_MS = 15_000;
 /** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
 const SHOWN = new Set(["screenshot", "video"]);
 
-export function createApi({ store, files, queue, feed }: ApiOptions): Hono {
+export function createApi({ store, files, queue, feed, log, readPicture }: ApiOptions): Hono {
   const api = new Hono();
 
   const view = (id: CaseId): CaseView => {
@@ -57,7 +62,30 @@ export function createApi({ store, files, queue, feed }: ApiOptions): Hono {
       return c.json({ error: "forbidden" }, 403);
     await next();
   });
-  api.use(bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "too_large" }, 413) }));
+  const atMost = (kilobytes: number) =>
+    bodyLimit({
+      maxSize: kilobytes * 1024,
+      onError: (c) => c.json({ error: "too_large", message: "That’s too big for us." }, 413),
+    });
+  const [words, pictures] = [atMost(64), atMost(3072)];
+  api.use((c, next) => (c.req.path.endsWith("/pictures/read") ? pictures : words)(c, next));
+
+  /** Nothing about the picture is kept, only sent on to be read. */
+  api.post("/pictures/read", async (c) => {
+    const picture = onlyThePicture(new Uint8Array(await c.req.arrayBuffer()));
+    if (!picture) return c.json({ error: "not_a_picture" }, 415);
+    const cannot = (message: string) => c.json({ error: "unreadable", message }, 503);
+    if (!readPicture) return cannot("We can’t read pictures right now. Paste the link instead.");
+    try {
+      const text = await readPicture(picture);
+      return text
+        ? c.json({ text })
+        : c.json({ error: "no_text", message: "We found no message in that picture." }, 422);
+    } catch (error) {
+      log.warn(`A picture could not be read: ${String(error)}`);
+      return cannot("We can’t read pictures right now. Paste the link instead.");
+    }
+  });
 
   api.post("/cases", async (c) => {
     const input = NewCase.safeParse(await c.req.json().catch(() => null));

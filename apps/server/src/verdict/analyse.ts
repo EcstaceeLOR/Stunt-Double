@@ -1,4 +1,5 @@
 import type { CaseId, RunId } from "@stunt-double/shared";
+import { practiceSite } from "@stunt-double/shared/practice";
 import { checkLink } from "../links/check-link.ts";
 import type { Log } from "../log.ts";
 import { signalsFrom } from "../signals/from-visit.ts";
@@ -25,7 +26,8 @@ export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void
   if (!run) throw new Error("There is no visit to judge");
   const { url, message } = store.getCase(id);
   const visit = await readVisit(store, files, run);
-  const host = hostThatMatters(visit) ?? hostOf(url);
+  // Practice addresses are in no register, so there is nothing to look up.
+  const host = practiceSite(url) ? null : (hostThatMatters(visit) ?? hostOf(url));
 
   const found = [...signalsFrom(visit), ...(host ? await (options.lookUp ?? lookUp)(host) : [])];
   store.forgetSignals(id);

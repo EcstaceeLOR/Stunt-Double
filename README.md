@@ -15,7 +15,10 @@ npm install
 npx playwright-core install chromium   # the browser the Double drives, used by the tests
 npm run dev      # API on http://localhost:8080, web app on http://localhost:5173
 npm run check    # type check, lint, formatting, tests and build, all at once
+npm run build && npm run practice   # the whole product against our own practice traps
 ```
+
+Practice mode needs no account, no key and no money. The Double is a browser on your own computer, so it only opens the practice sites, never a real link.
 
 Settings are optional for local work. To change any, copy `.env.example` to `.env`.
 

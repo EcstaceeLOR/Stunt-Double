@@ -29,6 +29,22 @@ export async function send(text: string, link?: string): Promise<Sent> {
   }
 }
 
+/** Has the message in a screenshot copied out. */
+export async function readScreenshot(jpeg: Blob): Promise<{ text: string } | { problem: string }> {
+  try {
+    const reply = await fetch("/api/pictures/read", {
+      method: "POST",
+      headers: { "content-type": "image/jpeg" },
+      body: jpeg,
+    });
+    const said = (await reply.json()) as { text?: string; message?: string };
+    if (said.text) return { text: said.text };
+    return { problem: said.message ?? "We couldn’t read that picture. Paste the link instead." };
+  } catch {
+    return { problem: OFFLINE };
+  }
+}
+
 export const act = (id: string, what: "confirm" | "cancel"): Promise<unknown> =>
   post(`/cases/${id}/${what}`).catch(() => undefined);
 

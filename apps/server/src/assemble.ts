@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { CaseId } from "@stunt-double/shared";
 import type { Hono } from "hono";
-import { createApi } from "./api.ts";
+import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
@@ -18,7 +18,8 @@ export interface Parts
   extends
     Pick<RunCaseOptions, "decideFor" | "emailDomain" | "limits" | "log">,
     Pick<RunQueueOptions, "atOnce" | "onActive">,
-    Pick<AnalyseOptions, "judge" | "lookUp"> {
+    Pick<AnalyseOptions, "judge" | "lookUp">,
+    Pick<ApiOptions, "readPicture"> {
   dataDir: string;
   doubles: Doubles;
   release?: string;
@@ -62,7 +63,7 @@ export function assemble(parts: Parts): StuntDouble {
   let sweeping: NodeJS.Timeout | undefined;
 
   return {
-    app: createApp({ ...parts, api: createApi({ store, files, queue, feed }) }),
+    app: createApp({ ...parts, api: createApi({ ...parts, store, files, queue, feed }) }),
     modelCalls: new ModelCallStore(db),
     async start() {
       await sweep();

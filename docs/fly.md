@@ -32,7 +32,7 @@ When Home starts, it checks its connections and logs what is missing: `fly sprit
 
 ## Build the template
 
-Run `npm run fly:template`. It installs Chromium, fonts for common languages and the browser service on `double-template`, and saves its state as a checkpoint named after its version. Run it again after a change to `packages/puppet` or `packages/shared`. If nothing changed, it does nothing.
+Run `npm run fly:template`. It installs Chromium, fonts for common languages and the browser service on `double-template`, and saves its state as a checkpoint named after its version. Run it again after a change to `packages/puppet`, `packages/range` or `packages/shared`. If nothing changed, it does nothing.
 
 The new state is only kept after a copy of it has worked: the script copies it, lets Home open a harmless page on the copy, looks for keys and browsing history that should not be there, and destroys the copy. The template itself never opens a page.
 
@@ -50,6 +50,10 @@ Two more layers sit on the Double itself. The browser goes through a proxy that 
 `npm run fly:template` tests all of this from inside a real copy, whenever the template or the rules change. If one check fails, the template is not kept, and no Doubles can be made from it.
 
 A site with a broken security certificate does not open on a Double, because Fly checks certificates before the browser does.
+
+## Practice sites
+
+The traps people can try from the first page are built into every Double and served only to its own browser. They are never on the internet, so nobody can use them against anyone. On a practice visit, the browser can reach nothing else. If Claude stops answering, a practice visit carries on by a few simple habits, so there is always something to try.
 
 ## One link, one Double
 

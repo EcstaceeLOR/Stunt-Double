@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { decideWith } from "./agent/decision.ts";
+import { simpleVisitor, withBackUp } from "./agent/habits.ts";
+import type { Decide } from "./agent/visit.ts";
 import { assemble } from "./assemble.ts";
 import { loadConfig } from "./config.ts";
 import { findConnection } from "./connectors.ts";
@@ -9,6 +11,7 @@ import { FlyDoubles } from "./doubles/fly-doubles.ts";
 import { createLog } from "./log.ts";
 import { Budget } from "./model/budget.ts";
 import { ModelClient } from "./model/model-client.ts";
+import { readPicture } from "./pictures/read-picture.ts";
 import { createKeepAwake } from "./runs/keep-awake.ts";
 import { judge } from "./verdict/judge.ts";
 
@@ -48,12 +51,19 @@ const stuntDouble = assemble({
   limits: config.runLimits,
   release: config.release,
   log,
-  decideFor: (runId) => {
+  decideFor: (runId, { practice }) => {
     const context = { runId, budget: new Budget(config.runBudgetUsd) };
-    return async (look, signal) => decideWith(await findModel(), context)(look, signal);
+    const ask: Decide = async (look, signal) =>
+      decideWith(await findModel(), context)(look, signal);
+    if (!practice) return ask;
+    return withBackUp(ask, simpleVisitor(), (why) => {
+      log.warn(`${runId} goes on without Claude, because it is only practice: ${String(why)}`);
+    });
   },
   judge: async (facts, runId) =>
     judge(await findModel(), { runId, budget: new Budget(config.runBudgetUsd) }, facts),
+  readPicture: async (jpeg) =>
+    readPicture(await findModel(), { runId: null, budget: new Budget(0.1) }, jpeg),
   ...(existsSync(webDir) ? { webDir } : {}),
   ...(onSprite
     ? {

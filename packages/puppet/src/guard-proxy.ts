@@ -7,6 +7,8 @@ import { isLocalName, isPublicAddress } from "@stunt-double/shared/addresses";
 export interface GuardOptions {
   /** Tests visit pages on this computer. Never set on a real Double. */
   allowPrivate?: boolean;
+  /** The one address that may be reached, such as `127.0.0.1:8080`. Everything else is refused. */
+  only?: string;
   onRefused: (host: string, why: string) => void;
 }
 
@@ -59,6 +61,10 @@ export class GuardProxy {
 
   async #resolve(host: string, port: number): Promise<string> {
     const name = host.replace(/^\[|\]$/g, "");
+    if (this.#options.only) {
+      if (`${name}:${port}` !== this.#options.only) this.#refuse(host, "this is only practice");
+      return name;
+    }
     if (this.#options.allowPrivate) {
       return isIP(name) ? name : (await lookup(name, { family: 4 })).address;
     }

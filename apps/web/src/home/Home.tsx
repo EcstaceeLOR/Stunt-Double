@@ -1,3 +1,4 @@
+import { practiceAddress, PRACTICE_MESSAGES } from "@stunt-double/shared/practice";
 import { TAGLINE } from "@stunt-double/shared/product";
 import {
   useEffect,
@@ -12,6 +13,7 @@ import type { ShowTime } from "../design/palette.ts";
 import { Top } from "../design/Top.tsx";
 import { goTo } from "../route.ts";
 import { startShow, type Show } from "../show/show.ts";
+import { readPicture } from "./picture.ts";
 import { rideTo, stopRiding } from "./ride-to.ts";
 import { SCENES } from "./story.ts";
 import "./home.css";
@@ -26,7 +28,9 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
   const cue = useRef<HTMLButtonElement>(null);
   const running = useRef<Show>(null);
   const firstShow = useRef(show);
-  const [note, setNote] = useState<Exclude<Sent, { to: "case" }>>();
+  const [note, setNote] = useState<
+    Exclude<Sent, { to: "case" }> | { to: "try" | "reading" | "read" }
+  >();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -102,6 +106,24 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
     setBusy(false);
     setNote(sent);
   };
+  const read = async (file: File | undefined): Promise<void> => {
+    if (!file || !box.current) return;
+    setNote({ to: "reading" });
+    const reading = await readPicture(file);
+    if ("problem" in reading) {
+      setNote({ to: "problem", message: reading.problem });
+      return;
+    }
+    box.current.value = reading.text;
+    box.current.focus();
+    setNote({ to: "read" });
+  };
+  const tryOne = (text: string): void => {
+    if (!box.current) return;
+    box.current.value = text;
+    box.current.focus();
+    setNote(undefined);
+  };
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (!busy) void start();
@@ -143,13 +165,63 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                     placeholder="Paste the message or link"
                     onKeyDown={sendOnEnter}
                     onChange={() => setNote(undefined)}
+                    onPaste={(event) => {
+                      const [file] = event.clipboardData.files;
+                      if (!file) return;
+                      event.preventDefault();
+                      void read(file);
+                    }}
                   />
                   <button className="go" aria-disabled={busy}>
                     {busy ? "Sending the Double" : "Send the Double"}
                   </button>
                 </form>
+                <div className="others">
+                  <label>
+                    Use a picture
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      aria-label="Use a screenshot or a photo of a QR code"
+                      onChange={(event) => {
+                        const input = event.currentTarget;
+                        void read(input.files?.[0]);
+                        // So that the same picture can be picked again.
+                        input.value = "";
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    aria-expanded={note?.to === "try"}
+                    onClick={() => setNote(note?.to === "try" ? undefined : { to: "try" })}
+                  >
+                    Try one of our traps
+                  </button>
+                </div>
                 <div id="message-note" className="note" role="status">
+                  {note?.to === "try" && (
+                    <div className="choose">
+                      <p>We built these sites ourselves, and only our Doubles can open them.</p>
+                      <div>
+                        {PRACTICE_MESSAGES.map(({ name, site, message }) => (
+                          <button
+                            type="button"
+                            className="plain"
+                            key={site}
+                            onClick={() => tryOne(`${message} ${practiceAddress(site)}`)}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {note?.to === "problem" && <p>{note.message}</p>}
+                  {note?.to === "reading" && <p>Reading your picture.</p>}
+                  {note?.to === "read" && (
+                    <p>This is what the picture says. Check it, then send the Double.</p>
+                  )}
                   {note?.to === "choose" && (
                     <div className="choose">
                       <p>There’s more than one link in that. Which one should the Double tap?</p>

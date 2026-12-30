@@ -12,7 +12,7 @@ flowchart LR
     gateway["<b>Connectors</b><br/>hold every key"]
   end
   claude[Claude]
-  extras["Deepgram, Pinecone, Tigris,<br/>AgentMail (optional)"]
+  extras["Deepgram, Pinecone, Tigris,<br/>AgentMail, Box (optional)"]
   trap[("The link")]
 
   person -- "message" --> home

@@ -16,6 +16,7 @@ import type { PostOffice } from "./mail/agentmail.ts";
 import { Budget } from "./model/budget.ts";
 import { ModelClient } from "./model/model-client.ts";
 import { readPicture } from "./pictures/read-picture.ts";
+import { type Box, openBox } from "./proof/box.ts";
 import { createKeepAwake } from "./runs/keep-awake.ts";
 import { openPinecone, type ScamIndex } from "./seen-before/pinecone.ts";
 import { judge } from "./verdict/judge.ts";
@@ -64,6 +65,12 @@ async function findVoice(): Promise<Speak> {
 async function findIndex(): Promise<ScamIndex | null> {
   const found = await findConnection("Pinecone");
   return "address" in found ? openPinecone(found.address) : null;
+}
+
+/** Keeps evidence files for people who want one. Without it, nobody is offered any. */
+async function findBox(): Promise<Box | null> {
+  const found = await findConnection("Box");
+  return "address" in found ? openBox(found.address) : null;
 }
 
 /** Lets people forward emails to us. Without it there is only the site. */
@@ -124,6 +131,7 @@ const stuntDouble = assemble({
         speak: async (line) => (await findVoice())(line),
         findIndex,
         findPost,
+        findBox,
         onActive: createKeepAwake((error) => {
           log.warn(`Could not change how long this Sprite stays awake: ${String(error)}`);
         }),

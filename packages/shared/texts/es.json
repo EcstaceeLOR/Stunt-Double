@@ -724,6 +724,20 @@
     "Very suspicious": "Muy sospechoso",
     "We couldn’t tell": "No pudimos saberlo",
     "Nothing bad happened this time": "Esta vez no pasó nada malo",
-    "your card details": "los datos de tu tarjeta"
+    "your card details": "los datos de tu tarjeta",
+    "Proof for your bank or the police.": "Pruebas para tu banco o la policía.",
+    "One PDF with a picture of every step, and the film next to it. You get a link that opens without an account.": "Un PDF con una imagen de cada paso, junto con la película. Recibes un enlace que se abre sin tener cuenta.",
+    "This was one of our own traps, so every page says that it’s only practice. Don’t send it to anyone.": "Esta era una de nuestras propias trampas, así que cada página dice que es solo práctica. No se lo envíes a nadie.",
+    "Link to the evidence file": "Enlace al archivo de pruebas",
+    "Copied. Paste it wherever they ask for proof.": "Copiado. Pégalo donde te pidan pruebas.",
+    "Open it": "Abrirlo",
+    "Take it back": "Retirarlo",
+    "Packing it": "Preparándolo",
+    "Make the evidence file": "Crear el archivo de pruebas",
+    "It’s kept at Box, and anyone with the link can open it. It goes when you delete this visit, or after {0} days.": "Se guarda en Box, y cualquiera que tenga el enlace puede abrirlo. Desaparece cuando borres esta visita, o después de {0} días.",
+    "We can’t make it right now. Try again in a few minutes.": "Ahora no podemos crearlo. Inténtalo de nuevo en unos minutos.",
+    "The link is off, and the file is deleted.": "El enlace ya no funciona y el archivo se borró.",
+    "The evidence file and the film of a scam, if you ask for them. They have the address, the pictures and the made-up details in them, and not your message.": "El archivo de pruebas y la película de una estafa, si los pides. Contienen la dirección, las imágenes y los datos inventados, pero no tu mensaje.",
+    "It gives you a link that a bank or the police can open without an account. Deleting the visit deletes them there too.": "Te da un enlace que un banco o la policía puede abrir sin tener cuenta. Al borrar la visita, también se borran allí."
   }
 }

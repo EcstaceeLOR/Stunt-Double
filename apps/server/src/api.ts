@@ -9,6 +9,7 @@ import {
   NewCase,
   NewShare,
   type PastVisit,
+  Proof,
   Takedown,
 } from "@stunt-double/shared";
 import { type Context, Hono } from "hono";
@@ -37,6 +38,7 @@ import { zip, type ZipEntry } from "./privacy/zip.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import { type FindContacts, findContacts } from "./takedown/contacts.ts";
 import { writeReport } from "./takedown/report.ts";
+import type { Proofs } from "./proof/proofs.ts";
 import { viewOf } from "./runs/case-view.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
 import { mainRun } from "./signals/main-run.ts";
@@ -69,6 +71,8 @@ export interface ApiOptions {
   mailroom?: Mailroom;
   /** Collects what scammers write to the people they think they caught. */
   followUps?: FollowUps;
+  /** Makes evidence files that people can pass on. */
+  proofs?: Proofs;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (picture: Uint8Array) => Promise<string>;
 }
@@ -87,11 +91,12 @@ const SHOWN = new Set(["screenshot", "video", "voice"]);
 export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
-  const { contactsOf = findContacts(), signingIn, circles, mailroom, followUps } = options;
-  /** A deleted visit may have had a mailbox. */
+  const { contactsOf = findContacts(), signingIn, circles, mailroom, followUps, proofs } = options;
+  /** A deleted visit may have had a mailbox, or a folder at Box. */
   const drop = async (id: CaseId): Promise<boolean> => {
     const gone = await forget({ store, files }, id);
     if (gone) void followUps?.check();
+    if (gone) void proofs?.tidy();
     return gone;
   };
   const api = new Hono();
@@ -264,6 +269,23 @@ export function createApi(options: ApiOptions): Hono {
     if (!report) return c.json({ error: "no_report" }, 409);
     const contacts = report.practice ? [] : await contactsOf(new URL(report.page).hostname);
     return c.json(Takedown.parse({ ...report, contacts }));
+  });
+
+  /** A file for a bank or the police. It is only made when the person asks for it. */
+  api.get("/cases/:id/proof", (c) => {
+    const id = idIn(c);
+    const can = Boolean(proofs?.ready) && writeReport(view(id)) !== null;
+    return c.json(Proof.parse({ can, url: proofs?.linkOf(id) ?? null }));
+  });
+  api.post("/cases/:id/proof", async (c) => {
+    const found = view(idIn(c));
+    if (!writeReport(found)) return c.json({ error: "no_report" }, 409);
+    const url = (await proofs?.make(found)) ?? null;
+    return url ? c.json(Proof.parse({ can: true, url }), 201) : c.json({ error: "not_now" }, 503);
+  });
+  api.delete("/cases/:id/proof", async (c) => {
+    await proofs?.takeBack(idIn(c));
+    return c.body(null, 204);
   });
 
   /** Exactly what others would see, so its owner can look before there is a link. */

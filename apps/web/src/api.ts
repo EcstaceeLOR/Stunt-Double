@@ -1,4 +1,12 @@
-import type { CaseView, Clip, MyVisits, Share, SharedVisit, Takedown } from "@stunt-double/shared";
+import type {
+  CaseView,
+  Clip,
+  MyVisits,
+  Proof,
+  Share,
+  SharedVisit,
+  Takedown,
+} from "@stunt-double/shared";
 
 export type Sent =
   | { to: "case"; id: string }
@@ -69,6 +77,13 @@ const get = async <T>(path: string): Promise<T | null> => {
 };
 export const getCase = (id: string) => get<CaseView>(`/cases/${id}`);
 export const getReport = (id: string) => get<Takedown>(`/cases/${id}/report`);
+/** The evidence file for a bank or the police, and whether one can be made at all. */
+export const getProof = (id: string) => get<Proof>(`/cases/${id}/proof`);
+export async function makeProof(id: string): Promise<Proof | null> {
+  const reply = await post(`/cases/${id}/proof`).catch(() => null);
+  return reply?.ok ? ((await reply.json()) as Proof) : null;
+}
+export const takeBackProof = (id: string): Promise<boolean> => remove(`/cases/${id}/proof`);
 export const sharedVisit = (from: string) => get<SharedVisit>(from);
 /** Nobody waits longer than this for a voice. The device has one too. */
 const VOICE_MS = 8000;

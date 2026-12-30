@@ -734,6 +734,20 @@
     "Very suspicious": "مشبوه جدًا",
     "We couldn’t tell": "لم نتمكن من التأكد",
     "Nothing bad happened this time": "لم يحدث شيء سيئ هذه المرة",
-    "your card details": "بيانات بطاقتك"
+    "your card details": "بيانات بطاقتك",
+    "Proof for your bank or the police.": "دليل لمصرفك أو للشرطة.",
+    "One PDF with a picture of every step, and the film next to it. You get a link that opens without an account.": "ملف PDF واحد فيه صورة لكل خطوة، ومعه الفيلم. تحصل على رابط يُفتح من دون حساب.",
+    "This was one of our own traps, so every page says that it’s only practice. Don’t send it to anyone.": "كان هذا أحد فخاخنا، لذلك تقول كل صفحة إنه للتدريب فقط. لا ترسله إلى أحد.",
+    "Link to the evidence file": "رابط ملف الأدلة",
+    "Copied. Paste it wherever they ask for proof.": "تم النسخ. الصقه حيث يطلبون دليلًا.",
+    "Open it": "افتحه",
+    "Take it back": "اسحبه",
+    "Packing it": "جارٍ تجهيزه",
+    "Make the evidence file": "أنشئ ملف الأدلة",
+    "It’s kept at Box, and anyone with the link can open it. It goes when you delete this visit, or after {0} days.": "يُحفظ لدى Box، ويمكن لأي شخص لديه الرابط فتحه. يُحذف عندما تحذف هذه الزيارة، أو بعد {0} يومًا.",
+    "We can’t make it right now. Try again in a few minutes.": "لا يمكننا إنشاؤه الآن. حاول مرة أخرى بعد بضع دقائق.",
+    "The link is off, and the file is deleted.": "أُوقف الرابط وحُذف الملف.",
+    "The evidence file and the film of a scam, if you ask for them. They have the address, the pictures and the made-up details in them, and not your message.": "ملف الأدلة وفيلم عملية الاحتيال، إذا طلبتهما. فيهما العنوان والصور والبيانات المختلقة، وليس رسالتك.",
+    "It gives you a link that a bank or the police can open without an account. Deleting the visit deletes them there too.": "يعطيك رابطًا يمكن لمصرف أو للشرطة فتحه من دون حساب. حذف الزيارة يحذفهما هناك أيضًا."
   }
 }

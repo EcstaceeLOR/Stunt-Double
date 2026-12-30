@@ -176,6 +176,25 @@ test("a verdict fits every screen, with nothing on top of anything else", async 
   expect(problems).toEqual([]);
 }, 120_000);
 
+test("an evidence file is made when somebody asks, and can be taken back", async () => {
+  const { page, problems } = await site.open({ viewport: { width: 360, height: 640 } });
+  await page.getByLabel("Message or link").fill("https://parcel-fee.example.com/");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Make the evidence file" }).click({ timeout: 60_000 });
+  const link = page.getByLabel("Link to the evidence file");
+  await expect.poll(() => link.inputValue()).toMatch(/^https:/);
+  await page.getByText("every page says that it’s only practice").waitFor();
+  expect(await collisions(page, ".proof > *, .reasons h2")).toEqual([]);
+  // It is still there for somebody who comes back.
+  const made = await link.inputValue();
+  await page.reload();
+  expect(await link.inputValue()).toBe(made);
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await page.getByText("The link is off, and the file is deleted.").waitFor();
+  expect(await link.count()).toBe(0);
+  expect(problems).toEqual([]);
+}, 90_000);
+
 test("a page that hides from the first Double is caught by the second", async () => {
   const { page } = await site.open();
   await page.getByLabel("Message or link").fill("https://picks-its-visitors.example.com/");

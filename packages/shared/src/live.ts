@@ -101,6 +101,14 @@ export const Takedown = z.object({
 });
 export type Takedown = z.infer<typeof Takedown>;
 
+/** An evidence file at Box, for a bank or the police. */
+export const Proof = z.object({
+  /** Whether one can be made: Box is connected, and it was a scam for certain. */
+  can: z.boolean(),
+  url: z.url({ protocol: /^https$/ }).nullable(),
+});
+export type Proof = z.infer<typeof Proof>;
+
 /** One of a person's own visits, as it hangs on the wall of past ones. */
 export const PastVisit = Case.pick({ id: true, status: true, createdAt: true }).extend({
   /** How many emails came afterwards. */

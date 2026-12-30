@@ -12,6 +12,7 @@ From nothing to a first real visit. You need a computer with Node.js 24.12 or la
 | WorkOS           | No     | Lets people sign in. Free for up to a million active people a month                                                                     |
 | AgentMail        | No     | Lets people forward suspicious emails. Free for 3 mailboxes and 100 emails a day                                                        |
 | Pinecone, Tigris | No     | Finding old scams faster, and backups every night                                                                                       |
+| Box              | No     | Evidence files for a bank or the police. Free with 10 GB on the developer plan                                                          |
 
 You set the most that Claude may cost: $1 for one visit and $4 for one day, unless you change it. Visits to the practice traps go on when the day's money is spent, because they can do without Claude.
 

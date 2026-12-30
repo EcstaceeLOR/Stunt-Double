@@ -43,7 +43,7 @@ To check real links, [run your own on Fly.io](docs/self-hosting.md).
 ## Built with
 
 - **Fly.io Sprites**: Home, the template, and a new Double for every link
-- **Sprites connectors**: Claude, and if you want them Deepgram for the voice, Pinecone to recognise old scams, AgentMail for forwarded emails and Tigris for backups. No key is ever on a Sprite.
+- **Sprites connectors**: Claude, and if you want them Deepgram for the voice, Pinecone to recognise old scams, AgentMail for forwarded emails, Box for evidence files and Tigris for backups. No key is ever on a Sprite.
 - **Claude Haiku 5.5** plays the target, and **Claude Opus 5.6** weighs up the visit, reads screenshots and steps in when Haiku can't answer
 - TypeScript, Hono, SQLite, React, and a stunt show drawn on a canvas
 

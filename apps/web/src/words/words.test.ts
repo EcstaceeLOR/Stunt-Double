@@ -76,6 +76,8 @@ test("a scam in one language is explained in another, from the film to the verdi
   }, practiceAddress("parcel-fee"));
   await page.goto(`${site.address}case/${(started as CaseView).id}`);
   await page.getByRole("heading", { name: /⟦This is a scam⟧/ }).waitFor({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Make the evidence file" }).click();
+  await page.getByRole("button", { name: "Take it back" }).waitFor();
   expect(await leftOver(page)).toEqual([]);
   // Whoever gets the link reads it in a language of their own.
   await page.goto(`${site.address}visits`);

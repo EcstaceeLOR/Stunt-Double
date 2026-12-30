@@ -19,6 +19,7 @@ function visit(outcome = "scam", first = "https://go.example.net/t/1?to=ada%40ma
   const at = "https://paypal-secure.top/ada.obi@mail.example/pay?user=ada";
   return CaseView.parse({
     ...{ id: caseId, status: "ready", url: first, failureReason: null, ahead: null, share: null },
+    watching: null,
     ...{ createdAt: START, updatedAt: START, link: checkLink(first) },
     runs: [
       {

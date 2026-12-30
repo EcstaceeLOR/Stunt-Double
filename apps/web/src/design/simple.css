@@ -2,6 +2,10 @@
 [data-view="simple"] {
   font-size: 137.5%;
 }
+/* Large as well, but the name and the switch still fit next to each other on a phone. */
+[data-view="simple"] .switch {
+  font-size: 1rem;
+}
 /* The first page is only the question and the button. */
 [data-view="simple"] .ride {
   height: auto;

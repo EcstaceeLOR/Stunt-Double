@@ -46,7 +46,7 @@ export function CirclesPage({ show, onShow }: PageProps) {
 
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past circles">
         <h1>Your circles</h1>
         <p>

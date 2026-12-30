@@ -6,6 +6,8 @@
   --text: "Figtree Variable", Figtree, system-ui, sans-serif;
   --edge: clamp(20px, 5vw, 72px);
   --loud: 400;
+  /* How much of the page the name and the switch take. Top.tsx measures it. */
+  --top: 72px;
   /* The way reading goes: 1 is to the right. */
   --along: 1;
 }
@@ -33,6 +35,10 @@ blockquote p,
 * {
   box-sizing: border-box;
 }
+html {
+  /* What the page scrolls to comes to rest below the name and the switch. */
+  scroll-padding-top: calc(var(--top) + 12px);
+}
 body {
   margin: 0;
   background: var(--foot);
@@ -47,6 +53,11 @@ textarea {
 }
 select {
   max-width: 100%;
+}
+/* These are always on white, also at night. Dark ones would look as if they were picked. */
+[type="radio"],
+[type="checkbox"] {
+  color-scheme: light;
 }
 button {
   cursor: pointer;
@@ -89,6 +100,7 @@ h2:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   padding: 20px var(--edge);
   color: var(--on-sky);
   pointer-events: none;
@@ -96,8 +108,17 @@ h2:focus {
 .top > * {
   pointer-events: auto;
 }
-.top.still {
-  position: absolute;
+.top.covering {
+  padding-block: 10px;
+  background: var(--sky);
+  box-shadow: 0 4px 0 var(--frame);
+  pointer-events: auto;
+}
+/* Zoomed in this far, it would cover a third of what there is to read. */
+@media (max-height: 20em) {
+  .top {
+    position: absolute;
+  }
 }
 .wordmark {
   color: inherit;
@@ -191,6 +212,10 @@ h2:focus {
     padding-block: 12px;
   }
   .wordmark {
-    font-size: 1.3125rem;
+    font-size: min(1.3125rem, 5.8vw);
+    white-space: nowrap;
+  }
+  .switch {
+    padding: 0 12px;
   }
 }

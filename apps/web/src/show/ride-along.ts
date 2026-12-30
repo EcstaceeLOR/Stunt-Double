@@ -21,6 +21,8 @@ export interface RideAlongOptions {
   night: boolean;
   /** For people who ask for less motion: one still picture for each state. */
   calm: boolean;
+  /** How high the controls are that stand on the ground, on a phone. */
+  controls: () => number;
 }
 
 /** `waiting` revs at the start, `riding` crosses the arena, `done` stops and cheers. */
@@ -41,7 +43,13 @@ const REACH = 640;
 const HIGH = 300;
 
 /** The same arena and rider as the home page, but the track is written as he goes. */
-export function startRideAlong({ canvas, colours, night, calm }: RideAlongOptions): RideAlong {
+export function startRideAlong({
+  canvas,
+  colours,
+  night,
+  calm,
+  controls,
+}: RideAlongOptions): RideAlong {
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("This browser cannot draw");
   let paints = colours;
@@ -109,12 +117,15 @@ export function startRideAlong({ canvas, colours, night, calm }: RideAlongOption
     const braking = state === "done" ? smooth(40, 500, speed) : 0;
     const angle = ((lean + braking * 11) * Math.PI) / 180;
 
-    const size = Math.max(height / 1420, Math.min(width / 1500, height / 1000));
-    const across = width / size;
     const narrow = width <= 760;
+    // On a phone the page grows with what there is to say, and he stays the size he was.
+    const size = narrow
+      ? clamp(width / 800, 0.4, 0.8)
+      : Math.max(height / 1420, Math.min(width / 1500, height / 1000));
+    const across = width / size;
     const spotOnScreen = narrow ? 0.2 : 0.3;
     // Phones get deeper ground, because the controls are stacked on it.
-    const bottom = narrow ? Math.max(800, GROUND + 146 / size) : 800;
+    const bottom = narrow ? Math.max(800, GROUND + (controls() + 4) / size) : 800;
     const view: View = {
       left: x - across * spotOnScreen,
       right: x + across * (1 - spotOnScreen),

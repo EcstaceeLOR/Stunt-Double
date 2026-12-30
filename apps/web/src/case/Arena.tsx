@@ -20,7 +20,13 @@ export function Arena({ colours, show, act, jumps }: ArenaProps) {
 
   useEffect(() => {
     if (!canvas.current) return;
-    ride.current = startRideAlong({ canvas: canvas.current, calm: isCalm(), ...first.current });
+    const strip = canvas.current.parentElement?.querySelector<HTMLElement>(".strip");
+    ride.current = startRideAlong({
+      canvas: canvas.current,
+      calm: isCalm(),
+      controls: () => strip?.offsetHeight ?? 0,
+      ...first.current,
+    });
     return () => ride.current?.stop();
   }, []);
   useEffect(() => ride.current?.setColours(colours, show === "night"), [colours, show]);

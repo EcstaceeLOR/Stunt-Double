@@ -1,18 +1,29 @@
+/*
+ * One screen high, so that the verdict, the film and its controls are seen together. When there is
+ * more to show than fits, it grows. Nothing is ever put on top of something else to make it fit.
+ */
 .arena {
+  --screen: 100vh;
+  --above: clamp(72px, 9vh, 88px);
+  /* How tall the Double’s phone is. It also has to leave room for the words beside it. */
+  --tall: clamp(20rem, min(var(--screen) - 130px - var(--above), 53vw), 60rem);
   position: relative;
   display: grid;
   grid-template:
     "say loot screen" auto
-    ". loot screen" minmax(0, 1fr)
+    ". loot screen" minmax(min-content, 1fr)
     "strip strip strip" auto / minmax(0, 1fr) clamp(150px, 15vw, 210px) auto;
   gap: 0 clamp(20px, 3vw, 48px);
-  height: 100vh;
-  height: 100svh;
-  min-height: 40rem;
+  min-height: var(--screen);
   padding: 0 var(--edge);
   overflow: clip;
   background: var(--sky);
   color: var(--on-sky);
+}
+@supports (height: 100svh) {
+  .arena {
+    --screen: 100svh;
+  }
 }
 .arena canvas {
   position: absolute;
@@ -27,7 +38,7 @@
 
 .say {
   grid-area: say;
-  padding-top: clamp(84px, 12vh, 120px);
+  padding-top: max(var(--top), clamp(84px, 12vh, 120px));
 }
 .say h1 {
   max-width: 11em;
@@ -45,11 +56,10 @@
 .say h1 span {
   display: block;
 }
+/* Never cut short: the end of an address is the part that tells you whose it is. */
 .say .address {
-  overflow: hidden;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .say .offline {
   width: fit-content;
@@ -120,6 +130,11 @@
 .loot li:nth-child(even) {
   transform: rotate(1.8deg);
 }
+.loot.none h2,
+.loot .later {
+  visibility: hidden;
+  animation: none;
+}
 .loot li::before {
   content: "";
   position: absolute;
@@ -148,10 +163,8 @@
 /* The Double’s phone, hanging over the arena on two cables. */
 .hung {
   grid-area: screen;
-  display: flex;
-  height: 100%;
-  min-height: 0;
-  padding: clamp(72px, 9vh, 88px) 6px 18px;
+  align-self: start;
+  padding: var(--above) 6px 18px;
   transform-origin: 50% -40vh;
   animation: sway 5.5s ease-in-out infinite alternate;
 }
@@ -180,7 +193,7 @@
 .phone {
   position: relative;
   z-index: 1;
-  height: 100%;
+  height: var(--tall);
   aspect-ratio: 412 / 839;
   padding: 9px;
   border-radius: 34px;
@@ -544,16 +557,31 @@
   min-height: 60px;
 }
 
+/* A wide and low screen. The phone beside the tags shows the answers as well. */
+@media (min-width: 47.5em) and (max-height: 42em) {
+  .loot {
+    padding-top: 84px;
+  }
+  .loot ul {
+    gap: 5px;
+  }
+  .loot li {
+    padding-block: 4px 5px;
+  }
+}
+
 @media (max-width: 47.5em) {
   .arena {
+    /* The film and its controls fit in one screen together, below the name and the switch. */
+    --tall: clamp(16rem, min(var(--screen) - 20rem, 85vw), 27rem);
     grid-template:
       "say say" minmax(13.25rem, auto)
-      "loot screen" minmax(0, 1fr)
+      "loot screen" minmax(min-content, 1fr)
       "strip strip" auto / minmax(0, 1fr) auto;
     gap: 0 14px;
   }
   .say {
-    padding-top: 74px;
+    padding-top: max(var(--top), 74px);
   }
   .say h1 {
     font-size: min(8.4vw, 2.875rem);
@@ -561,14 +589,21 @@
   .say p {
     margin-top: 9px;
   }
-  .verdict .actions {
-    margin-top: 12px;
+  .say .actions {
+    gap: 10px;
+    margin-top: 14px;
   }
-  .verdict .plain {
-    min-height: 44px;
+  .say .actions > * {
+    flex: 1 1 8.5rem;
+    min-height: 54px;
+    padding: 6px 12px;
+    font-size: 1rem;
+    line-height: 1.15;
+    text-align: center;
   }
   .hung {
-    padding: 12px 0 14px;
+    align-self: end;
+    padding: 26px 0 14px;
   }
   .hung::before,
   .hung::after {
@@ -582,8 +617,9 @@
   .screen {
     border-radius: 20px;
   }
+  /* Below the tags there is always room for the rider. */
   .loot {
-    padding-top: 18px;
+    padding-block: 22px 7rem;
   }
   .loot ul {
     gap: 5px;
@@ -604,7 +640,11 @@
   .player {
     flex-wrap: wrap;
   }
+  /* Two lines high, also for a short line, so that the film never jumps while it plays. */
   .moment {
+    display: grid;
+    align-items: center;
+    min-height: calc(2.5rem + 12px);
     padding: 6px 11px;
     font-size: 1rem;
   }

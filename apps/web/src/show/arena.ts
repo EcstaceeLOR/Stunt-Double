@@ -1,6 +1,6 @@
 import type { Palette, ShowTime } from "../design/palette.ts";
 import { clamp, scatter, smooth, times } from "./maths.ts";
-import { FINISH, GROUND, RAMP_LIP, RAMPS } from "./track.ts";
+import { FINISH, FLAGS, GROUND, RAMP_LIP, RAMPS, STAND_TOP } from "./track.ts";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -84,8 +84,6 @@ export function drawClouds(ctx: Ctx, colours: Palette, view: View, slide: number
   ctx.globalAlpha = 1;
 }
 
-const STAND_TOP = 486;
-
 /** The crowd jumps higher the more is going on. */
 export function drawStand(
   ctx: Ctx,
@@ -137,15 +135,12 @@ export function drawStand(
   along(view, away, 190, (x, n) => {
     // Flags along the back rail ripple in the wind.
     ctx.fillStyle = colours.standRail;
-    ctx.fillRect(x - 2, STAND_TOP - 74, 4, 76);
+    ctx.fillRect(x - 2, FLAGS, 4, 76);
     ctx.fillStyle = n % 2 ? colours.red : colours.yellow;
     ctx.beginPath();
-    ctx.moveTo(x + 2, STAND_TOP - 74);
+    ctx.moveTo(x + 2, FLAGS);
     for (let s = 0; s <= 6; s++)
-      ctx.lineTo(
-        x + 2 + s * 9,
-        STAND_TOP - 74 + s * 2.2 + Math.sin(time * 6 - s * 0.8 + n) * s * 0.9,
-      );
+      ctx.lineTo(x + 2 + s * 9, FLAGS + s * 2.2 + Math.sin(time * 6 - s * 0.8 + n) * s * 0.9);
     for (let s = 6; s >= 0; s--)
       ctx.lineTo(
         x + 2 + s * 9,

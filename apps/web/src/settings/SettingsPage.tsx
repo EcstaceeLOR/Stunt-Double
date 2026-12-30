@@ -18,7 +18,7 @@ export function SettingsPage({ show, onShow }: PageProps) {
   const [said, setSaid] = useState("");
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past plainly">
         <h1>Settings</h1>
         <p>They change right away, and only in this browser.</p>

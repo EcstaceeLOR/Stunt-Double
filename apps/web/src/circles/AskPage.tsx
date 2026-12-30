@@ -45,7 +45,7 @@ export function AskPage({ id, show, onShow }: PageProps) {
   };
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past circles">
         <h1>Ask your circle</h1>
         <p role="alert" className="problem">

@@ -15,7 +15,7 @@ export function Privacy({ show, onShow }: PageProps) {
   useTitle("What we keep, and for how long");
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past plainly">
         <h1>What we keep, and for how long</h1>
         <section>

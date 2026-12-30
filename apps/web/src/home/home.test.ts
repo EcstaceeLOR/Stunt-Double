@@ -1,5 +1,7 @@
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { aim } from "../show/camera.ts";
+import { FLAGS } from "../show/track.ts";
 import { openSite, QR_CODE, type Site } from "../testing.ts";
 import { SCENES } from "./story.ts";
 
@@ -79,6 +81,110 @@ test.each([
   },
   40_000,
 );
+
+const SCREENS = [
+  { width: 1351, height: 597 },
+  { width: 1536, height: 703 },
+  { width: 1280, height: 800 },
+  { width: 1920, height: 950 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 664 },
+  { width: 360, height: 640 },
+];
+
+test("the words never reach the flags, in any scene on any screen", async () => {
+  const { page } = await site.open({ reducedMotion: "reduce" });
+  for (const viewport of SCREENS) {
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(150);
+    const ends = await page
+      .locator(".panel")
+      .evaluateAll((all) =>
+        all.map((panel) => panel.querySelector("p")!.getBoundingClientRect().bottom),
+      );
+    expect(ends).toHaveLength(SCENES.length + 1);
+    for (const [scene, end] of ends.entries()) {
+      const { size, bottom } = aim(viewport.width, viewport.height, scene === 0 ? 0 : 1);
+      const flags = viewport.height - (bottom - FLAGS) * size;
+      expect(end, `scene ${scene} at ${viewport.width}`).toBeLessThan(flags);
+    }
+  }
+}, 40_000);
+
+test.each([...SCREENS, { width: 1200, height: 520 }])(
+  "picking a trap moves nothing at $width by $height, and the way on stays in sight",
+  async (viewport) => {
+    const { page, problems } = await site.open({ viewport });
+    await page.evaluate(() => document.fonts.ready);
+    // Until the headline has ridden in.
+    await page.waitForTimeout(1500);
+    const send = page.getByRole("button", { name: "Send the Double" });
+    const places = async () => [
+      await page.locator("canvas").boundingBox(),
+      await page.getByRole("heading", { level: 1 }).boundingBox(),
+      await send.boundingBox(),
+      await page.evaluate(() => scrollY),
+    ];
+    const before = await places();
+    const traps = page.getByRole("button", { name: "Try one of our traps" });
+    await traps.click();
+    const choice = page.getByRole("group", { name: "Our own traps" });
+    const { y, height } = (await choice.boundingBox())!;
+    expect(y + height).toBeLessThanOrEqual(viewport.height);
+    expect(await places()).toEqual(before);
+
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    expect(await choice.count()).toBe(0);
+    expect(await traps.evaluate((button) => button === document.activeElement)).toBe(true);
+
+    await traps.click();
+    await choice.getByRole("button", { name: "A bank warning" }).click();
+    expect(await choice.count()).toBe(0);
+    const [canvas, title, , scrolled] = await places();
+    expect([canvas, title, scrolled]).toEqual([before[0], before[1], before[3]]);
+    await expect
+      .poll(async () => {
+        const box = (await send.boundingBox())!;
+        return box.y > 0 && box.y + box.height < viewport.height;
+      })
+      .toBe(true);
+    expect(await page.getByLabel("Message or link").inputValue()).toContain("bank-login");
+    expect(await send.evaluate((button) => button === document.activeElement)).toBe(true);
+    expect(problems).toEqual([]);
+  },
+  40_000,
+);
+
+test("the name and the switch stay put on every page, and the name leads home", async () => {
+  const { page, problems } = await site.open({ viewport: { width: 1351, height: 597 } });
+  const name = page.getByRole("link", { name: "Stunt Double" });
+  const inPlace = async (): Promise<void> => {
+    const { y, height } = (await name.boundingBox())!;
+    expect(y).toBeGreaterThan(0);
+    expect(y + height).toBeLessThan(80);
+  };
+  const down = () => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+
+  await page.getByRole("button", { name: "Try one of our traps" }).click();
+  await down();
+  await inPlace();
+  await page.getByRole("button", { name: "Night show" }).click();
+  await name.click();
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBe(0);
+  expect(await page.getByRole("group", { name: "Our own traps" }).count()).toBe(0);
+
+  for (const path of ["settings", "privacy", "phone", "visits"]) {
+    await page.goto(site.address + path);
+    await down();
+    await inPlace();
+    await page.getByRole("button", { name: "Day show" }).waitFor();
+    await name.click();
+    await page.getByLabel("Message or link").waitFor();
+    expect(page.url()).toBe(site.address);
+  }
+  expect(problems).toEqual([]);
+}, 40_000);
 
 test("stands still for people who ask for less motion", async () => {
   const { page } = await site.open({

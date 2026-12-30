@@ -43,7 +43,7 @@ export function TakedownPage({ id, show, onShow }: PageProps) {
 
   return (
     <>
-      <Top show={show} onShow={onShow} home />
+      <Top show={show} onShow={onShow} />
       <main className="past plainly">
         <h1>Get it taken down.</h1>
         {report === undefined && <p>Looking up who can switch it off.</p>}

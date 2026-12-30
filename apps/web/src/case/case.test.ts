@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { openSite, type Site } from "../testing.ts";
+import { collisions, openSite, type Site } from "../testing.ts";
 
 let site: Site;
 /** About a quarter of a second of nothing. Every frame starts with the same four bytes. */
@@ -126,6 +126,55 @@ test("a visit can be called off, and a wrong address says so", async () => {
   await page.goto(`${site.address}case/case_${"0".repeat(22)}`);
   await page.getByRole("heading", { name: "There’s no visit here." }).waitFor();
 }, 60_000);
+
+test("a verdict fits every screen, with nothing on top of anything else", async () => {
+  const { page, problems } = await site.open({
+    viewport: { width: 360, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const parts =
+    ".top > *, .say h1, .say p, .actions > *, .loot h2, .loot li, .phone, .stages, .strip > button, .player > button, .moment, .track input";
+  await page.getByLabel("Message or link").fill("https://parcel-fee.example.com/");
+  await page.getByRole("button", { name: "Send the Double" }).click();
+  await page.getByText("Handed over so far").waitFor({ timeout: 40_000 });
+  expect(await collisions(page, parts)).toEqual([]);
+  await page.getByRole("heading", { name: "This is a scam." }).waitFor({ timeout: 60_000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 664],
+    [412, 780],
+    [600, 900],
+    [768, 1024],
+    [844, 390],
+    [1024, 768],
+    [1351, 597],
+    [1920, 950],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    const size = `${width} by ${height}`;
+    expect(await collisions(page, parts), size).toEqual([]);
+    expect(await page.locator(".loot li:not(.later)").count()).toBe(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    const play = page.getByRole("button", { name: "Play the film" });
+    const { y, height: high } = (await play.boundingBox())!;
+    // On a computer all of it is seen at once.
+    if (width > 1000) expect(y + high, size).toBeLessThan(height);
+  }
+
+  // On a phone the film and its controls are.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.getByRole("button", { name: "Play the film" }).click();
+  const top = async (): Promise<number> => (await page.locator(".phone").boundingBox())!.y;
+  await expect.poll(top).toBeGreaterThan(60);
+  const pause = (await page.getByRole("button", { name: "Pause" }).boundingBox())!;
+  expect(pause.y + pause.height).toBeLessThan(640);
+  expect(problems).toEqual([]);
+}, 120_000);
 
 test("a page that hides from the first Double is caught by the second", async () => {
   const { page } = await site.open();

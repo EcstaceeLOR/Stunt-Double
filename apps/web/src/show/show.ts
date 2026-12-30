@@ -14,6 +14,7 @@ import {
   type View,
 } from "./arena.ts";
 import { isMirrored } from "../words/language.ts";
+import { aim } from "./camera.ts";
 import { makeCape } from "./cape.ts";
 import { clamp, ease, mix, scatter, smooth, times } from "./maths.ts";
 import {
@@ -46,6 +47,8 @@ export interface ShowOptions {
   show: ShowTime;
   /** True for people who ask for less motion: still pictures that change only when they scroll. */
   calm: boolean;
+  /** Whether the words are above the picture instead of in front of it. */
+  apart: () => boolean;
   /** How many screens down the ride the visitor has scrolled, 0 to 4. */
   progress: () => number;
   /** Called with the smoothed position, so the words move with the scenery. */
@@ -59,30 +62,12 @@ export interface Show {
   stop(): void;
 }
 
-/**
- * Where to point the camera, and how big one show unit is, for this size of screen. The opening jump
- * is seen from further back, so that it never covers the words. `riding` (0 to 1) zooms in.
- */
-function frame(width: number, height: number, riding: number) {
-  if (width > 760) {
-    const ride = Math.min(width / 1280, height / 780);
-    // How far the headline and the form reach from the left. The ramp starts to the right of them.
-    const headline = clamp(Math.min(width * 0.05, height * 0.092), 38, 84);
-    const words = width * 0.05 + Math.max(500, headline * 7.8);
-    const opening = Math.min(ride, Math.max(0.6, (width * 0.74 - words) / 472));
-    return { size: mix(opening, ride, riding), focus: mix(0.74, 0.664, riding) };
-  }
-  const opening = clamp(Math.min(width / 600, (height - 440) / 720), 0.3, 0.85);
-  const ride = clamp(Math.min(width / 600, (height - 300) / 740), 0.3, 0.85);
-  return { size: mix(opening, ride, riding), focus: 0.5 };
-}
-
 const arc = times(35, (n) => {
   const x = openingX(n / 34);
   return { x, y: spotAt(x).y + 8 };
 });
 
-export function startShow({ canvas, show, calm, progress, onMove }: ShowOptions): Show {
+export function startShow({ canvas, show, calm, apart, progress, onMove }: ShowOptions): Show {
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("This browser cannot draw");
 
@@ -111,7 +96,7 @@ export function startShow({ canvas, show, calm, progress, onMove }: ShowOptions)
   let nextBuzz = 1;
 
   const prepare = (): void => {
-    const { size } = frame(canvas.clientWidth, canvas.clientHeight, 1);
+    const { size } = aim(canvas.clientWidth, canvas.clientHeight, 1, apart());
     hoops = HOOP_SCREENS.map((screen) => makeHoopArt(palettes[time], screen, size * sharp));
   };
   const fit = (): void => {
@@ -137,7 +122,7 @@ export function startShow({ canvas, show, calm, progress, onMove }: ShowOptions)
     onMove(seen);
     // In the opening he loops by himself. As soon as you scroll, he rides with you instead.
     const taken = smooth(0.02, 0.34, seen);
-    const { size, focus } = frame(width, height, taken);
+    const { size, focus, bottom } = aim(width, height, taken, apart());
     look.x = ease(look.x, point.x, 4, seconds);
     look.y = ease(look.y, point.y, 4, seconds);
 
@@ -146,8 +131,8 @@ export function startShow({ canvas, show, calm, progress, onMove }: ShowOptions)
     const view: View = {
       left: camera,
       right: camera + across,
-      top: 800 - height / size,
-      bottom: 800,
+      top: bottom - height / size,
+      bottom,
     };
 
     if (!calm) clock += seconds;

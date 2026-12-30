@@ -34,6 +34,24 @@ export async function objections(page: Page): Promise<string[]> {
   );
 }
 
+/** Texts and controls that lie on top of each other, out of those that are found. */
+export const collisions = (page: Page, selector: string): Promise<string[]> =>
+  page.evaluate((wanted) => {
+    const found = [...document.querySelectorAll<HTMLElement>(wanted)].map((one) => ({
+      one,
+      name: (one.textContent || one.className).slice(0, 30),
+      box: one.getBoundingClientRect(),
+    }));
+    return found.flatMap((a, n) =>
+      found.slice(n + 1).flatMap((b) => {
+        if (a.one.contains(b.one) || b.one.contains(a.one)) return [];
+        const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        return across > 3 && down > 5 ? [`${a.name} and ${b.name}`] : [];
+      }),
+    );
+  }, selector);
+
 export interface Site {
   address: string;
   /** The link that opens the owner’s page. */

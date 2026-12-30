@@ -310,7 +310,15 @@ function sendAway(c: Context, cases: Case[], { store, files, log }: ApiOptions):
     for (const [index, found] of cases.entries()) {
       const day = new Date(found.createdAt).toISOString().slice(0, 10);
       const folder = `${day}-visit-${cases.length - index}`;
-      const runs = store.runs(found.id).map((run) => ({ ...run, steps: store.steps(run.id) }));
+      let count = 0;
+      const runs = store.runs(found.id).map((run) => ({
+        ...run,
+        steps: store.steps(run.id),
+        files: store.evidence(run.id).map(({ kind, at, mediaType, sha256 }) => {
+          const number = String((count += 1)).padStart(3, "0");
+          return { name: `${number}-${kind}.${ENDING[mediaType] ?? "bin"}`, kind, at, sha256 };
+        }),
+      }));
       const about = {
         ...found,
         runs,
@@ -318,13 +326,11 @@ function sendAway(c: Context, cases: Case[], { store, files, log }: ApiOptions):
         verdict: store.verdict(found.id),
       };
       yield { name: `${folder}/visit.json`, content: Buffer.from(JSON.stringify(about, null, 2)) };
-      const evidence = runs.flatMap((run) => store.evidence(run.id));
-      for (const [n, { kind, sha256, mediaType }] of evidence.entries()) {
+      for (const { name, sha256 } of runs.flatMap((run) => run.files)) {
         const content = await files.get(sha256).catch((error: unknown) => {
           log.warn(`A file is missing from a download: ${String(error)}`);
           return null;
         });
-        const name = `${String(n + 1).padStart(3, "0")}-${kind}.${ENDING[mediaType] ?? "bin"}`;
         if (content) yield { name: `${folder}/${name}`, content };
       }
     }

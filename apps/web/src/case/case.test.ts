@@ -136,3 +136,26 @@ test("a page that hides from the first Double is caught by the second", async ()
   await page.getByText("It showed one Double next to nothing").waitFor();
   await page.getByText("Two Doubles went in").waitFor();
 }, 120_000);
+
+test("the owner sees how visits are going and can pause them, and nobody else can", async () => {
+  const { page } = await site.open(desk);
+  await page.goto(`${site.address}owner`);
+  await page.getByLabel("Owner’s key").fill("a guess");
+  await page.getByRole("button", { name: "Open" }).click();
+  await page.getByText("That isn’t the key.").waitFor();
+
+  await page.goto(site.address);
+  await page.goto(site.ownerLink);
+  await page.getByRole("heading", { name: "All quiet backstage." }).waitFor();
+  expect(page.url()).toBe(`${site.address}owner`);
+  expect(await page.locator("main").innerText()).not.toMatch(/example\.com|Swiftwing/);
+  await page.getByRole("button", { name: "Pause all visits" }).click();
+  await page.getByRole("heading", { name: "The show is paused." }).waitFor();
+
+  const visitor = await site.open(desk);
+  await visitor.page.getByLabel("Message or link").fill("https://parcel-fee.example.com/");
+  await visitor.page.getByRole("button", { name: "Send the Double" }).click();
+  await visitor.page.getByText("The Double is resting.").waitFor();
+  await page.getByRole("button", { name: "Let visits start again" }).click();
+  await page.getByRole("heading", { name: "All quiet backstage." }).waitFor();
+}, 60_000);

@@ -3,6 +3,7 @@ import { CasePage } from "./case/CasePage.tsx";
 import { inMood, type Mood } from "./design/palette.ts";
 import { paintPage, useShowTime } from "./design/show-time.ts";
 import { Home } from "./home/Home.tsx";
+import { Owner } from "./owner/Owner.tsx";
 import { usePath } from "./route.ts";
 import { Shared } from "./share/SharedPage.tsx";
 import { SharePage } from "./share/SharePage.tsx";
@@ -25,6 +26,7 @@ export function App() {
   if (id && more) return <SharePage key={path} id={id} {...look} />;
   if (id) return <CasePage key={path} id={id} {...look} />;
   if (path === "/visits") return <Visits show={show} onShow={setShow} />;
+  if (path === "/owner") return <Owner show={show} onShow={setShow} />;
   if (path === "/privacy") return <Privacy show={show} onShow={setShow} />;
   return <Home show={show} onShow={setShow} />;
 }

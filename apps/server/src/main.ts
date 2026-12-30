@@ -15,6 +15,7 @@ import { readPicture } from "./pictures/read-picture.ts";
 import { createKeepAwake } from "./runs/keep-awake.ts";
 import { judge } from "./verdict/judge.ts";
 import { type Speak, speakWith } from "./voice/deepgram.ts";
+import { tellAt } from "./watch/tell.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const config = loadConfig(process.env);
@@ -53,10 +54,13 @@ async function findVoice(): Promise<Speak> {
   return voice;
 }
 
+const doubles = new FlyDoubles({ accessFile: config.doubles.accessFile });
 const webDir = join(import.meta.dirname, "../../web/dist");
 const stuntDouble = assemble({
   dataDir: config.dataDir,
-  doubles: new FlyDoubles({ accessFile: config.doubles.accessFile }),
+  doubles,
+  passesEndAt: doubles.passesEndAt,
+  ...(config.alertWebhook ? { tell: tellAt(config.alertWebhook) } : {}),
   atOnce: config.doubles.atOnce,
   emailDomain: config.personaEmailDomain,
   runLimits: config.runLimits,

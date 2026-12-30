@@ -66,6 +66,9 @@ export class FlyDoubles implements Doubles {
     return double;
   }
 
+  /** When Fly stops accepting what lets Home make Doubles. */
+  readonly passesEndAt = async (): Promise<number> => Date.parse((await this.#access()).expiresAt);
+
   async list(): Promise<string[]> {
     return this.#api((await this.#access()).manageToken).spritesNamed(DOUBLE_NAME_PREFIX);
   }

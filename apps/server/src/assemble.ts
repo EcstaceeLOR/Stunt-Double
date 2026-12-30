@@ -18,6 +18,8 @@ import { EvidenceFiles } from "./store/evidence-files.ts";
 import { ModelCallStore } from "./store/model-calls.ts";
 import { analyse, type AnalyseOptions } from "./verdict/analyse.ts";
 import { Voices, type VoicesOptions } from "./voice/voices.ts";
+import { createOwnerApi, ownerKey } from "./watch/owner.ts";
+import { Watch, type WatchOptions } from "./watch/watch.ts";
 
 export interface Parts
   extends
@@ -25,6 +27,7 @@ export interface Parts
     Pick<RunQueueOptions, "atOnce" | "onActive">,
     Pick<AnalyseOptions, "judge" | "lookUp">,
     Pick<VoicesOptions, "speak">,
+    Pick<WatchOptions, "passesEndAt" | "tell">,
     Pick<ApiOptions, "readPicture"> {
   dataDir: string;
   /** The most the model may cost in a day, in US dollars. */
@@ -63,12 +66,13 @@ export function assemble(parts: Parts): StuntDouble {
   const shares = new ShareStore(db);
   const voices = new Voices({ ...parts, store, files });
   const modelCalls = new ModelCallStore(db);
+  const pauseFile = join(dataDir, "paused");
   const gate = new Gate({
     store,
     ...(parts.limits ? { limits: parts.limits } : {}),
     spentToday: () => modelCalls.since(Date.now() - DAY_MS).costUsd,
     dailyBudgetUsd: parts.dailyBudgetUsd,
-    pauseFile: join(dataDir, "paused"),
+    pauseFile,
   });
 
   const conclude = (id: CaseId) => analyse(id, { ...parts, store, files, changed });
@@ -85,24 +89,32 @@ export function assemble(parts: Parts): StuntDouble {
       }
       await runCase(id, cancelled, { ...parts, limits: parts.runLimits, store, files, changed });
       if (store.getCase(id).status === "analysing") await conclude(id);
+      watch.caseOver(id);
     },
+  });
+  const { release = "dev", atOnce, dailyBudgetUsd } = parts;
+  const watch = new Watch({
+    ...parts,
+    ...{ store, modelCalls, queue, atOnce, dailyBudgetUsd, pauseFile, release },
   });
   recoverInterrupted(store, log);
   const sweep = () =>
-    sweepStrays({ store, doubles, isActive: queue.isActive, log }).catch((error: unknown) => {
-      log.warn(`Could not look for left-over Doubles: ${String(error)}`);
-    });
+    sweepStrays({ store, doubles, isActive: queue.isActive, log })
+      .then((left) => watch.swept(left))
+      .catch((error: unknown) => {
+        log.warn(`Could not look for left-over Doubles: ${String(error)}`);
+      });
   const tidy = () =>
     forgetOld({ store, files, keepDays, log }).catch((error: unknown) => {
       log.warn(`Could not delete old visits: ${String(error)}`);
     });
   let sweeping: NodeJS.Timeout | undefined;
 
+  const api = createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices });
+  api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
+
   return {
-    app: createApp({
-      ...parts,
-      api: createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices }),
-    }),
+    app: createApp({ ...parts, api }),
     modelCalls,
     gate,
     async start() {

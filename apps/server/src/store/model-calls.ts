@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { RunId } from "@stunt-double/shared";
-import type { ModelCall } from "../model/model-client.ts";
+import type { CallOutcome, ModelCall } from "../model/model-client.ts";
 
 export interface Spend {
   calls: number;
@@ -45,6 +45,14 @@ export class ModelCallStore {
 
   since(time: number): Spend {
     return this.#total("at >= ?", time);
+  }
+
+  /** How the last questions went, the newest first. */
+  lastOutcomes(count: number): CallOutcome[] {
+    return this.#db
+      .prepare("SELECT outcome FROM model_calls ORDER BY rowid DESC LIMIT ?")
+      .all(count)
+      .map((row) => row["outcome"] as CallOutcome);
   }
 
   #total(where: string, value: string | number): Spend {

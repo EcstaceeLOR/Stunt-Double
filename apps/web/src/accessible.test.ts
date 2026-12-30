@@ -149,6 +149,8 @@ const outOfReach = (page: Page) =>
       if (!one.checkVisibility() || getComputedStyle(one).opacity === "0") continue;
       // Going there with the keyboard has to be enough. On the first page it also rides along.
       one.focus();
+      // The browser shows a long text line by line, as somebody moves through it.
+      if (one.matches("textarea")) one.scrollIntoView({ block: "nearest" });
       await new Promise((resolve) => setTimeout(resolve, 50));
       const { left, right, top, bottom } = one.getBoundingClientRect();
       const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);

@@ -6,7 +6,7 @@ import { signalsFrom } from "../../apps/server/src/signals/from-visit.ts";
 import { hiding } from "../../apps/server/src/signals/hiding.ts";
 import { newCaseId, newSignalId } from "../../apps/server/src/store/ids.ts";
 import type { Case, Draft } from "../../apps/server/src/verdict/rules.ts";
-import { type EvalCase, Label } from "./cases.ts";
+import type { EvalCase, Label } from "./cases.ts";
 
 /** How a verdict compares with the truth, the worst first. */
 export const Mark = z.enum(["missed", "false_alarm", "not_sure", "right"]);

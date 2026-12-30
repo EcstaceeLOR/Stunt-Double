@@ -53,7 +53,9 @@ beforeAll(async () => {
     if (req.url === "/moved") return void res.writeHead(302, { location: "/form" }).end();
     if (req.url === "/support.exe") {
       const headers = { "content-disposition": 'attachment; filename="support.exe"' };
-      return void res.writeHead(200, headers).end("MZ not really a program");
+      res.writeHead(200, headers).write("MZ not ");
+      // Still on its way when the visit ends.
+      return void setTimeout(() => res.end("really a program"), 2500);
     }
     const page = pages[(req.url ?? "").split("?")[0] ?? ""];
     res.writeHead(page ? 200 : 404, { "content-type": "text/html; charset=utf-8" });

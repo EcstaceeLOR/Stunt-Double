@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createLog } from "../log.ts";
 import { makePersona } from "../personas/persona.ts";
+import { Fingerprints } from "../seen-before/fingerprints.ts";
 import { record } from "../signals/practice-visit.ts";
 import { CaseStore } from "../store/case-store.ts";
 import { openDatabase } from "../store/database.ts";
@@ -13,9 +14,12 @@ import { analyse, type AnalyseOptions } from "./analyse.ts";
 let dir: string;
 let store: CaseStore;
 let files: EvidenceFiles;
+let prints: Fingerprints;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "stunt-double-verdict-"));
-  store = new CaseStore(openDatabase(":memory:"));
+  const db = openDatabase(":memory:");
+  store = new CaseStore(db);
+  prints = new Fingerprints({ db, log: createLog("error", () => undefined) });
   files = new EvidenceFiles(dir);
 });
 afterEach(() => {
@@ -47,6 +51,7 @@ async function visited(site: string) {
 const options = (changes: Partial<AnalyseOptions> = {}): AnalyseOptions => ({
   store,
   files,
+  prints,
   judge: () => Promise.reject(new Error("Claude is away")),
   lookUp: () =>
     Promise.resolve([
@@ -78,4 +83,16 @@ test("judging again after a restart does not repeat the signs", async () => {
   await analyse(id, options());
   expect(store.signals(id)).toHaveLength(1);
   expect(store.verdict(id)?.outcome).toBe("nothing_bad_this_time");
+});
+
+test("the next copy of a scam is recognised, and an honest site leaves nothing behind", async () => {
+  const seen = async (site: string) => {
+    const id = await visited(site);
+    await analyse(id, options());
+    return store.signals(id).find(({ kind }) => kind === "seen_before");
+  };
+  expect(await seen("small-shop")).toBeUndefined();
+  expect(await seen("small-shop")).toBeUndefined();
+  expect(await seen("parcel-fee")).toBeUndefined();
+  expect(await seen("parcel-fee")).toMatchObject({ state: "warning", source: "Earlier visits" });
 });

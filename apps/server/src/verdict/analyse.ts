@@ -2,6 +2,8 @@ import type { CaseId, RunId } from "@stunt-double/shared";
 import { practiceSite } from "@stunt-double/shared/practice";
 import { checkLink } from "../links/check-link.ts";
 import type { Log } from "../log.ts";
+import { fingerprint } from "../seen-before/fingerprint.ts";
+import type { Fingerprints } from "../seen-before/fingerprints.ts";
 import { signalsFrom } from "../signals/from-visit.ts";
 import { compare, hiding } from "../signals/hiding.ts";
 import { lookUp } from "../signals/look-up.ts";
@@ -17,20 +19,24 @@ export interface AnalyseOptions {
   /** Weighs up a visit with the model’s help. */
   judge: (facts: Case & { message: string | null }, run: RunId) => Promise<Draft>;
   lookUp?: typeof lookUp;
+  /** The scams we have seen so far. */
+  prints: Fingerprints;
   changed: (id: CaseId) => void;
   log: Log;
 }
 
 /** Turns a recorded visit into a verdict. Works from what was saved, so it can be done again. */
 export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void> {
-  const { store, files, changed, log } = options;
+  const { store, files, prints, changed, log } = options;
   const runs = store.runs(id);
   const run = mainRun(store, runs);
   if (!run) throw new Error("There is no visit to judge");
   const { url, message } = store.getCase(id);
   const visit = await readVisit(store, files, run);
   // Practice addresses are in no register, so there is nothing to look up.
-  const host = practiceSite(url) ? null : (hostThatMatters(visit) ?? hostOf(url));
+  const practice = practiceSite(url) !== null;
+  const place = hostThatMatters(visit) ?? hostOf(url);
+  const host = practice ? null : place;
 
   const link = checkLink(url);
   const others = await Promise.all(
@@ -44,6 +50,9 @@ export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void
     ...others.flatMap((other) => compare(visit, other, link) ?? []),
     ...(host ? await (options.lookUp ?? lookUp)(host) : []),
   ];
+  const sighting = { caseId: id, host: place ?? url, practice, print: fingerprint(visit) };
+  const before = await prints.recognise(sighting);
+  if (before) found.push(before);
   store.forgetSignals(id);
   const signals = found.map((signal) => store.addSignal({ ...signal, caseId: id }));
   changed(id);
@@ -57,9 +66,11 @@ export async function analyse(id: CaseId, options: AnalyseOptions): Promise<void
     log.warn(`${run.id} was judged from the facts alone: ${String(error)}`);
     return plainVerdict(facts);
   });
-  store.saveVerdict({ ...draft, caseId: id });
+  const { outcome } = store.saveVerdict({ ...draft, caseId: id });
+  if (outcome === "scam") prints.keep(sighting);
   store.moveCase(id, "ready");
   changed(id);
+  if (outcome === "scam") void prints.sync();
 }
 
 function hostOf(url: string): string | null {

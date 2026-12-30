@@ -22,7 +22,11 @@ type Pictures = (id: string) => Promise<Uint8Array | null>;
  * It has only what was recorded, and nothing about the person. Null when this wasn’t a scam for
  * certain, like the report it is made from.
  */
-export async function evidencePdf(view: CaseView, pictureOf: Pictures): Promise<Buffer | null> {
+export async function evidencePdf(
+  view: CaseView,
+  pictureOf: Pictures,
+  film: string | null,
+): Promise<Buffer | null> {
   const report = writeReport(view);
   const run = view.runs.at(-1);
   if (!report || !run || !view.verdict) return null;
@@ -94,6 +98,11 @@ export async function evidencePdf(view: CaseView, pictureOf: Pictures): Promise<
     "Stunt Double opened the page on a separate computer that was made for this one visit and destroyed afterwards. It played the part of somebody who falls for it. The name, address, card and codes it typed were all made up and belong to nobody. The pictures show the page exactly as it looked at that moment.",
     BODY,
   );
+
+  if (film) {
+    heading("There is a film as well");
+    write(film, BODY);
+  }
 
   // The first page speaks for itself, whatever language the verdict was written in.
   const verdict = { ...view.verdict, headline: "The first page says why" };

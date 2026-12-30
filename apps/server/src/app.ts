@@ -67,6 +67,16 @@ export function createApp(options: AppOptions = {}): Hono {
       return page(c, found?.ok ? previewOf(SharedVisit.parse(await found.json())) : HOME_PREVIEW);
     });
   }
+  /** The short way to an evidence file, for people to send. */
+  const proof = async (c: Context, id: string, part: string): Promise<Response> => {
+    const found = await api?.request(`/proof/${encodeURIComponent(id)}/${part}`);
+    if (!found) return c.notFound();
+    const reply = new Response(found.body, found);
+    reply.headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+    return reply;
+  };
+  app.get("/proof/:id", (c) => proof(c, c.req.param("id"), "pdf"));
+  app.get("/proof/:id/film", (c) => proof(c, c.req.param("id"), "film"));
   // The page's own worker takes this in on the phone. This is only for when it isn't there yet.
   app.post("/share", (c) => c.redirect("/", 303));
   if (webDir)

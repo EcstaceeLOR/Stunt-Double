@@ -94,7 +94,7 @@ export function assemble(parts: Parts): StuntDouble {
   const notices = new Notices({ db, store, push, publicKey: publicPushKey(vapid), log });
   const circles = parts.signIn && new Circles({ db, push, log });
   const { findPost, findBox, readPicture } = parts;
-  const proofs = findBox && new Proofs({ db, store, files, log, findBox });
+  const proofs = findBox && new Proofs({ db, store, files, log, site, findBox });
   const followUps =
     findPost && new FollowUps({ db, store, log, findPost, changed: (id) => feed.changed(id) });
   const mailboxFor = (id: CaseId): string | null => followUps?.addressFor(id) ?? null;
@@ -170,7 +170,7 @@ export function assemble(parts: Parts): StuntDouble {
       .catch((error: unknown) => {
         log.warn(`Could not delete old visits: ${String(error)}`);
       })
-      .then(() => Promise.all([prints.sync(), proofs?.tidy()]));
+      .then(() => Promise.all([prints.sync(), proofs?.look()]));
   let sweeping: NodeJS.Timeout | undefined;
 
   const accounts = new Accounts(db);

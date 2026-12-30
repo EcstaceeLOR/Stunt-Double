@@ -1,49 +1,30 @@
-interface Folder {
-  name: string;
-  parent: string;
-  binned: boolean;
-  url: string | null;
-  files: Map<string, { type: string; content: Uint8Array }>;
-}
-
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-/** Box as its documentation describes it, for tests. */
+/** Box as far as Fly lets us use it, for tests. It answered like this on 30 December 2026. */
 export class PretendBox {
-  readonly folders = new Map<string, Folder>();
+  readonly folders: string[] = [];
+  readonly files = new Map<string, { name: string; content: Uint8Array }>();
   /** Answers everything with this, as if Box had a bad day. */
   broken: number | null = null;
-  #next = 100;
 
   readonly send: typeof fetch = async (input, init) => {
     if (this.broken) return json({ type: "error" }, this.broken);
-    const url = new URL(input instanceof Request ? input.url : input);
+    const { pathname } = new URL(input instanceof Request ? input.url : input);
     const method = init?.method ?? "GET";
-    const [, what = "", id = "", more] = /\/2\.0\/(\w+)\/?(\w*)\/?(\w*)$/.exec(url.pathname) ?? [];
-    if (what === "files" && id === "content" && init?.body instanceof FormData)
-      return this.#upload(init.body);
-    if (what !== "folders") return json({ code: "not_found" }, 404);
-    if (method === "POST") return this.#make(JSON.parse(init?.body as string) as never);
-    const folder = this.folders.get(id);
-    if (!folder) return json({ code: "not_found" }, 404);
-    if (method === "PUT") {
-      folder.url = `https://app.box.example/s/${id}`;
-      return json({ id, shared_link: { url: folder.url } });
+    const [, id = ""] = /\/2\.0\/files\/(\d+)\/content$/.exec(pathname) ?? [];
+    const file = this.files.get(id);
+    if (method === "GET" && file) return new Response(new Uint8Array(file.content));
+    if (method === "POST" && pathname.endsWith("/2.0/folders")) {
+      const { name } = JSON.parse(init?.body as string) as { name: string };
+      const there = this.folders.indexOf(name);
+      const conflicts = [{ type: "folder", id: `1${there}` }];
+      if (there >= 0) return json({ code: "item_name_in_use", context_info: { conflicts } }, 409);
+      return json({ type: "folder", id: `1${this.folders.push(name) - 1}` }, 201);
     }
-    if (more === "trash" && folder.binned) this.folders.delete(id);
-    else if (url.searchParams.get("recursive") === "true") folder.binned = true;
-    else return json({ code: "folder_not_empty" }, 400);
-    return Promise.resolve(new Response(null, { status: 204 }));
+    if (method === "POST" && pathname.endsWith("/upload/files/content"))
+      return this.#upload(init?.body as FormData);
+    return json({ error: "endpoint is not supported by the Box connector" }, 403);
   };
-
-  #make({ name, parent }: { name: string; parent: { id: string } }): Response {
-    const there = [...this.folders].find(([, f]) => f.name === name && f.parent === parent.id);
-    if (there)
-      return json({ context_info: { conflicts: [{ type: "folder", id: there[0] }] } }, 409);
-    const id = String(this.#next++);
-    this.folders.set(id, { name, parent: parent.id, binned: false, url: null, files: new Map() });
-    return json({ type: "folder", id }, 201);
-  }
 
   async #upload(form: FormData): Promise<Response> {
     const [first] = form.keys();
@@ -51,11 +32,13 @@ export class PretendBox {
       name: string;
       parent: { id: string };
     };
-    const [file, folder] = [form.get("file"), this.folders.get(about.parent.id)];
-    if (first !== "attributes" || !(file instanceof Blob) || !folder)
+    const file = form.get("file");
+    const known = this.folders.some((_, n) => about.parent.id === `1${n}`);
+    if (first !== "attributes" || !(file instanceof Blob) || !known)
       return json({ code: "bad_request" }, 400);
     const content = new Uint8Array(await file.arrayBuffer());
-    folder.files.set(about.name, { type: file.type, content });
-    return json({ entries: [{ type: "file", id: String(this.#next++) }] }, 201);
+    const id = String(200 + this.files.size);
+    this.files.set(id, { name: about.name, content });
+    return json({ total_count: 1, entries: [{ type: "file", id }] }, 201);
   }
 }

@@ -182,16 +182,23 @@ test("an evidence file is made when somebody asks, and can be taken back", async
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Make the evidence file" }).click({ timeout: 60_000 });
   const link = page.getByLabel("Link to the evidence file");
-  await expect.poll(() => link.inputValue()).toMatch(/^https:/);
+  await expect.poll(() => link.inputValue()).toMatch(/\/proof\/[\w-]{22}$/);
   await page.getByText("every page says that it’s only practice").waitFor();
   expect(await collisions(page, ".proof > *, .reasons h2")).toEqual([]);
-  // It is still there for somebody who comes back.
+  // Whoever has the link can open it, without having been here before.
   const made = await link.inputValue();
+  const pdf = await fetch(made);
+  expect(pdf.headers.get("content-type")).toBe("application/pdf");
+  expect(pdf.headers.get("x-robots-tag")).toContain("noindex");
+  expect((await pdf.text()).slice(0, 5)).toBe("%PDF-");
+  expect((await fetch(`${made}/film`)).headers.get("content-type")).toBe("video/webm");
+  // It is still there for somebody who comes back.
   await page.reload();
   expect(await link.inputValue()).toBe(made);
   await page.getByRole("button", { name: "Take it back" }).click();
-  await page.getByText("The link is off, and the file is deleted.").waitFor();
+  await page.getByText("The link is off, and nobody can open the file any more.").waitFor();
   expect(await link.count()).toBe(0);
+  expect((await fetch(made)).status).toBe(404);
   expect(problems).toEqual([]);
 }, 90_000);
 

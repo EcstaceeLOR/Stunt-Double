@@ -76,7 +76,7 @@ The page's words reach Claude, so they are treated as something to look at and n
 - Nobody can make us write to somebody else, or to the scammer. An answer only goes to a sender whose mail service vouches for them: [an answer goes to a sender who is proven, and to nobody else](../apps/server/src/mail/reading.test.ts), [forged senders cannot trigger replies to someone else](../apps/server/src/mail/mailroom.test.ts).
 - When somebody keeps watching a scammer, nothing goes back to them. What they send is words on a page, and their mailbox is deleted when it ends: [a scheduled check adds new messages to the right case](../apps/server/src/mail/follow-ups.test.ts), [mailboxes are removed when watching ends](../apps/server/src/mail/follow-ups.test.ts).
 - An email built to keep us busy doesn't: [a huge or broken email doesn’t hold anything up](../apps/server/src/mail/reading.test.ts).
-- An evidence file is only made when the person asks for it, has nothing about them in it, and is deleted at Box with the visit: [the evidence says what happened and when, and nothing about the person](../apps/server/src/proof/proof.test.ts), [the folder is really deleted with the visit, or when the person takes it back](../apps/server/src/proof/proof.test.ts).
+- An evidence file is only made when the person asks for it and has nothing about them in it: [the evidence says what happened and when, and nothing about the person](../apps/server/src/proof/proof.test.ts). It is locked before it goes to Box: [Box gets both files locked, and they come back exactly as they were](../apps/server/src/proof/proof.test.ts). The only key goes with the visit: [nobody can open the file once its person took it back or deleted the visit](../apps/server/src/proof/proof.test.ts).
 - A practice trap can't be reported as a real scam by mistake: [every page about one of our own traps says so](../apps/server/src/proof/proof.test.ts).
 - A browser's address for notifications has to belong to a maker of browsers, so nobody can make Home call something else: [we only ever call the makers of browsers](../apps/server/src/notices/notices.test.ts).
 
@@ -99,7 +99,7 @@ Somebody who takes over Home gets all of it: the visits that are kept, and the u
 - **The shared computer.** Anyone who uses the same browser sees the visits made in it, unless you sign out.
 - **People you trust.** Somebody in your circle can take a picture of what you show them. Whoever gets an invitation link can join until it is switched off, so everybody in the circle sees who is there.
 - **AgentMail.** It decides whether a sender is who they say, and it could read what people forward until we delete it there.
-- **Box.** Anyone with the link to an evidence file can open it until its person takes it back or deletes the visit. Box could read it as well.
+- **Box.** Anyone with the link to an evidence file can open it until its person takes it back or deletes the visit, and may have saved a copy by then. The locked files stay at Box, because Fly's connector can't delete them. A backup made while the visit was there still has the key, and only the owner can open backups.
 - **WorkOS.** Whoever controls the WorkOS account of this site could sign in as anybody.
 - **One maintainer.** Nobody outside has tested this yet.
 

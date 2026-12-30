@@ -13,7 +13,7 @@ import { openBox } from "./box.ts";
 import { evidencePdf } from "./evidence-pdf.ts";
 import { jpegSize, linesOf, widthOf } from "./pdf.ts";
 import { PretendBox } from "./pretend-box.ts";
-import { Proofs } from "./proofs.ts";
+import { MOST_PER_HOUR, Proofs } from "./proofs.ts";
 
 /** The smallest start of a JPEG that says how large it is: 412 by 915, in colour. */
 const JPEG = Buffer.from("ffd8ffe000040000ffc0000b080393019c03010000ffd9", "hex");
@@ -34,7 +34,7 @@ beforeEach(() => {
   box = new PretendBox();
   warned = [];
   proofs = new Proofs({
-    ...{ db, store, files },
+    ...{ db, store, files, site: "https://site.example" },
     log: createLog("warn", (line) => warned.push(line)),
     findBox: () => Promise.resolve(openBox("https://gateway.example/box/1/", box.send)),
   });
@@ -103,7 +103,7 @@ const said = (pdf: Uint8Array): string =>
     .join(" ");
 
 test("the evidence says what happened and when, and nothing about the person", async () => {
-  const pdf = await evidencePdf(await visit(), () => Promise.resolve(JPEG));
+  const pdf = await evidencePdf(await visit(), () => Promise.resolve(JPEG), null);
   const text = said(pdf ?? Buffer.alloc(0));
   expect(text).toContain("hxxps://parcel-1[.]top/pay");
   expect(text).toContain("30 December 2026 at 14:03:00");
@@ -114,15 +114,16 @@ test("the evidence says what happened and when, and nothing about the person", a
 });
 
 test("every page about one of our own traps says so", async () => {
-  const pdf = await evidencePdf(await visit("https://parcel-fee.example.com/"), () =>
-    Promise.resolve(JPEG),
-  );
+  const practice = await visit("https://parcel-fee.example.com/");
+  const pdf = await evidencePdf(practice, () => Promise.resolve(JPEG), null);
   const pages = String(pdf?.toString("latin1").match(/\/Type \/Page /g)?.length);
   expect(said(pdf ?? Buffer.alloc(0)).match(/PRACTICE ONLY/g)).toHaveLength(Number(pages));
 });
 
 test("a PDF points at each of its parts, so that every reader can open it", async () => {
-  const file = (await evidencePdf(await visit(), () => Promise.resolve(JPEG)))?.toString("latin1");
+  const file = (await evidencePdf(await visit(), () => Promise.resolve(JPEG), null))?.toString(
+    "latin1",
+  );
   const table = Number(/startxref\n(\d+)/.exec(file ?? "")?.[1]);
   const places = [...(file ?? "").slice(table).matchAll(/^(\d{10}) 00000 n /gm)].map(([, at]) =>
     Number(at),
@@ -141,63 +142,78 @@ test("lines fit, even with an address that has no spaces", () => {
   expect(lines.join("").replaceAll(" ", "")).toBe(`Lookat${"parcel".repeat(30)}now`);
 });
 
-test("the file and the film go into one folder, and its link is the same every time", async () => {
+test("Box gets both files locked, and they come back exactly as they were", async () => {
   const view = await visit();
   expect(await proofs.make(view)).toBeNull();
-  await proofs.tidy();
+  await proofs.look();
   expect(proofs.ready).toBe(true);
   const [one, two] = await Promise.all([proofs.make(view), proofs.make(view)]);
-  expect(one).toMatch(/^https:\/\/app\.box\.example\/s\/\d+$/);
-  expect([two, await proofs.make(view), proofs.linkOf(view.id)]).toEqual([one, one, one]);
-  const [ours, folder, ...more] = [...box.folders.values()];
-  expect(ours?.name).toBe("Stunt Double evidence");
-  expect(folder?.name).toMatch(/^2026-12-30 [0-9a-f]{8}$/);
-  expect(more).toEqual([]);
-  expect([...(folder?.files ?? [])].map(([name, { type }]) => [name, type]).sort()).toEqual([
-    ["evidence.pdf", "application/pdf"],
-    ["film.webm", "video/webm"],
-  ]);
+  expect(one).toMatch(/^[\w-]{22}$/);
+  expect([two, await proofs.make(view), proofs.of(view.id)]).toEqual([one, one, one]);
+  const kept = [...box.files.values()];
+  expect(box.folders).toEqual(["Stunt Double evidence"]);
+  expect(kept).toHaveLength(2);
+  for (const { name, content } of kept) {
+    expect(name).toMatch(/^\d{4}-\d\d-\d\d [0-9a-f]{12}( film)?\.locked$/);
+    expect(Buffer.from(content).toString("latin1")).not.toMatch(/%PDF|film|parcel/);
+  }
+  const pdf = await proofs.open(one ?? "", "pdf");
+  expect(pdf?.toString("latin1")).toMatch(/^%PDF/);
+  expect(said(pdf ?? Buffer.alloc(0)).replaceAll(" ", "")).toContain(`/proof/${one}/film`);
+  expect(String(await proofs.open(one ?? "", "film"))).toBe("film");
+  expect(await proofs.open("somebody-guessing-here", "pdf")).toBeNull();
 });
 
-test("the folder is really deleted with the visit, or when the person takes it back", async () => {
-  await proofs.tidy();
+test("nobody can open the file once its person took it back or deleted the visit", async () => {
+  await proofs.look();
   const [one, two] = [await visit(), await visit("https://parcel-2.top/pay")];
-  await proofs.make(one);
-  await proofs.make(two);
-  expect(box.folders.size).toBe(3);
-  await proofs.takeBack(one.id);
-  expect(proofs.linkOf(one.id)).toBeNull();
-  expect(box.folders.size).toBe(2);
+  const links = [await proofs.make(one), await proofs.make(two)].map(String);
+  proofs.takeBack(one.id);
   store.deleteCase(two.id);
-  box.broken = 503;
-  await proofs.tidy();
-  box.broken = null;
-  expect(box.folders.size).toBe(2);
-  await proofs.tidy();
-  expect([...box.folders.values()].map(({ name }) => name)).toEqual(["Stunt Double evidence"]);
-  expect(warned.join()).toContain("503");
+  expect(proofs.of(one.id)).toBeNull();
+  for (const link of links) expect(await proofs.open(link, "pdf")).toBeNull();
+  expect(db.prepare("SELECT count(*) AS n FROM proofs").get()).toEqual({ n: 0 });
+  // Asked for again, it is a new one with a new key and a new link.
+  expect(links).not.toContain(await proofs.make(one));
 });
 
-test("what broke off half-way is not shown to anyone, and is cleared away later", async () => {
-  await proofs.tidy();
+test("a file that was changed or swapped at Box is not given to anyone", async () => {
+  await proofs.look();
+  const link = String(await proofs.make(await visit()));
+  const [pdf, film] = [...box.files.values()];
+  if (!pdf || !film) throw new Error("Both should be there");
+  const { content } = pdf;
+  pdf.content = film.content;
+  await expect(proofs.open(link, "pdf")).rejects.toThrow();
+  pdf.content = content.map((byte, n) => (n === 40 ? byte ^ 1 : byte));
+  await expect(proofs.open(link, "pdf")).rejects.toThrow();
+  pdf.content = content.slice(0, 20);
+  await expect(proofs.open(link, "pdf")).rejects.toThrow();
+});
+
+test("nobody gets a link while Box is having a bad day", async () => {
+  await proofs.look();
   const view = await visit();
-  const { send } = box;
-  const noUploads: typeof fetch = (input, init) =>
-    init?.body instanceof FormData
-      ? Promise.resolve(new Response(null, { status: 500 }))
-      : send(input, init);
-  Object.assign(box, { send: noUploads });
-  await proofs.tidy();
+  box.broken = 503;
   expect(await proofs.make(view)).toBeNull();
-  expect(proofs.linkOf(view.id)).toBeNull();
-  expect(box.folders.size).toBe(2);
-  db.prepare("UPDATE proof_folders SET created_at = 1").run();
-  await proofs.tidy();
-  expect(box.folders.size).toBe(1);
+  expect(proofs.of(view.id)).toBeNull();
+  expect(warned.join()).toContain("503");
+  box.broken = null;
+  expect(await proofs.make(view)).not.toBeNull();
+});
+
+test("nobody can fill Box for everyone else", async () => {
+  await proofs.look();
+  const view = await visit();
+  for (let n = 0; n < MOST_PER_HOUR; n++) {
+    expect(await proofs.make(view)).not.toBeNull();
+    proofs.takeBack(view.id);
+  }
+  expect(await proofs.make(view)).toBeNull();
 });
 
 test("there is no evidence file unless it was a scam for certain", async () => {
-  await proofs.tidy();
+  await proofs.look();
   expect(await proofs.make(await visit(undefined, "very_suspicious"))).toBeNull();
-  expect(box.folders.size).toBe(0);
+  expect(box.files.size).toBe(0);
 });

@@ -92,11 +92,10 @@ export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
   const { contactsOf = findContacts(), signingIn, circles, mailroom, followUps, proofs } = options;
-  /** A deleted visit may have had a mailbox, or a folder at Box. */
+  /** A deleted visit may have had a mailbox. */
   const drop = async (id: CaseId): Promise<boolean> => {
     const gone = await forget({ store, files }, id);
     if (gone) void followUps?.check();
-    if (gone) void proofs?.tidy();
     return gone;
   };
   const api = new Hono();
@@ -275,17 +274,32 @@ export function createApi(options: ApiOptions): Hono {
   api.get("/cases/:id/proof", (c) => {
     const id = idIn(c);
     const can = Boolean(proofs?.ready) && writeReport(view(id)) !== null;
-    return c.json(Proof.parse({ can, url: proofs?.linkOf(id) ?? null }));
+    return c.json(Proof.parse({ can, id: proofs?.of(id) ?? null }));
   });
   api.post("/cases/:id/proof", async (c) => {
     const found = view(idIn(c));
     if (!writeReport(found)) return c.json({ error: "no_report" }, 409);
-    const url = (await proofs?.make(found)) ?? null;
-    return url ? c.json(Proof.parse({ can: true, url }), 201) : c.json({ error: "not_now" }, 503);
+    const id = (await proofs?.make(found)) ?? null;
+    return id ? c.json(Proof.parse({ can: true, id }), 201) : c.json({ error: "not_now" }, 503);
   });
-  api.delete("/cases/:id/proof", async (c) => {
-    await proofs?.takeBack(idIn(c));
+  api.delete("/cases/:id/proof", (c) => {
+    proofs?.takeBack(idIn(c));
     return c.body(null, 204);
+  });
+  /** For whoever has the link. Fetched and unlocked every time, so nothing is left behind here. */
+  api.get("/proof/:proof/:part{pdf|film}", async (c) => {
+    const part = c.req.param("part") === "film" ? "film" : "pdf";
+    const file = await proofs?.open(c.req.param("proof"), part).catch((error: unknown) => {
+      log.warn(`An evidence file could not be opened: ${String(error)}`);
+      return "away" as const;
+    });
+    if (file === "away") return c.text("We can’t get this file right now. Try again later.", 503);
+    if (!file) return c.text("This file is gone. Whoever sent you the link took it back.", 404);
+    const [type, how] =
+      part === "pdf"
+        ? ["application/pdf", 'inline; filename="evidence.pdf"']
+        : ["video/webm", 'attachment; filename="film.webm"'];
+    return c.body(new Uint8Array(file), 200, { "content-type": type, "content-disposition": how });
   });
 
   /** Exactly what others would see, so its owner can look before there is a link. */

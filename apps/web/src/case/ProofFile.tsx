@@ -18,9 +18,9 @@ export function ProofFile({ id, practice }: { id: string; practice: boolean }) {
       here = false;
     };
   }, [id]);
-  if (!proof || (!proof.can && !proof.url)) return null;
+  if (!proof || (!proof.can && !proof.id)) return null;
 
-  const { url } = proof;
+  const url = proof.id && `${location.origin}/proof/${proof.id}`;
   const make = async (): Promise<void> => {
     setBusy(true);
     setSaid("");
@@ -32,10 +32,10 @@ export function ProofFile({ id, practice }: { id: string; practice: boolean }) {
   const takeBack = async (): Promise<void> => {
     setBusy(true);
     const gone = await takeBackProof(id);
-    if (gone) setProof({ ...proof, url: null });
+    if (gone) setProof({ ...proof, id: null });
     setSaid(
       gone
-        ? "The link is off, and the file is deleted."
+        ? "The link is off, and nobody can open the file any more."
         : "That didn’t work. Try again in a minute.",
     );
     setBusy(false);
@@ -44,7 +44,7 @@ export function ProofFile({ id, practice }: { id: string; practice: boolean }) {
     <section className="reasons">
       <h2>Proof for your bank or the police.</h2>
       <p className="film-note">
-        One PDF with a picture of every step, and the film next to it. You get a link that opens
+        One PDF with the address, the times and a picture of every step. You get a link that opens
         without an account.
       </p>
       {practice && (
@@ -88,8 +88,8 @@ export function ProofFile({ id, practice }: { id: string; practice: boolean }) {
       </div>
       {url && (
         <p className="film-note">
-          It’s kept at Box, and anyone with the link can open it. It goes when you delete this
-          visit, or after {KEEP_DAYS} days.
+          It’s locked and kept at Box. Anyone with this link can open it, until you take it back or
+          delete this visit. After {KEEP_DAYS} days it’s gone.
         </p>
       )}
       <p role="status">{said}</p>

@@ -5,6 +5,7 @@ import { decideWith } from "./agent/decision.ts";
 import { simpleVisitor, withBackUp } from "./agent/habits.ts";
 import type { Decide } from "./agent/visit.ts";
 import { assemble } from "./assemble.ts";
+import { restoreIfAsked } from "./backup/archive.ts";
 import { loadConfig } from "./config.ts";
 import { findConnection } from "./connectors.ts";
 import { FlyDoubles } from "./doubles/fly-doubles.ts";
@@ -52,6 +53,13 @@ async function findVoice(): Promise<Speak> {
   if ("missing" in found) throw new Error(found.missing);
   voice = speakWith(found.address);
   return voice;
+}
+
+try {
+  const restored = await restoreIfAsked(config.dataDir);
+  if (restored) log.info(`A backup with ${restored.visits} visits took the place of the data.`);
+} catch (error) {
+  log.error(`The backup was refused, so nothing changed: ${String(error)}`);
 }
 
 const doubles = new FlyDoubles({ accessFile: config.doubles.accessFile });

@@ -1,4 +1,5 @@
 import {
+  type Automation,
   type Grant,
   DOUBLES_ACCESS_FILE,
   HOME,
@@ -15,6 +16,8 @@ export interface HomeSetup {
   release: { id: string; pack: () => Promise<Uint8Array> };
   /** Let anyone open the site. Left out, its present setting stays. */
   open?: boolean;
+  /** Leave the new version alone and go back to the one that ran before. */
+  back?: boolean;
   /** Values for some of SETTINGS. What is not in here stays as it is on Home. */
   settings?: Partial<Record<(typeof SETTINGS)[number], string>>;
   say: (line: string) => void;
@@ -27,10 +30,14 @@ export const SETTINGS = [
   "RUN_BUDGET_USD",
   "DOUBLES_AT_ONCE",
   "KEEP_DAYS",
+  "BACKUP_KEY",
+  "BACKUP_BUCKET",
 ] as const;
 
 const RELEASES = "/home/sprite/releases";
+const DATA = "/home/sprite/data";
 const PORT = 8080;
+const HEALTH = `curl -fsS -m 2 http://127.0.0.1:${PORT}/healthz`;
 const GRANT = "home-drives-doubles";
 const ACCESS: Grant = {
   service_name: PUPPET_SERVICE,
@@ -39,7 +46,9 @@ const ACCESS: Grant = {
 };
 
 /** Brings Home to the state described here, touching only what differs. Returns how much did. */
-export async function setUpHome({ api, release, open, settings, say }: HomeSetup): Promise<number> {
+export async function setUpHome(setup: HomeSetup): Promise<number> {
+  const { api, open, back, settings, say } = setup;
+  let { release } = setup;
   let changes = 0;
   const changed = (what: string) => {
     changes += 1;
@@ -71,6 +80,15 @@ export async function setUpHome({ api, release, open, settings, say }: HomeSetup
     changed("let Home, and nothing else, call the browser on a Double");
   }
 
+  if (back) {
+    const [last] = (await api.run(HOME.name, `ls -1dt ${RELEASES}/*/`))
+      .split("\n")
+      .map((folder) => folder.split("/").at(-2))
+      .filter((id) => id && id !== service?.process?.env?.["RELEASE"]);
+    if (!last) throw new Error("There is no version to go back to.");
+    release = { id: last, pack: () => Promise.reject(new Error("It is there already")) };
+  }
+
   const before = service?.process?.env ?? {};
   const kept = Object.fromEntries(
     SETTINGS.flatMap((name) => {
@@ -80,9 +98,17 @@ export async function setUpHome({ api, release, open, settings, say }: HomeSetup
   );
   const wanted = webService(release.id, sprite.url, kept);
   if (!same(service, wanted)) {
-    await install(api, release, say);
-    await switchTo(api, release.id, wanted, service);
+    if (!back) await install(api, release, say);
+    await switchTo({ api, release: release.id, wanted, before: service, say });
     changed(`put version ${release.id} live`);
+  }
+
+  if (kept["BACKUP_KEY"] && kept["BACKUP_BUCKET"]) {
+    const nightly = nightlyBackup(wanted);
+    if (!same(await api.automation(HOME.name, NIGHTLY), nightly)) {
+      await api.setAutomation(HOME.name, NIGHTLY, nightly);
+      changed("made a backup for every night");
+    }
   }
 
   if (open && sprite.url_settings?.auth !== "public") {
@@ -104,13 +130,30 @@ function webService(release: string, url: string, settings: Record<string, strin
         HOST: "0.0.0.0",
         PORT: String(PORT),
         PUBLIC_URL: url,
-        DATA_DIR: "/home/sprite/data",
+        DATA_DIR: DATA,
         DOUBLES_FILE: DOUBLES_ACCESS_FILE,
         RELEASE: release,
         ...settings,
       },
     },
     restart: "always",
+  };
+}
+
+const NIGHTLY = "nightly-backup";
+
+/** Fly wakes Home for it if it has to, with nobody around. */
+function nightlyBackup({ process }: Service): Automation {
+  const { DATA_DIR, BACKUP_KEY, BACKUP_BUCKET } = process?.env ?? {};
+  const command = `cd ${process?.cwd} && DATA_DIR='${DATA_DIR}' BACKUP_KEY='${BACKUP_KEY}' BACKUP_BUCKET='${BACKUP_BUCKET}' node apps/server/src/backup/run.ts --outside`;
+  return {
+    when: { type: "cron", expression: "30 2 * * *", timezone: "UTC" },
+    action: {
+      type: "exec",
+      argv: ["/bin/sh", "-c", command],
+      after: "sleep_if_woken",
+      timeout: 1200,
+    },
   };
 }
 
@@ -136,23 +179,44 @@ async function install(
   await api.run(HOME.name, steps.join(" && "), 300_000);
 }
 
-async function switchTo(
-  api: SpritesApi,
-  release: string,
-  wanted: Service,
-  before: Service | null,
-): Promise<void> {
+/** Longer than any visit is allowed to take. */
+const VISIT_SECONDS = 240;
+
+interface Switch {
+  api: SpritesApi;
+  release: string;
+  wanted: Service;
+  before: Service | null;
+  say: HomeSetup["say"];
+}
+
+async function switchTo({ api, release, wanted, before, say }: Switch): Promise<void> {
+  const saved = `home-before-${release}-${Date.now().toString(36)}`;
+  if (before?.process) {
+    say("         letting visits end, and saving Home as it is");
+    // New visits wait in line. They start once the new version is there.
+    const quiet = `touch ${DATA}/changing-over; for i in $(seq ${VISIT_SECONDS / 2}); do ${HEALTH} | grep -q '"active":[1-9]' || exit 0; sleep 2; done`;
+    await api.run(HOME.name, quiet, (VISIT_SECONDS + 20) * 1000);
+    await api.saveCheckpoint(HOME.name, saved, `Before version ${release}`);
+  }
   await api.setService(HOME.name, "http", wanted);
-  const healthy = `for i in $(seq 40); do curl -fsS -m 2 http://127.0.0.1:${PORT}/healthz | grep -qF '"release":"${release}"' && exit 0; sleep 0.5; done; exit 1`;
+  const healthy = `for i in $(seq 40); do ${HEALTH} | grep -qF '"release":"${release}"' && exit 0; sleep 0.5; done; exit 1`;
   try {
     await api.run(HOME.name, healthy);
   } catch (cause) {
-    if (before?.process) await api.setService(HOME.name, "http", before);
+    if (before?.process) {
+      await api.setService(HOME.name, "http", before);
+      await api.run(HOME.name, `rm -f ${DATA}/changing-over`);
+      say(`note     Home as it was before is saved as ${saved}`);
+    }
     throw new Error(
       `Version ${release} did not start${before?.process ? ", so the last one is back" : ""}. See \`fly sprites services logs -s ${HOME.name} http\`.`,
       { cause },
     );
   }
+  // It holds people’s visits, so it only stays for as long as the update may still fail.
+  for (const id of await api.checkpoints(HOME.name, "home-before-"))
+    await api.deleteCheckpoint(HOME.name, id);
   // The last few versions stay, in case one is needed again.
   await api.run(HOME.name, `ls -1dt ${RELEASES}/*/ | tail -n +4 | xargs -r rm -rf`);
 }

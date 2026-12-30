@@ -81,7 +81,7 @@ export class PretendFly {
       return Response.json(body);
     }
     const before = this.stored.get(path) as object | undefined;
-    if (!before && part !== "services") {
+    if (!before && part !== "services" && part !== "automations") {
       // Fly says "200 OK" first and finds out afterwards.
       const error = { code: "not_found", message: "Resource not found." };
       return Response.json({ type: "error", error });

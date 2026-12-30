@@ -43,6 +43,18 @@ export const Sprite = z.object({
 });
 export type Sprite = z.infer<typeof Sprite>;
 
+/** Something a Sprite does by itself at certain times, even if it has to wake up for it. */
+export const Automation = z.object({
+  when: z.object({ type: z.string(), expression: z.string(), timezone: z.string() }),
+  action: z.object({
+    type: z.string(),
+    argv: z.array(z.string()),
+    after: z.string(),
+    timeout: z.number(),
+  }),
+});
+export type Automation = z.infer<typeof Automation>;
+
 const Checkpoint = z.object({ id: z.string(), create_time: z.iso.datetime() });
 
 export const NetworkRule = z.object({
@@ -66,6 +78,8 @@ const Finished = z.object({
   stdout: z.string(),
   stderr: z.string(),
 });
+
+const PIECE = 4 * 2 ** 20;
 
 export class SpritesError extends Error {
   override name = "SpritesError";
@@ -138,15 +152,33 @@ export class SpritesApi {
     await this.#send("POST", `/sprites/${sprite}/policy/network`, { rules });
   }
 
+  async restartService(sprite: string, name: string): Promise<void> {
+    await this.#send("POST", `/sprites/${sprite}/services/${name}/restart`);
+  }
+
+  async automation(sprite: string, name: string): Promise<Automation | null> {
+    const found = await this.#find(`/sprites/${sprite}/automations/${name}`, wrapped(Automation));
+    return found && found.data;
+  }
+
+  async setAutomation(sprite: string, name: string, automation: Automation): Promise<void> {
+    await this.#send("PUT", `/sprites/${sprite}/automations/${name}`, automation);
+  }
+
   /** The newest saved state whose name starts like this. */
   async checkpoint(sprite: string, prefix: string): Promise<string | null> {
+    return (await this.checkpoints(sprite, prefix))[0] ?? null;
+  }
+
+  /** Saved states whose name starts like this, the newest first. */
+  async checkpoints(sprite: string, prefix: string): Promise<string[]> {
     const reply = await this.#json("GET", `/sprites/${sprite}/checkpoints`);
     const fitting = z
       .array(Checkpoint)
       .parse(reply)
       .filter(({ id }) => id.startsWith(prefix));
     fitting.sort((a, b) => Date.parse(b.create_time) - Date.parse(a.create_time));
-    return fitting[0]?.id ?? null;
+    return fitting.map(({ id }) => id);
   }
 
   async saveCheckpoint(sprite: string, id: string, comment: string): Promise<void> {
@@ -189,6 +221,19 @@ export class SpritesApi {
   ): Promise<void> {
     const query = new URLSearchParams({ path, mode });
     await this.#send("PUT", `/sprites/${sprite}/fs/write?${query}`, contents);
+  }
+
+  /** Fly can’t send a file back, so it comes in pieces, written out as text. */
+  async readFile(sprite: string, path: string): Promise<Buffer> {
+    const size = Number(await this.run(sprite, `stat -c %s '${path}'`));
+    const pieces: Buffer[] = [];
+    for (let from = 0; from < size; from += PIECE) {
+      const piece = `tail -c +${from + 1} '${path}' | head -c ${PIECE} | base64 -w0`;
+      pieces.push(Buffer.from(await this.run(sprite, piece, 120_000), "base64"));
+    }
+    const whole = Buffer.concat(pieces);
+    if (whole.length !== size) throw new SpritesError(0, `${path} did not arrive whole`);
+    return whole;
   }
 
   /** Runs a shell command on a Sprite. A command that fails throws, with the end of what it said. */

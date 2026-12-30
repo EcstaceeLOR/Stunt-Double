@@ -1,7 +1,10 @@
+import { rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { CaseId } from "@stunt-double/shared";
 import { KEEP_DAYS } from "@stunt-double/shared/outside";
 import type { Hono } from "hono";
+import { dropReplaced } from "./backup/archive.ts";
+import { lastBackup } from "./backup/last.ts";
 import { type ApiOptions, createApi } from "./api.ts";
 import { createApp } from "./app.ts";
 import type { Doubles } from "./doubles/doubles.ts";
@@ -13,7 +16,7 @@ import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
 import { recoverInterrupted, sweepStrays } from "./runs/strays.ts";
 import { ShareStore } from "./sharing/share-store.ts";
 import { CaseStore } from "./store/case-store.ts";
-import { openDatabase } from "./store/database.ts";
+import { DATABASE, openDatabase } from "./store/database.ts";
 import { EvidenceFiles } from "./store/evidence-files.ts";
 import { ModelCallStore } from "./store/model-calls.ts";
 import { analyse, type AnalyseOptions } from "./verdict/analyse.ts";
@@ -54,10 +57,15 @@ export interface StuntDouble {
 const DAY_MS = 24 * 60 * 60_000;
 const SWEEP_MS = 10 * 60_000;
 
+/** Put into the data folder by an update, so that visits end before the server does. */
+export const HOLD_FILE = "changing-over";
+/** An update that was broken off doesn’t hold anything up for longer than this. */
+const HOLD_MS = 10 * 60_000;
+
 /** Puts the whole server together. What it can’t make itself, such as Doubles, is passed in. */
 export function assemble(parts: Parts): StuntDouble {
   const { dataDir, doubles, log, keepDays = KEEP_DAYS } = parts;
-  const db = openDatabase(join(dataDir, "stunt-double.db"));
+  const db = openDatabase(join(dataDir, DATABASE));
   const store = new CaseStore(db);
   const files = new EvidenceFiles(join(dataDir, "evidence"));
   const feed = new CaseFeed();
@@ -75,11 +83,18 @@ export function assemble(parts: Parts): StuntDouble {
     pauseFile,
   });
 
+  const holdFile = join(dataDir, HOLD_FILE);
+  const hold = (): boolean => {
+    const since = statSync(holdFile, { throwIfNoEntry: false })?.mtimeMs;
+    return since !== undefined && since > Date.now() - HOLD_MS;
+  };
+
   const conclude = (id: CaseId) => analyse(id, { ...parts, store, files, changed });
   const queue = new RunQueue({
     ...parts,
     store,
     changed,
+    hold,
     run: async (id, cancelled) => {
       const shut = gate.shut(store.getCase(id).url);
       if (shut) {
@@ -96,6 +111,7 @@ export function assemble(parts: Parts): StuntDouble {
   const watch = new Watch({
     ...parts,
     ...{ store, modelCalls, queue, atOnce, dailyBudgetUsd, pauseFile, release },
+    lastBackup: () => lastBackup(dataDir),
   });
   recoverInterrupted(store, log);
   const sweep = () =>
@@ -105,22 +121,26 @@ export function assemble(parts: Parts): StuntDouble {
         log.warn(`Could not look for left-over Doubles: ${String(error)}`);
       });
   const tidy = () =>
-    forgetOld({ store, files, keepDays, log }).catch((error: unknown) => {
-      log.warn(`Could not delete old visits: ${String(error)}`);
-    });
+    Promise.all([forgetOld({ store, files, keepDays, log }), dropReplaced(dataDir)]).catch(
+      (error: unknown) => {
+        log.warn(`Could not delete old visits: ${String(error)}`);
+      },
+    );
   let sweeping: NodeJS.Timeout | undefined;
 
   const api = createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares, voices });
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
 
   return {
-    app: createApp({ ...parts, api }),
+    app: createApp({ ...parts, api, active: () => queue.active }),
     modelCalls,
     gate,
     async start() {
+      rmSync(holdFile, { force: true });
       await sweep();
       queue.start();
       sweeping = setInterval(() => {
+        queue.start();
         void sweep();
         void tidy();
       }, SWEEP_MS).unref();

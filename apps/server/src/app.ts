@@ -11,11 +11,13 @@ export interface AppOptions {
   api?: Hono;
   /** Which version is running. The setup script waits for it to answer. */
   release?: string;
+  /** How many visits are going on. An update waits until there are none. */
+  active?: () => number;
   /** The built web app. Left out in development, where Vite serves it. */
   webDir?: string;
 }
 
-export function createApp({ api, release = "dev", webDir }: AppOptions = {}): Hono {
+export function createApp({ api, release = "dev", active, webDir }: AppOptions = {}): Hono {
   const app = new Hono();
   app.use(
     secureHeaders({
@@ -33,7 +35,7 @@ export function createApp({ api, release = "dev", webDir }: AppOptions = {}): Ho
     }),
   );
 
-  app.get("/healthz", (c) => c.json({ ok: true, release }));
+  app.get("/healthz", (c) => c.json({ ok: true, release, active: active?.() ?? 0 }));
   if (api) app.route("/api", api);
 
   if (webDir) {

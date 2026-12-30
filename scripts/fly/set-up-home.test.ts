@@ -64,11 +64,62 @@ test("no key or token is written to Home", async () => {
 test("a version that does not start is replaced by the last one that did", async () => {
   await setUp("good");
   fly.onCommand = (command) => {
-    if (command.includes("/healthz")) throw new Error("no answer");
+    if (command.includes('"release"')) throw new Error("no answer");
     return "";
   };
   await expect(setUp("bad")).rejects.toThrow("the last one is back");
   expect(running()).toBe("good");
+});
+
+test("visits end and Home is saved before an update, and the copy goes once it worked", async () => {
+  const saved = () => (fly.stored.get(`/sprites/${HOME.name}/checkpoints`) ?? []) as unknown[];
+  await setUp("one");
+  expect(fly.commands.join()).not.toContain("changing-over");
+  let during = 0;
+  fly.onCommand = (command) => {
+    if (command.includes('"release"')) during = saved().length;
+    return "";
+  };
+  await setUp("two");
+  const [quiet] = fly.commands.filter((command) => command.includes("changing-over"));
+  expect(quiet).toContain('"active":[1-9]');
+  expect(during).toBe(1);
+  expect(saved()).toEqual([]);
+});
+
+test("going back uses the version that is still there, and touches no data", async () => {
+  await setUp("one");
+  await setUp("two");
+  const sent = fly.files.length;
+  fly.onCommand = (command) =>
+    command.startsWith("ls -1dt") ? "/home/sprite/releases/two/\n/home/sprite/releases/one/\n" : "";
+  await setUpHome({
+    api: new SpritesApi({ token: "t", fetch: fly.fetch }),
+    release: { id: "two", pack: () => Promise.reject(new Error("not needed")) },
+    back: true,
+    say: () => undefined,
+  });
+  expect(running()).toBe("one");
+  expect(fly.files).toHaveLength(sent);
+});
+
+test("a backup is made every night once there is a key and a bucket for it", async () => {
+  const nightly = () => fly.stored.get(`/sprites/${HOME.name}/automations/nightly-backup`);
+  const home = (id: string, settings = {}) =>
+    setUpHome({
+      api: new SpritesApi({ token: "t", fetch: fly.fetch }),
+      release: { id, pack: () => Promise.resolve(new Uint8Array([1])) },
+      settings,
+      say: () => undefined,
+    });
+  await home("one", { BACKUP_KEY: "k".repeat(43) });
+  expect(nightly()).toBeUndefined();
+  await home("one", { BACKUP_BUCKET: "my-backups" });
+  expect(nightly()).toMatchObject({ action: { after: "sleep_if_woken" } });
+  expect(await home("one")).toBe(0);
+  // The next version brings its own.
+  await home("two");
+  expect(JSON.stringify(nightly())).toContain("releases/two");
 });
 
 test("it stops before installing anything if Doubles could use a connector", async () => {

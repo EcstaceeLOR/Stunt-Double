@@ -7,9 +7,18 @@ export interface Migration {
   sql: string;
 }
 
+/** The name of the database file. */
+export const DATABASE = "stunt-double.db";
+
 const MIGRATIONS_DIR = new URL("./migrations/", import.meta.url);
 
-/** Migration files are named `001_topic.sql`. A shipped file is never edited; add a new one. */
+/**
+ * Migration files are named `001_topic.sql`. A shipped file is never edited; add a new one.
+ *
+ * Going back to older code keeps the database as it is, so older code has to cope with what a newer
+ * migration did. New tables and columns that may be empty are fine. A migration that older code
+ * can’t cope with says so in its first line: `-- breaks older code`.
+ */
 export function loadMigrations(): Migration[] {
   const files = readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith(".sql"));
   return files
@@ -41,6 +50,9 @@ export function migrate(db: DatabaseSync, migrations: Migration[]): void {
   const current = schemaVersion(db);
   const latest = migrations.at(-1)?.version ?? 0;
   if (current > latest) {
+    // Written down by the newer code, because this code can’t know what happened after it.
+    const oldest = Number(db.prepare("PRAGMA application_id").get()?.["application_id"] ?? 0);
+    if (oldest > 0 && latest >= oldest) return;
     throw new Error(`The database is at version ${current}, newer than this code (${latest}).`);
   }
   for (const { version, sql } of migrations.filter((m) => m.version > current)) {
@@ -49,6 +61,9 @@ export function migrate(db: DatabaseSync, migrations: Migration[]): void {
       db.exec(`PRAGMA user_version = ${version}`);
     });
   }
+  const breaking = migrations.filter(({ sql }) => sql.startsWith("-- breaks older code"));
+  // Nothing before the ninth was ever live, so there is no older code to go back to.
+  db.exec(`PRAGMA application_id = ${breaking.at(-1)?.version ?? 9}`);
 }
 
 export function openDatabase(path: string): DatabaseSync {

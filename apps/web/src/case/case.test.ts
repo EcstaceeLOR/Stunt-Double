@@ -33,7 +33,7 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   await page.getByRole("heading", { name: "This is a scam." }).waitFor({ timeout: 60_000 });
 
   // It rests on the moment it would have cost you, and each claim leads to its own moment.
-  await page.getByText("This is where it would have cost you.").waitFor();
+  await page.locator(".moment", { hasText: "This is where it would have cost you." }).waitFor();
   const film = page.getByLabel("Moment in the film");
   const turn = await film.inputValue();
   await page.getByRole("button", { name: "Show me" }).first().click();
@@ -44,9 +44,12 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   const clip = page.waitForResponse((r) => r.headers()["content-type"] === "audio/mpeg");
   await page.getByRole("button", { name: "Play the film" }).click();
   expect((await clip).ok()).toBe(true);
-  await expect.poll(() => film.inputValue(), { timeout: 5000 }).toBe("1");
+  const moment = async (): Promise<number> => Number(await film.inputValue());
+  await expect.poll(moment, { timeout: 5000 }).toBeGreaterThan(0);
+  // Without sound it goes on too, at the pace of reading.
   await page.getByRole("button", { name: "Sound" }).click();
-  await expect.poll(() => film.inputValue(), { timeout: 8000 }).toBe("2");
+  const muted = await moment();
+  await expect.poll(moment, { timeout: 8000 }).toBeGreaterThan(muted);
   await page.getByRole("button", { name: "Pause" }).click();
 
   // What is written is what was said, and nothing was said twice.

@@ -1,4 +1,4 @@
-import { CaseView, MyVisits } from "@stunt-double/shared";
+import { CaseView, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import { Gate, LIMITS } from "./limits/gate.ts";
 import { createLog } from "./log.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { RunQueue } from "./runs/run-queue.ts";
+import { ShareStore } from "./sharing/share-store.ts";
 import { CaseStore } from "./store/case-store.ts";
 import { EvidenceFiles } from "./store/evidence-files.ts";
 import { newCaseId } from "./store/ids.ts";
@@ -28,7 +29,8 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-  store = new CaseStore(openDatabase(":memory:"));
+  const db = openDatabase(":memory:");
+  store = new CaseStore(db);
   pictures = [];
   spent = 0;
   feed = new CaseFeed();
@@ -59,6 +61,7 @@ beforeEach(() => {
       pauseFile: join(dir, "paused"),
     }),
     keepDays: 30,
+    shares: new ShareStore(db),
     log: createLog("error", () => undefined),
     readPicture: (jpeg) => {
       pictures.push(jpeg);
@@ -67,19 +70,26 @@ beforeEach(() => {
   });
 });
 
+/** A browser that has been here before, at a home address of its own. */
+const browser = (n: number, address = `203.0.113.${n}`) => ({
+  cookie: `visitor=${String(n).padStart(43, "x")}`,
+  "fly-client-ip": address,
+});
+const get = (path: string, headers: Record<string, string> = browser(1)) =>
+  api.request(path, { headers });
 const post = (path: string, body?: object, headers: Record<string, string> = {}) =>
   api.request(path, {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: { "content-type": "application/json", ...browser(1), ...headers },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-const submit = async (url: string) =>
-  CaseView.parse(await (await post("/cases", { text: `Pay now: ${url}` })).json());
+const submit = async (url: string, n = 1) =>
+  CaseView.parse(await (await post("/cases", { text: `Pay now: ${url}` }, browser(n))).json());
 
 test("an ordinary link starts at once, and the next one waits its turn", async () => {
   const first = await submit("https://parcel-redelivery.top/pay");
   expect(first).toMatchObject({ status: "running", ahead: null, runs: [], verdict: null });
-  const second = await submit("https://parcel-redelivery.top/pay");
+  const second = await submit("https://parcel-redelivery.top/pay", 2);
   expect(second).toMatchObject({ status: "queued", ahead: 1 });
 });
 
@@ -110,12 +120,12 @@ test("a link that could do something by being opened waits for the person to agr
 
 test("the message is not part of what a page can see", async () => {
   const { id } = await submit("https://parcel-redelivery.top/pay");
-  expect(await (await api.request(`/cases/${id}`)).text()).not.toContain("Pay now");
+  expect(await (await get(`/cases/${id}`)).text()).not.toContain("Pay now");
 });
 
 test("other people’s cases cannot be guessed, and other websites cannot act on them", async () => {
-  expect((await api.request(`/cases/${newCaseId()}`)).status).toBe(404);
-  expect((await api.request("/cases/1")).status).toBe(404);
+  expect((await get(`/cases/${newCaseId()}`)).status).toBe(404);
+  expect((await get("/cases/1")).status).toBe(404);
   const { id } = await submit("https://parcel-redelivery.top/pay");
   const elsewhere = { "sec-fetch-site": "cross-site" };
   expect((await post(`/cases/${id}/cancel`, undefined, elsewhere)).status).toBe(403);
@@ -123,7 +133,7 @@ test("other people’s cases cannot be guessed, and other websites cannot act on
 
 test("the live page gets the present state first, then each change, then ends", async () => {
   const { id } = await submit("https://parcel-redelivery.top/pay");
-  const live = await api.request(`/cases/${id}/live`);
+  const live = await get(`/cases/${id}/live`);
   expect(live.headers.get("content-type")).toContain("text/event-stream");
   setTimeout(finishVisit, 20);
   const seen = (await live.text())
@@ -147,23 +157,23 @@ test("pictures and videos can be fetched in parts, but only as part of their own
     });
   const video = await keep("video", "0123456789");
   const words = await keep("page_text", "{}");
-  const get = (path: string, range?: string) =>
-    api.request(path, range ? { headers: { range } } : {});
+  const ask = (path: string, range?: string, n = 1) =>
+    get(path, { ...browser(n), ...(range ? { range } : {}) });
   const path = `/cases/${id}/media/${video.id}`;
 
-  expect(await (await get(path)).text()).toBe("0123456789");
-  const part = await get(path, "bytes=2-4");
+  expect(await (await ask(path)).text()).toBe("0123456789");
+  const part = await ask(path, "bytes=2-4");
   expect([part.status, part.headers.get("content-range"), await part.text()]).toEqual([
     206,
     "bytes 2-4/10",
     "234",
   ]);
-  expect(await (await get(path, "bytes=7-")).text()).toBe("789");
-  expect((await get(path, "bytes=90-")).status).toBe(416);
+  expect(await (await ask(path, "bytes=7-")).text()).toBe("789");
+  expect((await ask(path, "bytes=90-")).status).toBe(416);
 
-  const other = await submit("https://parcel-redelivery.top/pay");
-  expect((await get(`/cases/${other.id}/media/${video.id}`)).status).toBe(404);
-  expect((await get(`/cases/${id}/media/${words.id}`)).status).toBe(404);
+  const other = await submit("https://parcel-redelivery.top/pay", 2);
+  expect((await ask(`/cases/${other.id}/media/${video.id}`, undefined, 2)).status).toBe(404);
+  expect((await ask(`/cases/${id}/media/${words.id}`)).status).toBe(404);
 });
 
 test("a picture is passed on without the notes a camera puts in it", async () => {
@@ -182,11 +192,6 @@ test("a picture is passed on without the notes a camera puts in it", async () =>
   expect(pictures).toHaveLength(1);
 });
 
-/** A browser that has been here before, at a home address of its own. */
-const browser = (n: number, address = `203.0.113.${n}`) => ({
-  cookie: `visitor=${String(n).padStart(43, "x")}`,
-  "fly-client-ip": address,
-});
 const visit = async (n: number, more: { url?: string; address?: string } = {}) =>
   await post(
     "/cases",
@@ -241,7 +246,7 @@ test("a new browser is known by a random number and nothing about it is written 
   const reply = await post(
     "/cases",
     { text: "https://parcel.top/" },
-    { "fly-client-ip": "203.0.113.9" },
+    { "fly-client-ip": "203.0.113.9", cookie: "" },
   );
   const cookie = reply.headers.get("set-cookie") ?? "";
   expect(cookie).toMatch(/^visitor=[\w-]{43}; .*HttpOnly; SameSite=Lax/);
@@ -260,7 +265,8 @@ test("only the browser that started a visit can list, take or delete it", async 
 
   expect(await list(1)).toMatchObject([{ id, host: "parcel-1.top", status: "running" }]);
   expect(await list(2)).toEqual([]);
-  expect(await (await ask("GET", `/cases/${id}`, 2)).json()).toMatchObject({ mine: false });
+  expect((await ask("GET", `/cases/${id}`, 2)).status).toBe(404);
+  expect((await ask("GET", `/cases/${id}/shared`, 2)).status).toBe(404);
   expect((await ask("GET", `/cases/${id}/download`, 2)).status).toBe(404);
   expect((await ask("DELETE", `/cases/${id}`, 2)).status).toBe(404);
   // A visit that is going on has a Double that still has to be destroyed.
@@ -275,4 +281,61 @@ test("only the browser that started a visit can list, take or delete it", async 
   expect(await list(1)).toHaveLength(1);
   expect((await ask("DELETE", `/cases/${id}`, 1)).status).toBe(204);
   expect((await ask("GET", `/cases/${id}`, 1)).status).toBe(404);
+});
+
+test("a share link shows the film without the way there, until it is switched off", async () => {
+  const { id } = (await (await visit(1)).json()) as CaseView;
+  const run = store.startRun(id, { name: "d", templateVersion: "v", persona: null });
+  const step = store.addStep({
+    runId: run.id,
+    at: 5,
+    note: "Followed parcel-1.top/pay",
+    action: "click",
+    pageUrl: "https://parcel-1.top/pay?to=ada",
+    pageTitle: "Pay at www.parcel-1.top",
+    requested: ["card_number"],
+    handedOver: ["card_number"],
+    speaksToAi: false,
+    blockedBy: null,
+    target: { label: "HTTPS://PARCEL-1.TOP", box: null, typed: "4111111111111111" },
+  });
+  const picture = store.addEvidence({
+    runId: run.id,
+    stepId: step.id,
+    kind: "screenshot",
+    at: 5,
+    mediaType: "image/jpeg",
+    ...(await files.put(Buffer.from("a picture"))),
+  });
+  const share = (days: number, n = 1) => post(`/cases/${id}/share`, { days }, browser(n));
+  expect((await share(7)).status).toBe(409);
+  store.saveVerdict({
+    caseId: id,
+    outcome: "scam",
+    headline: "parcel-1.top was after your card.",
+    claims: [{ text: "It’s at parcel-1.top, not royalmail.com.", evidence: [step.id] }],
+    turningPoint: step.id,
+  });
+  expect((await share(7, 2)).status).toBe(404);
+  expect((await share(365)).status).toBe(400);
+
+  const made = Share.parse(await (await share(7)).json());
+  const stranger = browser(2);
+  const seen = await (await get(`/shared/${made.id}`, stranger)).text();
+  expect(SharedVisit.parse(JSON.parse(seen)).address).toBe("par•••.top");
+  expect(seen).not.toMatch(/parcel-1|royalmail|Pay now|case_/i);
+  const media = `/shared/${made.id}/media/${picture.id}`;
+  const shown = await get(media, stranger);
+  expect([await shown.text(), shown.headers.get("cache-control")]).toEqual([
+    "a picture",
+    "no-store",
+  ]);
+
+  // A new link replaces the old one, and switching it off stops the pictures too.
+  const next = Share.parse(await (await share(1)).json());
+  expect((await get(media, stranger)).status).toBe(404);
+  expect((await get(`/shared/${next.id}`, stranger)).status).toBe(200);
+  await api.request(`/cases/${id}/share`, { method: "DELETE", headers: browser(1) });
+  expect((await get(`/shared/${next.id}`, stranger)).status).toBe(404);
+  expect((await get(`/shared/${next.id}/media/${picture.id}`, stranger)).status).toBe(404);
 });

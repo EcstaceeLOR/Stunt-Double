@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CaseStatus } from "./lifecycle.ts";
 import { LinkCheck } from "./link.ts";
 import { Case, Evidence, Run, Signal, Step, Verdict } from "./model.ts";
+import { SHARE_DAYS } from "./outside.ts";
 
 /** The short life of a Double, in order. */
 export const Stage = z.enum(["copying", "waking", "visiting", "saving", "destroying", "destroyed"]);
@@ -18,6 +19,24 @@ export const RunView = Run.omit({ caseId: true, doubleName: true }).extend({
 });
 export type RunView = z.infer<typeof RunView>;
 
+export const Share = z.object({
+  id: z.string().regex(/^[\w-]{22}$/),
+  expiresAt: z.number().int().positive(),
+});
+export type Share = z.infer<typeof Share>;
+
+/** What a visit looks like to someone else. The address is blurred, and nothing leads there. */
+export const SharedVisit = Case.pick({ createdAt: true }).extend({
+  address: z.string(),
+  practice: z.boolean(),
+  runs: z.array(RunView.extend({ steps: z.array(Step.omit({ runId: true, pageUrl: true })) })),
+  signals: z.array(Signal.omit({ caseId: true })),
+  verdict: Verdict.omit({ caseId: true }).nullable(),
+});
+export type SharedVisit = z.infer<typeof SharedVisit>;
+
+export const NewShare = z.strictObject({ days: z.literal(SHARE_DAYS) });
+
 /**
  * Everything a page needs to show a case. The live page gets a whole one after every change, so
  * someone who comes back later sees the same thing as someone who never left.
@@ -30,8 +49,8 @@ export const CaseView = Case.omit({ message: true }).extend({
   runs: z.array(RunView),
   signals: z.array(Signal.omit({ caseId: true })),
   verdict: Verdict.omit({ caseId: true }).nullable(),
-  /** Whether the browser that asks is the one that started it. */
-  mine: z.boolean(),
+  /** The link that shows it to others, while there is one. */
+  share: Share.nullable(),
 });
 export type CaseView = z.infer<typeof CaseView>;
 

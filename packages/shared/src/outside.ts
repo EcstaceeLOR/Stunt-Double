@@ -26,7 +26,7 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
   {
     name: "The site behind the link",
     reachedAt: [],
-    gets: "The whole link, and the made-up details of the Double. Never your internet address.",
+    gets: "The link and the made-up details of the Double. If the link has your name, email address or phone number in it, we swap those for made-up ones. Your internet address never gets there.",
     why: "The Double has to open it to see what it does. If a link was made just for you, its sender can tell that someone opened it.",
   },
   {
@@ -39,3 +39,6 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
 
 /** How long a visit is kept, unless whoever runs the server chose otherwise. */
 export const KEEP_DAYS = 30;
+
+/** How many days a share link can work for. */
+export const SHARE_DAYS = [1, 7, 30] as const;

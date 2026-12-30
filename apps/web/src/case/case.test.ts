@@ -59,6 +59,22 @@ test("a pasted message becomes a visit, a verdict and a film", async () => {
   await page.getByLabel("Where do you live?").selectOption({ label: "Nigeria" });
   await page.getByRole("link", { name: "Call +234 916 834 3711" }).waitFor();
 
+  // Others can be warned. They get the film, without a way to get there, until it is switched off.
+  await page.getByRole("link", { name: "Warn others" }).click();
+  await page.getByText("This is what others will see.").waitFor();
+  await page.getByRole("button", { name: "Make a link" }).click();
+  const link = await page.getByLabel("Link to share").inputValue();
+  const stranger = await site.open();
+  await stranger.page.goto(link);
+  await stranger.page.getByRole("heading", { name: "This is a scam." }).waitFor();
+  await stranger.page.getByRole("button", { name: "Play the film" }).waitFor();
+  expect(await stranger.page.getByRole("button", { name: "Delete this visit" }).count()).toBe(0);
+  await page.getByRole("button", { name: "Switch it off" }).click();
+  await page.getByText("It stopped working for everyone.").waitFor();
+  await stranger.page.reload();
+  await stranger.page.getByText("This link doesn’t work any more.").waitFor();
+  await page.goBack();
+
   // It hangs on the wall of past visits until it is deleted.
   await page.getByRole("link", { name: "Your visits" }).click();
   await page.getByRole("link", { name: "This is a scam" }).click();

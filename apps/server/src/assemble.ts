@@ -11,6 +11,7 @@ import { CaseFeed } from "./runs/case-feed.ts";
 import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
 import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
 import { recoverInterrupted, sweepStrays } from "./runs/strays.ts";
+import { ShareStore } from "./sharing/share-store.ts";
 import { CaseStore } from "./store/case-store.ts";
 import { openDatabase } from "./store/database.ts";
 import { EvidenceFiles } from "./store/evidence-files.ts";
@@ -57,6 +58,7 @@ export function assemble(parts: Parts): StuntDouble {
   const feed = new CaseFeed();
   const { changed } = feed;
 
+  const shares = new ShareStore(db);
   const modelCalls = new ModelCallStore(db);
   const gate = new Gate({
     store,
@@ -96,7 +98,7 @@ export function assemble(parts: Parts): StuntDouble {
   return {
     app: createApp({
       ...parts,
-      api: createApi({ ...parts, store, files, queue, feed, gate, keepDays }),
+      api: createApi({ ...parts, store, files, queue, feed, gate, keepDays, shares }),
     }),
     modelCalls,
     gate,

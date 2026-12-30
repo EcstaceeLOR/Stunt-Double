@@ -23,8 +23,9 @@ export function Privacy({ show, onShow }: PageProps) {
             it is deleted after {KEEP_DAYS} days, or as soon as you delete it yourself.
           </p>
           <p>
-            Anyone you give the address of a visit to can open it. They see the film, but not the
-            message you pasted.
+            Only your browser can open them. If you make a link to warn others, they see the film
+            and the verdict. They never see your message, and the address is blurred. You can switch
+            the link off whenever you like.
           </p>
           <p>
             <Go to="/visits">See, download or delete your visits</Go>

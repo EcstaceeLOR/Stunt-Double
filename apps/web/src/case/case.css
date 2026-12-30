@@ -398,11 +398,10 @@
   padding: clamp(44px, 7vh, 76px) var(--edge) clamp(56px, 9vh, 96px);
   background: linear-gradient(var(--ground), var(--field) 40px);
   color: var(--on-field);
-}
-.reasons .go {
-  background: var(--red);
-  box-shadow: 0 6px 0 #7d0615;
-  color: #fff;
+  /* The sky may have turned red, but down here the button stays the red one. */
+  --go: var(--red);
+  --go-dark: #7d0615;
+  --on-go: #fff;
 }
 .reasons h2 {
   margin: 0;

@@ -1,4 +1,4 @@
-import type { CaseView, MyVisits } from "@stunt-double/shared";
+import type { CaseView, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
 
 export type Sent =
   | { to: "case"; id: string }
@@ -55,14 +55,22 @@ export async function readScreenshot(jpeg: Blob): Promise<{ text: string } | { p
   }
 }
 
-export async function myVisits(): Promise<MyVisits | null> {
-  const reply = await fetch("/api/visits").catch(() => null);
-  return reply?.ok ? ((await reply.json()) as MyVisits) : null;
-}
+const get = async <T>(path: string): Promise<T | null> => {
+  const reply = await fetch(`/api${path}`).catch(() => null);
+  return reply?.ok ? ((await reply.json()) as T) : null;
+};
+export const getCase = (id: string) => get<CaseView>(`/cases/${id}`);
+export const sharedVisit = (from: string) => get<SharedVisit>(from);
+export const myVisits = () => get<MyVisits>("/visits");
 
+export async function makeShare(id: string, days: number): Promise<Share | null> {
+  const reply = await post(`/cases/${id}/share`, { days }).catch(() => null);
+  return reply?.ok ? ((await reply.json()) as Share) : null;
+}
 const remove = async (path: string): Promise<boolean> =>
   (await fetch(`/api${path}`, { method: "DELETE" }).catch(() => null))?.ok ?? false;
 export const deleteVisit = (id: string): Promise<boolean> => remove(`/cases/${id}`);
+export const stopShare = (id: string): Promise<boolean> => remove(`/cases/${id}/share`);
 export const deleteVisits = (): Promise<boolean> => remove("/visits");
 
 export const act = (id: string, what: "confirm" | "cancel"): Promise<unknown> =>

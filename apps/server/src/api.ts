@@ -1,13 +1,14 @@
-import { open } from "node:fs/promises";
 import { Readable } from "node:stream";
 import {
   type Case,
   CaseId,
   CaseView,
+  type Evidence,
   EvidenceId,
   isFinal,
   MyVisits,
   NewCase,
+  NewShare,
   RunView,
   type PastVisit,
 } from "@stunt-double/shared";
@@ -23,6 +24,9 @@ import { forget } from "./privacy/forget.ts";
 import { zip, type ZipEntry } from "./privacy/zip.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
+import { sendMedia } from "./sharing/media.ts";
+import { sharedVisit } from "./sharing/redact.ts";
+import type { ShareStore } from "./sharing/share-store.ts";
 import type { EvidenceFiles } from "./store/evidence-files.ts";
 import { type CaseStore, IllegalMoveError, NotFoundError } from "./store/case-store.ts";
 
@@ -33,21 +37,23 @@ export interface ApiOptions {
   feed: CaseFeed;
   gate: Gate;
   keepDays: number;
+  shares: ShareStore;
   log: Log;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (jpeg: Uint8Array) => Promise<string>;
 }
 
+const DAY_MS = 24 * 60 * 60_000;
 /** Often enough that no proxy on the way thinks the connection has died. */
 const HEARTBEAT_MS = 15_000;
 /** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
 const SHOWN = new Set(["screenshot", "video"]);
 
 export function createApi(options: ApiOptions): Hono {
-  const { store, files, queue, feed, gate, keepDays, log, readPicture } = options;
+  const { store, files, queue, feed, gate, keepDays, shares, log, readPicture } = options;
   const api = new Hono();
 
-  const view = (id: CaseId, c: Context): CaseView => {
+  const view = (id: CaseId): CaseView => {
     const found = store.getCase(id);
     return CaseView.parse({
       ...found,
@@ -63,12 +69,14 @@ export function createApi(options: ApiOptions): Hono {
       ),
       signals: store.signals(id),
       verdict: store.verdict(id),
-      mine: store.isBy(id, knownVisitor(c)),
+      share: shares.of(id),
     });
   };
+  /** A visit belongs to the browser that started it. To any other, it does not exist. */
   const idIn = (c: Context): CaseId => {
     const id = CaseId.safeParse(c.req.param("id"));
-    if (!id.success) throw new NotFoundError("No such case");
+    if (!id.success || !store.isBy(id.data, knownVisitor(c)))
+      throw new NotFoundError("No such case");
     return id.data;
   };
 
@@ -130,29 +138,22 @@ export function createApi(options: ApiOptions): Hono {
     store.moveCase(id, "checking");
     store.moveCase(id, link.decision === "ask" ? "awaiting_confirmation" : "queued");
     queue.start();
-    // The cookie is only on its way out now, so the case would not know its owner yet.
-    return c.json({ ...view(id, c), mine: true }, 201);
+    return c.json(view(id), 201);
   });
 
-  api.get("/cases/:id", (c) => c.json(view(idIn(c), c)));
+  api.get("/cases/:id", (c) => c.json(view(idIn(c))));
 
-  /** Only the browser that started a visit may take it away or delete it. */
-  const ownIn = (c: Context): CaseId => {
-    const id = idIn(c);
-    if (!store.isBy(id, knownVisitor(c))) throw new NotFoundError("No such case");
-    return id;
-  };
   const mine = (c: Context) => {
     const visitor = knownVisitor(c);
     return visitor ? store.casesOf(visitor) : [];
   };
 
   api.delete("/cases/:id", async (c) =>
-    (await forget({ store, files }, ownIn(c)))
+    (await forget({ store, files }, idIn(c)))
       ? c.body(null, 204)
       : c.json({ error: "still_going", message: "Call the visit off first." }, 409),
   );
-  api.get("/cases/:id/download", (c) => sendAway(c, [store.getCase(ownIn(c))], options));
+  api.get("/cases/:id/download", (c) => sendAway(c, [store.getCase(idIn(c))], options));
 
   api.get("/visits", (c) =>
     c.json(MyVisits.parse({ keepDays, visits: mine(c).map((found) => summary(found, store)) })),
@@ -163,31 +164,49 @@ export function createApi(options: ApiOptions): Hono {
     return c.body(null, 204);
   });
 
-  /** Pictures and videos. Phones only play a video that can be asked for in parts. */
-  api.get("/cases/:id/media/:media", async (c) => {
-    const caseId = idIn(c);
+  const mediaIn = (c: Context, caseId: CaseId): Evidence => {
     const id = EvidenceId.safeParse(c.req.param("media"));
     if (!id.success) throw new NotFoundError("No such evidence");
     const item = store.getEvidence(id.data);
     if (!SHOWN.has(item.kind) || store.getRun(item.runId).caseId !== caseId)
       throw new NotFoundError("No such evidence");
+    return item;
+  };
 
-    const part = readRange(c.req.header("range"), item.bytes);
-    if (part === "outside") return c.body(null, 416, { "content-range": `bytes */${item.bytes}` });
-    const { start, end } = part ?? { start: 0, end: item.bytes - 1 };
-    const file = await open(files.path(item.sha256));
-    return c.body(
-      Readable.toWeb(file.createReadStream({ start, end })) as ReadableStream,
-      part ? 206 : 200,
-      {
-        "content-type": item.mediaType,
-        "content-length": String(end - start + 1),
-        "accept-ranges": "bytes",
-        // It is named after its content, so it can never change.
-        "cache-control": "private, max-age=86400, immutable",
-        ...(part ? { "content-range": `bytes ${start}-${end}/${item.bytes}` } : {}),
-      },
+  /** Exactly what others would see, so its owner can look before there is a link. */
+  api.get("/cases/:id/shared", (c) => c.json(sharedVisit(view(idIn(c)))));
+  api.post("/cases/:id/share", async (c) => {
+    const id = idIn(c);
+    const input = NewShare.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "invalid_request" }, 400);
+    if (!store.verdict(id)) return c.json({ error: "no_verdict" }, 409);
+    // The visit itself may be deleted before that, and then the link has nothing left to show.
+    const until = Math.min(
+      Date.now() + input.data.days * DAY_MS,
+      store.getCase(id).updatedAt + keepDays * DAY_MS,
     );
+    return c.json(shares.make(id, until), 201);
+  });
+  api.delete("/cases/:id/share", (c) => {
+    shares.stop(idIn(c));
+    return c.body(null, 204);
+  });
+
+  const sharedIn = (c: Context): CaseId => {
+    const id = shares.caseOf(c.req.param("share") ?? "");
+    if (!id) throw new NotFoundError("No such link");
+    return id;
+  };
+  api.get("/shared/:share", (c) => c.json(sharedVisit(view(sharedIn(c)))));
+  /** Asked for again every time, so that nothing is left once a link is switched off. */
+  api.get("/shared/:share/media/:media", (c) =>
+    sendMedia(c, files, mediaIn(c, sharedIn(c)), "no-store"),
+  );
+
+  api.get("/cases/:id/media/:media", async (c) => {
+    const item = mediaIn(c, idIn(c));
+    // It is named after its content, so it can never change.
+    return sendMedia(c, files, item, "private, max-age=86400, immutable");
   });
 
   /** The person agrees that opening the link could do something by itself. */
@@ -195,18 +214,18 @@ export function createApi(options: ApiOptions): Hono {
     const id = idIn(c);
     if (store.getCase(id).status === "awaiting_confirmation") store.moveCase(id, "queued");
     queue.start();
-    return c.json(view(id, c));
+    return c.json(view(id));
   });
 
   api.post("/cases/:id/cancel", (c) => {
     const id = idIn(c);
     queue.cancel(id);
-    return c.json(view(id, c));
+    return c.json(view(id));
   });
 
   api.get("/cases/:id/live", (c) => {
     const id = idIn(c);
-    view(id, c);
+    view(id);
     return streamSSE(c, async (stream) => {
       let news = true;
       let wake: () => void = () => undefined;
@@ -221,7 +240,7 @@ export function createApi(options: ApiOptions): Hono {
       while (!stream.aborted) {
         if (news) {
           news = false;
-          const now = view(id, c);
+          const now = view(id);
           await stream.writeSSE({ data: JSON.stringify(now) });
           if (isFinal(now.status)) break;
           continue;
@@ -300,16 +319,4 @@ function sendAway(c: Context, cases: Case[], { store, files, log }: ApiOptions):
     "content-type": "application/zip",
     "content-disposition": 'attachment; filename="stunt-double-visits.zip"',
   });
-}
-
-/** Reads a header such as `bytes=0-1023`. Asking for several parts at once gets the whole file. */
-function readRange(
-  header: string | undefined,
-  size: number,
-): { start: number; end: number } | "outside" | null {
-  const [, from = "", to = ""] = /^bytes=(\d*)-(\d*)$/.exec(header ?? "") ?? [];
-  if (!from && !to) return null;
-  const start = from ? Number(from) : Math.max(0, size - Number(to));
-  const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
-  return start > end ? "outside" : { start, end };
 }

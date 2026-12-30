@@ -68,7 +68,7 @@ class Person {
   constructor(name: string) {
     this.name = name;
     const email = `${name.toLowerCase()}@example.com`;
-    this.cookie = accounts.enter({ id: `user_${name}`, email, session: null }, null);
+    this.cookie = accounts.enter({ id: `user_${name}`, email, session: null }, []);
     this.account = accounts.of(this.cookie)?.id ?? "";
   }
   ask(method: string, path: string, body?: object): Promise<Response> {

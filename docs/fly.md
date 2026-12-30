@@ -48,6 +48,18 @@ People sign in on a page of [WorkOS](https://workos.com), with an emailed code, 
 
 The client ID is not a secret. Home needs none, because every sign-in carries a proof of its own (PKCE).
 
+## Let people forward emails
+
+This is optional too. With it, people forward a suspicious email and get the verdict and the film back. It uses [AgentMail](https://agentmail.to), whose free plan has 3 mailboxes and 100 emails a day.
+
+1. Create an account at AgentMail and an API key.
+2. Add the **AgentMail** connector in the Sprites dashboard with that key. Turn off "Allow all sprites" and allow the label `stunt-double-home`.
+3. Run `npm run fly:home`.
+
+Home makes its mailbox by itself, and the address shows up under "On your phone". A new email wakes Home right away once the site is open to everyone. Until then, Home looks for emails every hour.
+
+Only people whose mail service proves who they are get an answer. Emails that a machine sent or passed on are thrown away.
+
 ## Update it, and go back
 
 ```sh

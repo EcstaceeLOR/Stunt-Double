@@ -60,6 +60,7 @@ The page's words reach Claude, so they are treated as something to look at and n
 - With an account, visits belong to the account. Nobody else can open them, signed in or not: [nobody opens a visit of another account, or of a browser that isn’t signed in](../apps/server/src/accounts/accounts.test.ts).
 - People in a circle see what somebody chose to show, blurred like a share link, and nothing else: [a member sees only what others chose to share](../apps/server/src/circles/circles.test.ts), [nothing in a circle exists for somebody who isn’t in it](../apps/server/src/circles/circles.test.ts).
 - Showing scams to a circle by itself is off until the person whose visits they are switches it on: [alerts are off until the person being protected agrees, and nobody else can agree for them](../apps/server/src/circles/circles.test.ts).
+- Forwarding an email leaves no address behind, and only its sender can have the visit deleted: [its sender’s address isn’t kept, and the visit moves into their account](../apps/server/src/mail/mailroom.test.ts), [forwarded messages follow the same deletion rules as other cases](../apps/server/src/mail/mailroom.test.ts).
 - Signing out ends the session on Home, so a stolen cookie stops working too: [signing out ends the session on the server, also for a copy of the cookie](../apps/server/src/accounts/accounts.test.ts).
 - Nobody can sign you in to an account of theirs by sending you a link: [a sign-in that this browser didn’t start, or that went wrong, signs nobody in](../apps/server/src/accounts/accounts.test.ts).
 - We never see a password, and need no secret for signing people in: [WorkOS is asked with a proof instead of a secret](../apps/server/src/accounts/accounts.test.ts).
@@ -71,6 +72,8 @@ The page's words reach Claude, so they are treated as something to look at and n
 - One switch stops everything: [the owner can stop everything](../apps/server/src/api.test.ts).
 - Home itself never opens a link, follows its redirects or loads anything from it. It asks public registers about the name, and connects to the site once to read its certificate, without asking for a page: [redirects are followed on paper, however deeply they are wrapped](../apps/server/src/links/check-link.test.ts).
 - The pages of Stunt Double run only their own scripts: [pages may run only our own scripts and may not be framed by another site](../apps/server/src/app.test.ts).
+- Nobody can make us write to somebody else, or to the scammer. An answer only goes to a sender whose mail service vouches for them: [an answer goes to a sender who is proven, and to nobody else](../apps/server/src/mail/reading.test.ts), [forged senders cannot trigger replies to someone else](../apps/server/src/mail/mailroom.test.ts).
+- An email built to keep us busy doesn't: [a huge or broken email doesn’t hold anything up](../apps/server/src/mail/reading.test.ts).
 - A browser's address for notifications has to belong to a maker of browsers, so nobody can make Home call something else: [we only ever call the makers of browsers](../apps/server/src/notices/notices.test.ts).
 
 ## Home's own keys
@@ -91,6 +94,7 @@ Somebody who takes over Home gets all of it: the visits that are kept, and the u
 - **Fly runs everything.** Whoever controls the Fly account controls Home and every visit on it.
 - **The shared computer.** Anyone who uses the same browser sees the visits made in it, unless you sign out.
 - **People you trust.** Somebody in your circle can take a picture of what you show them. Whoever gets an invitation link can join until it is switched off, so everybody in the circle sees who is there.
+- **AgentMail.** It decides whether a sender is who they say, and it could read what people forward until we delete it there.
 - **WorkOS.** Whoever controls the WorkOS account of this site could sign in as anybody.
 - **One maintainer.** Nobody outside has tested this yet.
 
@@ -98,4 +102,4 @@ Somebody who takes over Home gets all of it: the visits that are kept, and the u
 
 Whenever the network rules, the tokens or the services outside change. A test keeps a code of all three and fails when they no longer match the one below. Read this page again, change what is no longer true, and put in the new code that the test prints.
 
-Reviewed for: `d797cc49e1c0`
+Reviewed for: `801864f6b4cb`

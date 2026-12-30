@@ -36,9 +36,17 @@ const unpack = (text: string | undefined): unknown => {
   }
 };
 
+export interface SignInPagesOptions {
+  accounts: Accounts;
+  signIn: SignIn;
+  log: Log;
+  /** Who else somebody was to us before they had an account. */
+  before?: (email: string) => string[];
+}
+
 /** The two addresses a browser passes through to sign in. */
-export function signInPages(options: { accounts: Accounts; signIn: SignIn; log: Log }): Hono {
-  const { accounts, signIn, log } = options;
+export function signInPages(options: SignInPagesOptions): Hono {
+  const { accounts, signIn, log, before = () => [] } = options;
   const pages = new Hono();
 
   pages.get("/sign-in", (c) => {
@@ -60,7 +68,11 @@ export function signInPages(options: { accounts: Accounts; signIn: SignIn; log: 
       return c.redirect("/visits?sign-in=failed");
     try {
       const person = await signIn.finish(code, attempt.data.verifier);
-      const session = accounts.enter(person, knownVisitor(c));
+      const browser = knownVisitor(c);
+      const session = accounts.enter(person, [
+        ...before(person.email),
+        ...(browser ? [browser] : []),
+      ]);
       setCookie(c, SESSION, session, cookie(c, SESSION_DAYS * 24 * 60 * 60));
       // Its visits are in the account now. After signing out, this browser is a new one.
       forgetBrowser(c);

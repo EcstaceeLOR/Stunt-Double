@@ -210,7 +210,7 @@ test("a session ends by itself, and its cookie is only stored as a code", () => 
   let now = 1_000_000;
   const db = openDatabase(":memory:");
   const accounts = new Accounts(db, () => now);
-  const cookie = accounts.enter({ id: "user_1", email: "ada@example.com", session: null }, null);
+  const cookie = accounts.enter({ id: "user_1", email: "ada@example.com", session: null }, []);
   expect(accounts.of(cookie)?.email).toBe("ada@example.com");
   expect(JSON.stringify(db.prepare("SELECT * FROM sessions").all())).not.toContain(cookie);
   now += SESSION_DAYS * 24 * 60 * 60_000;

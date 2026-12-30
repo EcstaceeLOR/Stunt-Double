@@ -112,6 +112,13 @@ export async function setUpHome(setup: HomeSetup): Promise<number> {
     }
   }
 
+  if (connectors.some(({ provider }) => /agentmail/i.test(provider))) {
+    if (!same(await api.automation(HOME.name, HOURLY), LOOK_FOR_MAIL)) {
+      await api.setAutomation(HOME.name, HOURLY, LOOK_FOR_MAIL);
+      changed("made Home look for emails every hour");
+    }
+  }
+
   if (open && sprite.url_settings?.auth !== "public") {
     await api.openToEveryone(HOME.name);
     changed("opened the site to everyone");
@@ -140,6 +147,18 @@ function webService(release: string, url: string, settings: Record<string, strin
     restart: "always",
   };
 }
+
+const HOURLY = "hourly-mail";
+/** A new email knocks by itself. This is for when that knock was missed, and nobody is around. */
+const LOOK_FOR_MAIL: Automation = {
+  when: { type: "cron", expression: "7 * * * *", timezone: "UTC" },
+  action: {
+    type: "exec",
+    argv: ["/bin/sh", "-c", `curl -fsS -m 20 -X POST http://127.0.0.1:${PORT}/api/mail`],
+    after: "none",
+    timeout: 60,
+  },
+};
 
 const NIGHTLY = "nightly-backup";
 

@@ -55,6 +55,19 @@ test("only Home may call the browser on a Double", async () => {
   });
 });
 
+test("Home looks for emails every hour, once there is a mailbox", async () => {
+  const hourly = () => fly.stored.get(`/sprites/${HOME.name}/automations/hourly-mail`);
+  await setUp();
+  expect(hourly()).toBeUndefined();
+  fly.connections = [
+    ...fly.connections,
+    { provider: "agentmail", access_policy: { sprite_labels: [HOME.label], allow_all: false } },
+  ];
+  expect(await setUp()).toBe(1);
+  expect(hourly()).toMatchObject({ when: { expression: "7 * * * *" } });
+  expect(await setUp()).toBe(0);
+});
+
 test("no key or token is written to Home", async () => {
   await setUp();
   const written = JSON.stringify([...fly.stored.values(), ...fly.commands]);

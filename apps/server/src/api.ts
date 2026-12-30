@@ -2,14 +2,12 @@ import { Readable } from "node:stream";
 import {
   type Case,
   CaseId,
-  CaseView,
   type Evidence,
   EvidenceId,
   isFinal,
   MyVisits,
   NewCase,
   NewShare,
-  RunView,
   type PastVisit,
   Takedown,
 } from "@stunt-double/shared";
@@ -25,6 +23,7 @@ import { circleApi } from "./circles/api.ts";
 import { CircleError, type Circles } from "./circles/circles.ts";
 import { knownVisitor, type Visitor, visitorOf } from "./limits/visitor.ts";
 import type { Log } from "./log.ts";
+import type { Mailroom } from "./mail/mailroom.ts";
 import type { Notices } from "./notices/notices.ts";
 import { isPushService } from "./notices/push.ts";
 import { onlyThePicture } from "./pictures/read-picture.ts";
@@ -33,6 +32,7 @@ import { zip, type ZipEntry } from "./privacy/zip.ts";
 import type { CaseFeed } from "./runs/case-feed.ts";
 import { type FindContacts, findContacts } from "./takedown/contacts.ts";
 import { writeReport } from "./takedown/report.ts";
+import { viewOf } from "./runs/case-view.ts";
 import type { RunQueue } from "./runs/run-queue.ts";
 import { mainRun } from "./signals/main-run.ts";
 import { sendMedia } from "./sharing/media.ts";
@@ -60,8 +60,10 @@ export interface ApiOptions {
   signingIn?: Omit<AccountApiOptions, "forgetAll">;
   /** People who show each other their visits. That takes accounts. */
   circles?: Circles;
+  /** Takes in emails that people forward. */
+  mailroom?: Mailroom;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
-  readPicture?: (jpeg: Uint8Array) => Promise<string>;
+  readPicture?: (picture: Uint8Array) => Promise<string>;
 }
 
 /** Only the makers of browsers, so nobody can have us call something of their own. */
@@ -72,14 +74,13 @@ const AskForNotice = z.strictObject({
 const DAY_MS = 24 * 60 * 60_000;
 /** Often enough that no proxy on the way thinks the connection has died. */
 const HEARTBEAT_MS = 15_000;
-/** The evidence a browser may ask for. The page's own words are only ever shown as part of a case. */
-const FILMED = new Set(["screenshot", "video"]);
+/** The evidence a browser may ask for. */
 const SHOWN = new Set(["screenshot", "video", "voice"]);
 
 export function createApi(options: ApiOptions): Hono {
   const { store, files, queue, feed, gate, keepDays, shares, log, notices, readPicture, voices } =
     options;
-  const { contactsOf = findContacts(), signingIn, circles } = options;
+  const { contactsOf = findContacts(), signingIn, circles, mailroom } = options;
   const api = new Hono();
 
   const account = (c: Context): Account | null =>
@@ -93,30 +94,7 @@ export function createApi(options: ApiOptions): Hono {
       : { ...browser, guest: signingIn !== undefined };
   };
 
-  const view = (id: CaseId): CaseView => {
-    const found = store.getCase(id);
-    const verdict = store.verdict(id);
-    // The pages show the last one: whatever is going on now, and afterwards the one that counted.
-    const all = store.runs(id);
-    const main = verdict ? mainRun(store, all) : undefined;
-    const runs = main ? [...all.filter((run) => run !== main), main] : all;
-    return CaseView.parse({
-      ...found,
-      link: checkLink(found.url),
-      ahead: queue.ahead(id),
-      runs: runs.map((run) =>
-        RunView.parse({
-          ...run,
-          stages: store.stages(run.id),
-          steps: store.steps(run.id),
-          media: store.evidence(run.id).filter(({ kind }) => FILMED.has(kind)),
-        }),
-      ),
-      signals: store.signals(id),
-      verdict,
-      share: shares.of(id),
-    });
-  };
+  const view = viewOf(options);
   /** A visit belongs to the browser or account that started it. To any other, it does not exist. */
   const idIn = (c: Context, wanted = c.req.param("id")): CaseId => {
     const id = CaseId.safeParse(wanted);
@@ -222,6 +200,13 @@ export function createApi(options: ApiOptions): Hono {
         })
       : new Hono().get("/", (c) => c.json({ signIn: false, email: null })),
   );
+
+  api.get("/mail", (c) => c.json({ address: mailroom?.address ?? null }));
+  /** Only a knock on the door. Whoever it is, we go and look for ourselves. */
+  api.post("/mail", (c) => {
+    void mailroom?.check();
+    return c.body(null, 204);
+  });
 
   api.get("/notices/key", (c) =>
     notices ? c.text(notices.publicKey) : c.json({ error: "not_found" }, 404),

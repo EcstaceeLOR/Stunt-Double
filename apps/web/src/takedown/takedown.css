@@ -30,6 +30,8 @@
 .paper textarea {
   display: block;
   width: 100%;
+  /* Never taller than the screen, also in large letters. */
+  max-height: 62vh;
   margin: 14px 0;
   padding: 14px 16px;
   resize: vertical;

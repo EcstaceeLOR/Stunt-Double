@@ -10,6 +10,8 @@ import { build } from "vite";
 import { LocalDoubles } from "../../../scripts/practice/local-doubles.ts";
 import { simpleVisitor } from "../../server/src/agent/habits.ts";
 import { assemble, type Parts } from "../../server/src/assemble.ts";
+import { openBox } from "../../server/src/proof/box.ts";
+import { PretendBox } from "../../server/src/proof/pretend-box.ts";
 import { plainVerdict } from "../../server/src/verdict/rules.ts";
 
 /** A QR code for https://parcel-fee.example.com/ */
@@ -75,6 +77,7 @@ export async function openSite(parts: Partial<Parts> = {}): Promise<Site> {
   });
   const doubles = new LocalDoubles();
   const quiet = () => undefined;
+  const box = openBox("https://gateway.example/box", new PretendBox().send);
   const stuntDouble = assemble({
     dataDir: join(folder, "data"),
     webDir,
@@ -89,6 +92,7 @@ export async function openSite(parts: Partial<Parts> = {}): Promise<Site> {
     decideFor: () => simpleVisitor(),
     judge: (facts) => Promise.resolve(plainVerdict(facts)),
     lookUp: () => Promise.resolve([]),
+    findBox: () => Promise.resolve(box),
     ...parts,
   });
   const server = serve({ fetch: stuntDouble.app.fetch, hostname: "127.0.0.1", port: 0 });

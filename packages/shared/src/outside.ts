@@ -42,6 +42,12 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     why: "It finds scams that work the same way. Deleting a visit deletes its numbers too.",
   },
   {
+    name: "Box",
+    reachedAt: ["Box"],
+    gets: "The evidence file and the film of a scam, if you ask for them. They have the address, the pictures and the made-up details in them, and not your message.",
+    why: "It gives you a link that a bank or the police can open without an account. Deleting the visit deletes them there too.",
+  },
+  {
     name: "WorkOS",
     reachedAt: ["api.workos.com"],
     gets: "Your email address and when you signed in, if you sign in. Never anything about your visits.",

@@ -36,6 +36,15 @@ A film gets its voice the first time someone opens it with the sound on. The cli
 
 When Home starts, it checks its connections and logs what is missing: `fly sprites services logs -s stunt-double http`.
 
+## Give people an evidence file
+
+This is optional. With it, a person whose link was a scam can have a PDF with every step made, for their bank or the police. It goes into a folder at [Box](https://www.box.com) together with the film, and they get a link that opens without an account.
+
+1. Make a [free developer account](https://developer.box.com/platform/free-developer-plan) at Box.
+2. Add the **Box** connector in the Sprites dashboard and approve the access. Turn off "Allow all sprites" and allow the label `stunt-double-home`.
+
+Home finds it within ten minutes and makes a folder called "Stunt Double evidence". Nothing goes there unless somebody asks for it. The folder of a visit is deleted there when the visit is deleted, when its person takes it back, or after 30 days. The PDF is always in English.
+
 ## Let people sign in
 
 This is optional. Without it, visits belong to the browser that made them, and nobody misses anything else. With it, people find their visits on every device, and a guest gets 10 visits a day instead of 25.

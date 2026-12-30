@@ -9,14 +9,14 @@ import { personalDetailsIn } from "../links/personal-details.ts";
 type Run = CaseView["runs"][number];
 
 /** An address without anything that could say who it was sent to. */
-function clean(address: string): string {
+export function clean(address: string): string {
   const url = new URL(address);
   const { origin, pathname } = new URL(personalDetailsIn(url).cleaned ?? url);
   return origin + pathname;
 }
 
 /** Abuse desks write addresses like this, so that no mail filter or careless tap gets in the way. */
-const unlink = (text: string): string =>
+export const unlink = (text: string): string =>
   text.replace(SITE_ADDRESS, (address) => {
     const [, scheme = "", host = "", rest = ""] =
       /^([a-z][a-z0-9+.-]*:\/\/)?([^/]*)(.*)$/is.exec(address) ?? [];

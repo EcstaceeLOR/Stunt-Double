@@ -19,6 +19,7 @@ import { Mailroom, type MailroomOptions } from "./mail/mailroom.ts";
 import { Notices } from "./notices/notices.ts";
 import { publicPushKey, pushKey, pushWith, type SendPush } from "./notices/push.ts";
 import { forgetOld } from "./privacy/forget.ts";
+import { Proofs, type ProofsOptions } from "./proof/proofs.ts";
 import { CaseFeed } from "./runs/case-feed.ts";
 import { runCase, type RunCaseOptions } from "./runs/run-case.ts";
 import { RunQueue, type RunQueueOptions } from "./runs/run-queue.ts";
@@ -43,7 +44,8 @@ export interface Parts
     Pick<FingerprintsOptions, "findIndex">,
     Pick<WatchOptions, "passesEndAt" | "tell">,
     Pick<ApiOptions, "readPicture">,
-    Partial<Pick<MailroomOptions, "findPost">> {
+    Partial<Pick<MailroomOptions, "findPost">>,
+    Partial<Pick<ProofsOptions, "findBox">> {
   dataDir: string;
   /** The most the model may cost in a day, in US dollars. */
   dailyBudgetUsd: number;
@@ -91,7 +93,8 @@ export function assemble(parts: Parts): StuntDouble {
   const { site = "https://localhost", push = pushWith(vapid, site) } = parts;
   const notices = new Notices({ db, store, push, publicKey: publicPushKey(vapid), log });
   const circles = parts.signIn && new Circles({ db, push, log });
-  const { findPost, readPicture } = parts;
+  const { findPost, findBox, readPicture } = parts;
+  const proofs = findBox && new Proofs({ db, store, files, log, findBox });
   const followUps =
     findPost && new FollowUps({ db, store, log, findPost, changed: (id) => feed.changed(id) });
   const mailboxFor = (id: CaseId): string | null => followUps?.addressFor(id) ?? null;
@@ -167,7 +170,7 @@ export function assemble(parts: Parts): StuntDouble {
       .catch((error: unknown) => {
         log.warn(`Could not delete old visits: ${String(error)}`);
       })
-      .then(() => prints.sync());
+      .then(() => Promise.all([prints.sync(), proofs?.tidy()]));
   let sweeping: NodeJS.Timeout | undefined;
 
   const accounts = new Accounts(db);
@@ -194,6 +197,7 @@ export function assemble(parts: Parts): StuntDouble {
     notices,
     ...(mailroom ? { mailroom } : {}),
     ...(followUps ? { followUps } : {}),
+    ...(proofs ? { proofs } : {}),
   });
   api.route("/owner", createOwnerApi({ key: ownerKey(join(dataDir, "owner-key")), watch }));
 

@@ -8,6 +8,7 @@ import { goTo } from "../route.ts";
 import { Delete } from "../visits/Delete.tsx";
 import { Afterwards } from "./Afterwards.tsx";
 import { headlineOf, STAGES, stagesDone, type Headline } from "./headline.ts";
+import { ProofFile } from "./ProofFile.tsx";
 import { AlreadyGave, VisitPage, type Look } from "./VisitPage.tsx";
 
 const LOADING: Headline = { title: "Finding your visit.", text: null };
@@ -49,6 +50,9 @@ export function CasePage({ id, ...look }: Look & { id: string }) {
       others={
         <>
           {view && over && <Afterwards view={view} />}
+          {view?.verdict?.outcome === "scam" && (
+            <ProofFile id={id} practice={practiceSite(view.url) !== null} />
+          )}
           {view?.verdict?.outcome === "scam" && (
             <section className="reasons">
               <h2>Stop it for everyone else.</h2>

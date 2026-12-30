@@ -51,7 +51,8 @@ export function createApp({ api, release = "dev", active, webDir }: AppOptions =
     };
     // Pages with an address of their own, so that people can come back to them.
     app.on("GET", ["/", "/privacy", "/settings", "/phone"], (c) => page(c, HOME_PREVIEW));
-    app.on("GET", ["/case/:id", "/case/:id/share", "/visits", "/owner"], (c) => {
+    const own = ["/case/:id", "/case/:id/share", "/case/:id/report", "/visits", "/owner"];
+    app.on("GET", own, (c) => {
       hidden(c);
       return page(c, HOME_PREVIEW);
     });

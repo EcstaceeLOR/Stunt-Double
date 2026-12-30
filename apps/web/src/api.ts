@@ -1,4 +1,4 @@
-import type { CaseView, Clip, MyVisits, Share, SharedVisit } from "@stunt-double/shared";
+import type { CaseView, Clip, MyVisits, Share, SharedVisit, Takedown } from "@stunt-double/shared";
 
 export type Sent =
   | { to: "case"; id: string }
@@ -60,6 +60,7 @@ const get = async <T>(path: string): Promise<T | null> => {
   return reply?.ok ? ((await reply.json()) as T) : null;
 };
 export const getCase = (id: string) => get<CaseView>(`/cases/${id}`);
+export const getReport = (id: string) => get<Takedown>(`/cases/${id}/report`);
 export const sharedVisit = (from: string) => get<SharedVisit>(from);
 /** Nobody waits longer than this for a voice. The device has one too. */
 const VOICE_MS = 8000;

@@ -1,6 +1,5 @@
 import type { RequestedItem, Signal, Step } from "@stunt-double/shared";
-import { checkLink, officialOwner } from "../links/check-link.ts";
-import { ORGANISATIONS } from "../links/official-sites.ts";
+import { checkLink, officialOwner, organisationNamed } from "../links/check-link.ts";
 import { type SeenPage, SENSITIVE, type VisitRecord } from "./visit-record.ts";
 
 export type FoundSignal = Omit<Signal, "id" | "caseId">;
@@ -58,13 +57,13 @@ function pretending(visit: VisitRecord): FoundSignal[] {
         ),
       );
     const asked = visit.steps.some((one) => one.requested.some((item) => SENSITIVE.has(item)));
-    const named = asked && ORGANISATIONS.find(({ name }) => mentions(title, name));
+    const named = asked ? organisationNamed(title) : null;
     if (named && !found.has("brand_mismatch"))
       found.set(
         "brand_mismatch",
         warn(
           "brand_mismatch",
-          `The page calls itself ${named.name}, but ${link.host} doesn’t belong to them.`,
+          `The page calls itself ${named}, but ${link.host} doesn’t belong to them.`,
           "The page title and the address",
           step,
         ),
@@ -72,12 +71,6 @@ function pretending(visit: VisitRecord): FoundSignal[] {
   }
   return [...found.values()];
 }
-
-/** Whole words only, so that "Pineapple" is not Apple. */
-const mentions = (text: string, name: string) =>
-  new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}]|$)`, "iu").test(
-    text,
-  );
 
 const REFUSAL =
   /incorrect|invalid|wrong|not (recogni[sz]ed|accepted|valid|found)|don.t recogni[sz]e|doesn.t (match|exist)|try again|declined|refused|failed|unable to|error/i;

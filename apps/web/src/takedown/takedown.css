@@ -1,0 +1,62 @@
+.takedown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  align-items: start;
+  gap: 40px;
+  max-width: 1180px;
+  margin: 34px 0;
+}
+.plainly .takedown section {
+  max-width: none;
+  margin: 0;
+}
+/* A sheet of paper lying a little askew, straight again while someone writes on it. */
+.paper {
+  padding: 24px 26px 22px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  color: #10235a;
+  box-shadow: 10px 10px 0 #ffc72c;
+  rotate: -0.6deg;
+  transition: rotate 0.2s;
+}
+.paper:focus-within {
+  rotate: 0deg;
+}
+.paper label {
+  font: 400 1.75rem/1.1 var(--display);
+}
+.paper textarea {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+  padding: 14px 16px;
+  resize: vertical;
+  border: 3px solid #10235a;
+  border-radius: 12px;
+  background: #fff;
+  color: #10235a;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.places {
+  display: grid;
+  gap: 24px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.places h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.places p {
+  margin: 4px 0 12px;
+}
+.places .plain {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

@@ -36,6 +36,8 @@ interface VisitPageProps extends Look {
   children?: ReactNode;
   /** On the ground, while there is no film to play. */
   progress?: ReactNode;
+  /** After the help, for what can be done for others. */
+  others?: ReactNode;
   /** At the very end, once the Double is gone. */
   end?: ReactNode;
 }
@@ -50,6 +52,7 @@ export function VisitPage({
   riding = false,
   children,
   progress,
+  others,
   end,
   show,
   onShow,
@@ -176,6 +179,7 @@ export function VisitPage({
               asked={frames.flatMap(({ requested }) => requested)}
               country={run?.persona?.country}
             />
+            {others}
             <Gone run={run}>{end}</Gone>
           </>
         )}

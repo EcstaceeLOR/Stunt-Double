@@ -186,8 +186,12 @@ const browser = (n: number, address = `203.0.113.${n}`) => ({
   cookie: `visitor=${String(n).padStart(43, "x")}`,
   "fly-client-ip": address,
 });
-const visit = (n: number, more: { url?: string; address?: string } = {}) =>
-  post("/cases", { text: more.url ?? `https://parcel-${n}.top/pay` }, browser(n, more.address));
+const visit = async (n: number, more: { url?: string; address?: string } = {}) =>
+  await post(
+    "/cases",
+    { text: more.url ?? `https://parcel-${n}.top/pay` },
+    browser(n, more.address),
+  );
 
 test("one browser has one visit at a time, even when it asks fifty times at once", async () => {
   const replies = await Promise.all(Array.from({ length: 50 }, () => visit(1)));

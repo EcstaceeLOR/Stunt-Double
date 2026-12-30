@@ -53,6 +53,11 @@ export function headlineOf(view: CaseView): Headline {
         ? { title: `${OUTCOME_NAMES[view.verdict.outcome]}.`, text: view.verdict.headline }
         : { title: "There is no verdict.", text: null };
   }
+  if (!step && secondLook(view))
+    return {
+      title: "It may be hiding.",
+      text: "The page showed the Double next to nothing. Another one goes in, with another phone.",
+    };
   switch (run?.stages.at(-1)?.stage) {
     case "visiting": {
       if (!step)
@@ -71,11 +76,6 @@ export function headlineOf(view: CaseView): Headline {
     case "waking":
       return { title: "Waking the Double.", text: "It has a new name and a card that isn’t real." };
     default:
-      if (secondLook(view))
-        return {
-          title: "It may be hiding.",
-          text: "The page showed the Double next to nothing. Another one goes in, with another phone.",
-        };
       return { title: "Making a Double.", text: "A brand-new computer, just for this link." };
   }
 }

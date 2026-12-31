@@ -19,6 +19,25 @@ export const secondLook = ({
   runs: Pick<CaseView["runs"][number], "stopReason">[];
 }): boolean => runs.filter(({ stopReason }) => stopReason !== "interrupted").length > 1;
 
+type Step = CaseView["runs"][number]["steps"][number];
+
+/** Anything longer fills the arena with letters, and nobody has the time to read it there. */
+const LONGEST_TITLE = 60;
+
+/** The page asks for nothing yet. What the Double makes of it can take a few sentences. */
+function lookingRound({ note, action, target }: Step): Headline {
+  const said = /[.!?]$/.test(note) ? note : `${note}.`;
+  if (said.length <= LONGEST_TITLE) return { title: said, text: null };
+  const label = action === "click" ? target?.label.trim() : undefined;
+  return {
+    title:
+      label && label.length <= LONGEST_TITLE / 2
+        ? `The Double taps “${label}”.`
+        : "The Double is looking round.",
+    text: said,
+  };
+}
+
 /** What is going on right now, in the fewest words. */
 export function headlineOf(view: CaseView): Headline {
   const run = view.runs.at(-1);
@@ -67,7 +86,7 @@ export function headlineOf(view: CaseView): Headline {
       const wanted = thingsIn(asked.filter((item) => item !== "other"));
       return wanted.length > 0
         ? { title: `It wants ${inWords(wanted.slice(0, 2))}.`, text: "The Double makes it all up." }
-        : { title: `${step.note}.`.replace(/([.!?])\.$/, "$1"), text: null };
+        : lookingRound(step);
     }
     case "saving":
     case "destroying":

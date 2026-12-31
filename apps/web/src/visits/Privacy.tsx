@@ -1,4 +1,6 @@
 import { KEEP_DAYS, OUTSIDE_SERVICES, WATCH_DAYS } from "@stunt-double/shared/outside";
+import { useEffect, useState } from "react";
+import { servicesLeftOut } from "../api.ts";
 import { Foot } from "../design/Foot.tsx";
 import { Go } from "../design/Go.tsx";
 import type { ShowTime } from "../design/palette.ts";
@@ -13,6 +15,14 @@ interface PageProps {
 
 export function Privacy({ show, onShow }: PageProps) {
   useTitle("What we keep, and for how long");
+  const [leftOut, setLeftOut] = useState<string[]>();
+  useEffect(() => {
+    void servicesLeftOut().then(setLeftOut);
+  }, []);
+  const services = OUTSIDE_SERVICES.filter(
+    ({ name, optional }) => !optional || (leftOut && !leftOut.includes(name)),
+  );
+  const mail = services.some(({ name }) => name === "AgentMail");
   return (
     <>
       <Top show={show} onShow={onShow} />
@@ -52,22 +62,27 @@ export function Privacy({ show, onShow }: PageProps) {
             address is turned into a code that changes every day and can’t be turned back.
           </p>
         </section>
-        <section>
-          <h2>Emails you forward</h2>
-          <p>
-            We keep the forwarded words like a message you paste, and delete them the same way. The
-            email itself is deleted from our mailbox once we’ve answered. We don’t write down your
-            address. We only keep a code made from it, so that you alone can have the visit deleted.
-          </p>
-        </section>
-        <section>
-          <h2>When you keep watching a scammer</h2>
-          <p>
-            The mailbox belongs to the made-up person, so nothing in it is about you. What arrives
-            is part of your visit and is deleted with it. The mailbox goes after {WATCH_DAYS} days,
-            or as soon as you stop.
-          </p>
-        </section>
+        {mail && (
+          <>
+            <section>
+              <h2>Emails you forward</h2>
+              <p>
+                We keep the forwarded words like a message you paste, and delete them the same way.
+                The email itself is deleted from our mailbox once we’ve answered. We don’t write
+                down your address. We only keep a code made from it, so that you alone can have the
+                visit deleted.
+              </p>
+            </section>
+            <section>
+              <h2>When you keep watching a scammer</h2>
+              <p>
+                The mailbox belongs to the made-up person, so nothing in it is about you. What
+                arrives is part of your visit and is deleted with it. The mailbox goes after{" "}
+                {WATCH_DAYS} days, or as soon as you stop.
+              </p>
+            </section>
+          </>
+        )}
         <section>
           <h2>Your circles</h2>
           <p>
@@ -80,7 +95,7 @@ export function Privacy({ show, onShow }: PageProps) {
         <section>
           <h2>Who else gets something</h2>
           <dl>
-            {OUTSIDE_SERVICES.map(({ name, gets, why }) => (
+            {services.map(({ name, gets, why }) => (
               <div key={name}>
                 <dt>{name}</dt>
                 <dd>{gets}</dd>

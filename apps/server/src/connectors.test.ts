@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findConnection } from "./connectors.ts";
+import { findConnection, notConnected } from "./connectors.ts";
 
 const says = (reply: object) => () => Promise.resolve(JSON.stringify(reply));
 
@@ -23,6 +23,15 @@ test("a service nobody has connected says where to do it", async () => {
     name: "Claude",
     missing: "Claude is not connected. Set it up at https://fly.example/new.",
   });
+});
+
+test("only what is certainly not connected counts as not in use", async () => {
+  const matches: Record<string, string> = { box: "connected", tigris: "available" };
+  const look = (name: string) =>
+    name in matches
+      ? Promise.resolve(JSON.stringify({ match: matches[name] }))
+      : Promise.reject(new Error("no answer"));
+  expect(await notConnected(["Box", "Tigris", "AgentMail"], look)).toEqual(["Tigris"]);
 });
 
 test("the app still starts when the question itself fails", async () => {

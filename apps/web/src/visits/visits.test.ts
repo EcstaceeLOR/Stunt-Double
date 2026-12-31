@@ -70,3 +70,24 @@ test("signing in brings earlier visits along, and signing out leaves nothing beh
   await page.getByRole("link", { name: "Sign in" }).waitFor();
   expect(problems).toEqual([]);
 }, 60_000);
+
+test("the privacy page names only the services that this site uses", async () => {
+  const { page } = await site.open();
+  const named = async (): Promise<string[]> => {
+    await page.goto(site.address + "privacy");
+    await page.getByText("Deepgram", { exact: true }).waitFor();
+    return [
+      ...(await page.locator("dt").allInnerTexts()),
+      ...(await page.locator("h2").allInnerTexts()),
+    ];
+  };
+  // Nobody said what is left out, so nothing is hidden.
+  expect(await named()).toEqual(expect.arrayContaining(["AgentMail", "Emails you forward"]));
+  await page.route("**/api/left-out", (route) =>
+    route.fulfill({ json: { services: ["AgentMail", "Tigris"] } }),
+  );
+  const names = await named();
+  expect(names).toEqual(expect.arrayContaining(["Fly.io", "Box", "WorkOS", "Your visits"]));
+  for (const gone of ["AgentMail", "Tigris", "Emails you forward"])
+    expect(names).not.toContain(gone);
+});

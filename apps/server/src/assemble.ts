@@ -43,7 +43,7 @@ export interface Parts
     Pick<VoicesOptions, "speak">,
     Pick<FingerprintsOptions, "findIndex">,
     Pick<WatchOptions, "passesEndAt" | "tell">,
-    Pick<ApiOptions, "readPicture">,
+    Pick<ApiOptions, "readPicture" | "leftOut">,
     Partial<Pick<MailroomOptions, "findPost">>,
     Partial<Pick<ProofsOptions, "findBox">> {
   dataDir: string;

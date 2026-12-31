@@ -92,6 +92,21 @@ test("the headline says what the page wants right now", () => {
   expect(headlineOf(view({ status: "queued", ahead: 1 })).text).toContain("One visit is ahead");
 });
 
+test("a long note is never a headline", () => {
+  const note = `A parcel firm says a fee is owed. ${"There is a countdown. ".repeat(6)}I press the button`;
+  const pressing = step(0, { note, action: "click", target: typed("Release my parcel", "") });
+  const live = (one: StepOf) => headlineOf(view({ runs: [run([one], [])] }));
+  expect(live(pressing)).toEqual({
+    title: "The Double taps “Release my parcel”.",
+    text: `${note}.`,
+  });
+  expect(live(step(0, { note })).title).toBe("The Double is looking round.");
+  const wordy = typed("Release my parcel right now, before it goes back", "");
+  expect(live(step(0, { note, action: "click", target: wordy })).title).toBe(
+    "The Double is looking round.",
+  );
+});
+
 test("the sky only stays blue when nothing bad happened, and the stages keep count", () => {
   const verdict = { headline: "", claims: [], turningPoint: null, createdAt: 0 };
   expect(moodOf({ verdict: { ...verdict, outcome: "scam" } })).toBe("scam");

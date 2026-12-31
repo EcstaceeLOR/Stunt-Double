@@ -124,7 +124,7 @@ The only way to be sure what a page wants is to play along until it takes someth
 - **Your visits on every device**, if you sign in
 - **Your way of seeing it**: a day show and a night show, larger letters, less motion, and no sound
 
-![The site on two phones: the first page and a verdict](docs/pictures/phones.webp)
+![The site on three phones: the first page, a verdict and the steps to take afterwards](docs/pictures/phones.webp)
 
 ## After the check: the recovery steps
 

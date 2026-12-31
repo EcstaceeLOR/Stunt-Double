@@ -3,7 +3,12 @@
 <p align="center"><strong>It gets scammed so you don't.</strong></p>
 
 <p align="center">
+  <a href="https://github.com/EcstaceeLOR/Stunt-Double/actions/workflows/ci.yml"><img src="https://github.com/EcstaceeLOR/Stunt-Double/actions/workflows/ci.yml/badge.svg?branch=main" alt="Automatic checks"></a>
+</p>
+
+<p align="center">
   <a href="https://stunt-double-carsn.sprites.app"><strong>Open the live site</strong></a> ·
+  <a href="https://x.com/Dems_thePenlord/status/2138604732856058094"><strong>Watch the demo video</strong></a> ·
   <a href="#try-it-in-two-minutes">Try it in two minutes</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#after-the-check-the-recovery-steps">Recovery steps</a> ·
@@ -14,7 +19,7 @@
 
 **Stunt Double opens suspicious links for you, as a person who doesn't exist.** You paste a message you don't trust. An AI agent opens the link on a throwaway cloud computer, plays the victim, types in a made-up name and a made-up card, and walks into the trap. You get the film of what would have happened to you, a straight verdict, and what to do next, step by step, if you already fell for it. Then the computer is destroyed.
 
-![A visit to one of our own traps, sped up: a parcel message is pasted, the Double types a made-up name, card and bank code into the fake page, and the verdict says "This is a scam"](docs/pictures/preview.webp)
+[![A visit to one of our own traps, sped up: a parcel message is pasted, the Double types a made-up name, card and bank code into the fake page, and the verdict says "This is a scam"](docs/pictures/preview.webp)](https://x.com/Dems_thePenlord/status/2138604732856058094)
 
 | At a glance       |                                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -22,6 +27,7 @@
 | **Who it's for**  | Anyone with a phone. No account needed                                                                                                           |
 | **What's new**    | It doesn't guess from the address. It goes in, plays along and shows you the moment it would have cost you                                       |
 | **Where it runs** | Fly.io Sprites, with a new one for every link. Live at [stunt-double-carsn.sprites.app](https://stunt-double-carsn.sprites.app)                  |
+| **Demo video**    | [Watch it on X](https://x.com/Dems_thePenlord/status/2138604732856058094), a minute and a half with sound                                        |
 | **The agent**     | Claude Haiku 5.5 plays the victim, Claude Opus 5.6 gives the verdict                                                                             |
 | **Connectors**    | [Claude, Deepgram, Pinecone and Box](#connectors-and-services), through Sprites connectors, so no key is ever on a Sprite. WorkOS for signing in |
 | **Built for**     | [Fly.io Hack-mas 2026](https://fly.io/hackmas/)                                                                                                  |

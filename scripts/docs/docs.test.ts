@@ -24,7 +24,9 @@ test("nothing in the guides leads to a page or a file that is gone", () => {
 });
 
 test("every protection in the threat model is still proved by the test it names", () => {
-  const proofs = links.filter(({ path }) => path.endsWith(".ts"));
+  const proofs = links.filter(
+    ({ page, path }) => page.endsWith("threat-model.md") && path.endsWith(".ts"),
+  );
   expect(proofs.length).toBeGreaterThan(30);
   expect(proofs.filter(({ words, path }) => !read(path).includes(words))).toEqual([]);
 });

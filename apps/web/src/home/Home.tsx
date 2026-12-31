@@ -199,8 +199,8 @@ export function Home({ show, onShow }: { show: ShowTime; onShow: (show: ShowTime
                     ))}
                 </h1>
                 <p className="intro">
-                  Paste a message you’re not sure about. Our Double taps the link for you and films
-                  what happens.
+                  Got a link or message you don’t trust? Let Stunt Double take the risk for you. Our
+                  Double taps the link and films what happens.
                 </p>
                 <form onSubmit={submit} noValidate>
                   <textarea

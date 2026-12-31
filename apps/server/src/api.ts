@@ -75,6 +75,8 @@ export interface ApiOptions {
   proofs?: Proofs;
   /** Copies the message out of a screenshot. Left out where there is no model to do it. */
   readPicture?: (picture: Uint8Array) => Promise<string>;
+  /** The services that this site could use and doesn’t, by their names on the privacy page. */
+  leftOut?: () => Promise<string[]>;
 }
 
 /** Only the makers of browsers, so nobody can have us call something of their own. */
@@ -224,6 +226,7 @@ export function createApi(options: ApiOptions): Hono {
       : new Hono().get("/", (c) => c.json({ signIn: false, email: null })),
   );
 
+  api.get("/left-out", async (c) => c.json({ services: (await options.leftOut?.()) ?? [] }));
   api.get("/mail", (c) => c.json({ address: mailroom?.address ?? null }));
   /** Only a knock on the door. Whoever it is, we go and look for ourselves. */
   api.post("/mail", (c) => {

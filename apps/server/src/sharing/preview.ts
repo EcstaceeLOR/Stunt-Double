@@ -13,7 +13,7 @@ export interface Preview {
 export const HOME_PREVIEW: Preview = {
   title: `${PRODUCT_NAME}. ${TAGLINE}`,
   description:
-    "Not sure about a message? Our Double taps the link for you, on a computer we throw away, and films what happens.",
+    "Got a link or message you don’t trust? Stunt Double taps it for you, on a computer we throw away, and films what happens.",
   image: "home",
 };
 

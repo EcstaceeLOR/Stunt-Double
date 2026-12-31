@@ -8,6 +8,8 @@ export interface OutsideService {
   reachedAt: string[];
   gets: string;
   why: string;
+  /** Whoever runs the site can do without it. Then the page doesn’t name it. */
+  optional?: true;
 }
 
 export const OUTSIDE_SERVICES: OutsideService[] = [
@@ -28,36 +30,42 @@ export const OUTSIDE_SERVICES: OutsideService[] = [
     reachedAt: ["Deepgram"],
     gets: "The lines that are read out in the film. They say what the Double did and what it was asked for, with addresses left out.",
     why: "It turns them into a voice. This only happens when a film is opened with its sound on.",
+    optional: true,
   },
   {
     name: "Tigris",
     reachedAt: ["Tigris"],
-    gets: "A locked copy of all visits every night, if whoever runs this site has set that up. Only they can open it.",
+    gets: "A locked copy of all visits every night. Only whoever runs this site can open it.",
     why: "So that your visits survive if our computer breaks. Each copy is written over after a week.",
+    optional: true,
   },
   {
     name: "Pinecone",
     reachedAt: ["Pinecone"],
-    gets: "Numbers that say how a confirmed scam works, if whoever runs this site has set that up. They can’t be turned back into its words, and nothing about you is in them.",
+    gets: "Numbers that say how a confirmed scam works. They can’t be turned back into its words, and nothing about you is in them.",
     why: "It finds scams that work the same way. Deleting a visit deletes its numbers too.",
+    optional: true,
   },
   {
     name: "Box",
     reachedAt: ["Box"],
     gets: "The evidence file and the film of a scam, if you ask for them. We lock both before they go there, so Box can’t read them.",
     why: "It keeps them until you delete the visit. Then we throw away the only key, and nobody can open them again.",
+    optional: true,
   },
   {
     name: "WorkOS",
     reachedAt: ["api.workos.com"],
     gets: "Your email address and when you signed in, if you sign in. Never anything about your visits.",
     why: "It checks that it’s really you, so we never see a password. You don’t need an account to send a Double.",
+    optional: true,
   },
   {
     name: "AgentMail",
     reachedAt: ["AgentMail"],
     gets: "Any email you forward to us, and our answer. Both are deleted there once you have your answer. Also what scammers write to a made-up person, if you ask us to keep watching.",
     why: "It runs our mailboxes. If you do neither, it gets nothing.",
+    optional: true,
   },
   {
     name: "The maker of your browser",

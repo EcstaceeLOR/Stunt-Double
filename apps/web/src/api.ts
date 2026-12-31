@@ -112,6 +112,9 @@ export interface Me {
 /** Where emails can be forwarded to, if anywhere. */
 export const mailAddress = async (): Promise<string | null> =>
   (await get<{ address: string | null }>("/mail"))?.address ?? null;
+/** The services that this site does without. Not knowing counts as none, so nothing is hidden. */
+export const servicesLeftOut = async (): Promise<string[]> =>
+  (await get<{ services: string[] }>("/left-out"))?.services ?? [];
 export const whoAmI = () => get<Me>("/account");
 /** `next` is where to sign out as well. */
 type Left = { next: string | null } | null;

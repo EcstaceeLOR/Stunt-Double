@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
+import { OUTSIDE_SERVICES } from "@stunt-double/shared/outside";
 import { decideWith } from "./agent/decision.ts";
 import { simpleVisitor, withBackUp } from "./agent/habits.ts";
 import type { Decide } from "./agent/visit.ts";
@@ -8,7 +9,7 @@ import { assemble } from "./assemble.ts";
 import { signInWithWorkOs } from "./accounts/workos.ts";
 import { restoreIfAsked } from "./backup/archive.ts";
 import { loadConfig } from "./config.ts";
-import { findConnection } from "./connectors.ts";
+import { findConnection, notConnected } from "./connectors.ts";
 import { FlyDoubles } from "./doubles/fly-doubles.ts";
 import { createLog } from "./log.ts";
 import { openAgentMail } from "./mail/agentmail.ts";
@@ -81,6 +82,23 @@ async function findPost(): Promise<PostOffice | null> {
     : null;
 }
 
+const CONNECTORS = OUTSIDE_SERVICES.filter(
+  ({ name, optional }) => optional && name !== "WorkOS",
+).map(({ name }) => name);
+const ASK_AGAIN_MS = 5 * 60_000;
+let told: { at: number; names: Promise<string[]> } | undefined;
+/** For the privacy page. Whatever is connected later shows up there by itself. */
+function leftOut(): Promise<string[]> {
+  if (!told || told.at < Date.now() - ASK_AGAIN_MS)
+    told = {
+      at: Date.now(),
+      names: (onSprite ? notConnected(CONNECTORS) : Promise.resolve(CONNECTORS)).then((names) =>
+        config.workosClientId ? names : [...names, "WorkOS"],
+      ),
+    };
+  return told.names;
+}
+
 try {
   const restored = await restoreIfAsked(config.dataDir);
   if (restored) log.info(`A backup with ${restored.visits} visits took the place of the data.`);
@@ -111,6 +129,7 @@ const stuntDouble = assemble({
       }
     : {}),
   log,
+  leftOut,
   decideFor: (runId, { practice, language }) => {
     const context = { runId, budget: new Budget(config.runBudgetUsd) };
     const ask: Decide = async (look, signal) =>

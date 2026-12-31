@@ -33,4 +33,4 @@ Home finds it within ten minutes, makes an index called `stunt-double-scams` and
 
 Pinecone gets each fingerprint as 512 numbers with a made-up name. It doesn't learn which visit or which site it belongs to. Our own database decides what still exists: a fingerprint that was deleted here is never used again, and is deleted at Pinecone within ten minutes. If Pinecone is away, everything is compared here, as before.
 
-It has been tested against a stand-in for Pinecone, and not yet against Pinecone itself.
+The live site has used it since 30 December 2026.
